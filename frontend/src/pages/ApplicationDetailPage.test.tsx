@@ -228,3 +228,12 @@ describe('ApplicationDetailPage delete', () => {
     expect(await screen.findByText('Application deleted.')).toBeInTheDocument()
   })
 })
+
+describe('ApplicationDetailPage loading', () => {
+  it('shows a detail-shaped skeleton while the application loads', async () => {
+    renderDetail()
+    expect(screen.getByTestId('skeleton')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getAllByTestId('skeleton-card').length).toBeGreaterThanOrEqual(2)
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+  })
+})

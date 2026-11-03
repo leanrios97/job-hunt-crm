@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { contacts, useContactActivity } from '../api/hooks'
 import { ApplicationsTable } from '../components/ApplicationsTable'
 import { EventList } from '../components/EventTimeline'
-import { Card, Empty, ErrorMessage, Loading, PageHeader } from '../components/ui'
+import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../components/ui'
 import { LinkedConversations } from '../features/conversations/LinkedConversations'
 import { ContactForm } from './ContactForm'
 
@@ -17,7 +17,7 @@ export function ContactDetailPage() {
   const remove = contacts.useDelete()
   const { confirm, confirmDialog } = useConfirm()
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <DetailSkeleton />
   if (error || !contact) return <ErrorMessage error={error} />
 
   return (

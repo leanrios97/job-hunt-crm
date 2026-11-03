@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ALL, companies, prospects } from '../api/hooks'
 import { PROSPECT_CHANNELS, PROSPECT_SEGMENTS, PROSPECT_STATUSES } from '../api/types'
-import { Empty, ErrorMessage, Loading, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
+import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
 import { FollowUpIndicator, ProspectStatusBadge } from '../features/prospects/ProspectBadges'
 import { isFollowUpDue } from '../features/prospects/logic'
 import { formatDate } from '../lib/format'
@@ -118,7 +118,7 @@ export function ProspectsPage() {
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto" aria-busy={isFetching}>
         {isLoading ? (
-          <Loading />
+          <TableSkeleton columns={6} />
         ) : !data?.results.length ? (
           <Empty>{t('prospects.noMatches')}</Empty>
         ) : (

@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { prospects, useAddProspectEvent, useConvertProspect, useProspectEvents, useProspectTransition } from '../api/hooks'
 import { PROSPECT_CLOSE_REASONS, type Prospect, type ProspectEvent } from '../api/types'
 import { Modal } from '../components/Modal'
-import { Empty, ErrorMessage, Loading, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
+import { Empty, ErrorMessage, DetailSkeleton, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
 import { FollowUpIndicator, ProspectStatusBadge } from '../features/prospects/ProspectBadges'
 import { ACTION_PATHS, availableActions, nextActionLabel, type ProspectAction } from '../features/prospects/logic'
 import { formatDate, todayIso } from '../lib/format'
@@ -20,7 +20,7 @@ export function ProspectDetailPage() {
   const remove = prospects.useDelete()
   const { confirm, confirmDialog } = useConfirm()
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <DetailSkeleton />
   if (error || !prospect) return <ErrorMessage error={error} />
 
   return (

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ALL, companies, contacts } from '../api/hooks'
-import { Card, Empty, ErrorMessage, Loading, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
+import { Card, Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
 import { toggleOrdering } from '../lib/query'
 import { useDebounced } from '../lib/useDebounced'
 import { ContactForm } from './ContactForm'
@@ -59,7 +59,7 @@ export function ContactsPage() {
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto">
         {isLoading ? (
-          <Loading />
+          <TableSkeleton columns={5} />
         ) : !data?.results.length ? (
           <Empty>{t('contacts.empty')}</Empty>
         ) : (

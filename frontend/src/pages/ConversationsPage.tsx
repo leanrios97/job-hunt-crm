@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { useConversations } from '../api/hooks'
 import type { Conversation } from '../api/types'
 import { newConversation } from '../components/assistant/assistantEvents'
-import { Empty, ErrorMessage, Loading, PageHeader, Pagination, SelectField, TextField } from '../components/ui'
+import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, TextField } from '../components/ui'
 import { LINK_FIELDS, type LinkField } from '../features/conversations/constants'
 import { ConversationItem } from '../features/conversations/ConversationItem'
 import { DeleteConversationDialog } from '../features/conversations/DeleteConversationDialog'
@@ -77,7 +77,9 @@ export function ConversationsPage() {
       </div>
       <ErrorMessage error={error} />
       {isLoading ? (
-        <Loading />
+        <div className="card">
+          <TableSkeleton rows={5} columns={2} />
+        </div>
       ) : !data?.results.length ? (
         <div className="card">
           <Empty>{filtered ? t('conversations.emptyFiltered') : t('conversations.empty')}</Empty>

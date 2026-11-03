@@ -11,7 +11,7 @@ import type {
   ProspectMetrics,
   ProspectMetricsRow,
 } from '../api/types'
-import { Card, Empty, ErrorMessage, Loading, PageHeader } from '../components/ui'
+import { Card, Empty, ErrorMessage, CardSkeleton, PageHeader } from '../components/ui'
 import { localeFor } from '../i18n'
 import { choiceLabel } from '../i18n/choices'
 import { formatDate } from '../lib/format'
@@ -90,7 +90,7 @@ function ConversionView({ period, groupBy }: { period: MetricsPeriod; groupBy: M
   return (
     <>
       {isLoading ? (
-        <Loading />
+        <CardSkeleton count={1} />
       ) : error || !data ? (
         <ErrorMessage error={error} />
       ) : (
@@ -253,7 +253,7 @@ function LevelCell({ count, rate, muted }: { count: number; rate: number | null;
 function OutreachView({ period }: { period: MetricsPeriod }) {
   const { t } = useTranslation()
   const { data, isLoading, error } = useProspectMetrics(period)
-  if (isLoading) return <Loading />
+  if (isLoading) return <CardSkeleton count={2} />
   if (error || !data) return <ErrorMessage error={error} />
   if (data.overall.sent === 0) {
     return (

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { cvVariants } from '../api/hooks'
-import { Empty, ErrorMessage, Loading, PageHeader } from '../components/ui'
+import { Empty, ErrorMessage, TableSkeleton, PageHeader } from '../components/ui'
 
 export function CvVariantsPage() {
   const { t } = useTranslation()
@@ -20,7 +20,7 @@ export function CvVariantsPage() {
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto">
         {isLoading ? (
-          <Loading />
+          <TableSkeleton columns={3} />
         ) : !data?.results.length ? (
           <Empty>{t('cv.empty')}</Empty>
         ) : (

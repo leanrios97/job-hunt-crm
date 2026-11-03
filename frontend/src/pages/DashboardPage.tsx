@@ -4,7 +4,7 @@ import { useDashboard } from '../api/hooks'
 import type { ApplicationStatus, Dashboard } from '../api/types'
 import { EventList } from '../components/EventTimeline'
 import { NextActionIndicator, StaleIndicator, StatusBadge } from '../components/StatusBadge'
-import { Card, Empty, ErrorMessage, Loading, PageHeader } from '../components/ui'
+import { Card, Empty, ErrorMessage, CardSkeleton, PageHeader } from '../components/ui'
 import { choiceLabel, useLocalizedChoices } from '../i18n/choices'
 import { formatDate, formatDayMonth } from '../lib/format'
 
@@ -13,7 +13,7 @@ export function DashboardPage() {
   const { data: choices } = useLocalizedChoices()
   const { t } = useTranslation()
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <CardSkeleton count={4} />
   if (error || !data) return <ErrorMessage error={error} />
 
   const maxWeek = Math.max(1, ...data.applications_per_week.map((w) => w.count))

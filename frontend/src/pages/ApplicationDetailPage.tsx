@@ -7,7 +7,7 @@ import type { JobApplication, StatusChoice } from '../api/types'
 import { AttachmentsCard } from '../components/AttachmentsCard'
 import { AddEventForm, EventList } from '../components/EventTimeline'
 import { NextActionIndicator, StaleIndicator, StatusBadge } from '../components/StatusBadge'
-import { Card, Empty, ErrorMessage, Loading, PageHeader } from '../components/ui'
+import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../components/ui'
 import { useMoveApplication } from '../features/board/useMoveApplication'
 import { LinkedConversations } from '../features/conversations/LinkedConversations'
 import { choiceLabel, selectableOptions, useLocalizedChoices } from '../i18n/choices'
@@ -23,7 +23,7 @@ export function ApplicationDetailPage() {
   const remove = applications.useDelete()
   const { confirm, confirmDialog } = useConfirm()
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <DetailSkeleton />
   if (error || !app) return <ErrorMessage error={error} />
 
   return (

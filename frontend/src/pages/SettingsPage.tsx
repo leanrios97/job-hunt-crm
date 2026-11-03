@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fieldErrors } from '../api/client'
 import { useAppSettings, useSaveAppSettings } from '../api/hooks'
-import { ErrorMessage, Loading, PageHeader, TextField } from '../components/ui'
+import { ErrorMessage, Skeleton, SkeletonRegion, PageHeader, TextField } from '../components/ui'
 import { CatalogEditor } from '../features/settings/CatalogEditor'
 
 export function SettingsPage() {
@@ -48,7 +48,11 @@ const MAX_DAYS = 365
 
 function StaleDaysForm() {
   const { data, isLoading, error } = useAppSettings()
-  if (isLoading) return <Loading />
+  if (isLoading) return (
+    <SkeletonRegion>
+      <Skeleton className="h-8 w-full max-w-md" />
+    </SkeletonRegion>
+  )
   if (!data) return <ErrorMessage error={error} />
   // Keyed so a refetched value resets the field instead of syncing it in an effect.
   return <StaleDaysFields key={data.stale_after_days} initial={data.stale_after_days} />

@@ -3,7 +3,7 @@ import { useConfirm } from '../shared/ui/useConfirm'
 import { Link, useNavigate, useParams } from 'react-router'
 import { applications, companies, contacts } from '../api/hooks'
 import { ApplicationsTable } from '../components/ApplicationsTable'
-import { Card, Empty, ErrorMessage, Loading, PageHeader } from '../components/ui'
+import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../components/ui'
 import { LinkedConversations } from '../features/conversations/LinkedConversations'
 import { CompanyForm } from './CompanyForm'
 
@@ -17,7 +17,7 @@ export function CompanyDetailPage() {
   const remove = companies.useDelete()
   const { confirm, confirmDialog } = useConfirm()
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <DetailSkeleton />
   if (error || !company) return <ErrorMessage error={error} />
 
   return (

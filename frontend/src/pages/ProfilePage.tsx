@@ -5,7 +5,7 @@ import { education, experiences, projects, skills, useProfile, useSaveProfile } 
 import type { TFunction } from 'i18next'
 import type { Profile, ProfileBasics } from '../api/types'
 import { SectionEditor, type FieldDef } from '../components/SectionEditor'
-import { Card, ErrorMessage, Loading, PageHeader, TextAreaField, TextField } from '../components/ui'
+import { Card, ErrorMessage, DetailSkeleton, PageHeader, TextAreaField, TextField } from '../components/ui'
 import { formatMonthRange } from '../lib/format'
 
 function buildFields(t: TFunction) {
@@ -57,7 +57,7 @@ export function ProfilePage() {
   const saveProj = projects.useSave()
   const delProj = projects.useDelete()
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <DetailSkeleton />
   if (error || !profile) return <ErrorMessage error={error} />
 
   return (

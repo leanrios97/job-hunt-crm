@@ -17,7 +17,7 @@ import { Link } from 'react-router'
 import { applications } from '../../api/hooks'
 import type { ApplicationStatus, JobApplication, StatusChoice } from '../../api/types'
 import { NextActionIndicator, StaleIndicator } from '../../components/StatusBadge'
-import { Empty, ErrorMessage, Loading } from '../../components/ui'
+import { Empty, ErrorMessage, CardSkeleton } from '../../components/ui'
 import { choiceLabel, useLocalizedChoices } from '../../i18n/choices'
 import type { QueryValue } from '../../lib/query'
 import { readStorage, writeStorage } from '../../lib/storage'
@@ -86,7 +86,7 @@ export function ApplicationsBoard({ filters }: { filters: Record<string, QueryVa
     if (application && over && canDropOn(over.id, moveTargets)) moveTo(application, over.id)
   }
 
-  if (isLoading || choicesLoading) return <Loading />
+  if (isLoading || choicesLoading) return <CardSkeleton count={4} />
 
   return (
     <div aria-busy={isFetching}>

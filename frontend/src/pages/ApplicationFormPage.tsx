@@ -7,7 +7,7 @@ import { fieldErrors } from '../api/client'
 import { ALL, applications, companies, contacts, cvVariants } from '../api/hooks'
 import type { CatalogChoice, Choices, JobApplication } from '../api/types'
 import { ContactsPicker } from '../features/contacts/ContactsPicker'
-import { Card, ErrorMessage, Loading, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
+import { Card, ErrorMessage, DetailSkeleton, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
 import { selectableOptions, useLocalizedChoices } from '../i18n/choices'
 import { addDaysIso, todayIso } from '../lib/format'
 
@@ -94,7 +94,7 @@ export function ApplicationFormPage() {
   // The catalogs give a new form its defaults, so wait for them too.
   const { data: choices, isLoading: choicesLoading, error: choicesError } = useLocalizedChoices()
 
-  if ((id && isLoading) || choicesLoading) return <Loading />
+  if ((id && isLoading) || choicesLoading) return <DetailSkeleton />
   if (id && !existing) return <ErrorMessage error={error} />
   if (!choices) return <ErrorMessage error={choicesError} />
   // Keyed so the form state is re-initialized from props instead of synced in an effect.

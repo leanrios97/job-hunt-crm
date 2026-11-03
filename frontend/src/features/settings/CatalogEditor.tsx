@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { fieldErrors } from '../../api/client'
 import { catalogResource, type CatalogKind } from '../../api/hooks'
 import { STATUS_COLORS, type CatalogItem, type Id, type StatusColor, type StatusItem } from '../../api/types'
-import { ErrorMessage, Loading, SelectField, TextField } from '../../components/ui'
+import { ErrorMessage, TableSkeleton, SelectField, TextField } from '../../components/ui'
 import { choiceLabel, type ChoiceGroup } from '../../i18n/choices'
 import { statusTone } from '../../lib/catalog'
 import { useConfirm } from '../../shared/ui/useConfirm'
@@ -33,7 +33,7 @@ export function CatalogEditor({ kind }: { kind: CatalogKind }) {
   const [rowErrors, setRowErrors] = useState<Record<Id, string>>({})
   const { confirm, confirmDialog } = useConfirm()
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <TableSkeleton rows={3} columns={6} />
   if (!items) return <ErrorMessage error={error} />
 
   const builtinName = (key: string) => choiceLabel(group, key)

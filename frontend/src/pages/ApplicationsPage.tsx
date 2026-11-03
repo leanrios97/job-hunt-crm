@@ -6,7 +6,7 @@ import { MultiSelect } from '../components/MultiSelect'
 import { ApplicationsBoard } from '../features/board/ApplicationsBoard'
 import { VIEW_PARAM, useViewMode, type ViewMode } from '../features/board/useViewMode'
 import { NextActionIndicator, StaleIndicator, StatusBadge } from '../components/StatusBadge'
-import { Empty, ErrorMessage, Loading, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
+import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
 import { choiceLabel, useLocalizedChoices } from '../i18n/choices'
 import { formatDate } from '../lib/format'
 import { toggleOrdering } from '../lib/query'
@@ -205,7 +205,7 @@ function ApplicationsTableView({
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto" aria-busy={isFetching}>
         {isLoading ? (
-          <Loading />
+          <TableSkeleton columns={6} />
         ) : !data?.results.length ? (
           <Empty>{t('applications.noMatches')}</Empty>
         ) : (

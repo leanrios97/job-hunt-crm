@@ -105,3 +105,14 @@ describe('DashboardPage upcoming next steps', () => {
     expect(await screen.findByText('No next steps planned. Add one from any open application.')).toBeInTheDocument()
   })
 })
+
+describe('DashboardPage loading', () => {
+  it('shows a busy card skeleton until the data arrives', async () => {
+    renderDashboard()
+    const skeleton = screen.getByTestId('skeleton')
+    expect(skeleton).toHaveAttribute('aria-busy', 'true')
+    expect(within(skeleton).getByRole('status')).toHaveTextContent('Loading…')
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.queryByTestId('skeleton')).not.toBeInTheDocument()
+  })
+})

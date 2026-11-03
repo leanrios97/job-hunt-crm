@@ -5,7 +5,7 @@ import { validationError } from '../shared/api/fieldErrors'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cvVariants, useProfile } from '../api/hooks'
 import type { CvVariant, Id } from '../api/types'
-import { Card, ErrorMessage, Loading, PageHeader, TextAreaField, TextField } from '../components/ui'
+import { Card, ErrorMessage, DetailSkeleton, PageHeader, TextAreaField, TextField } from '../components/ui'
 import { formatMonthRange } from '../lib/format'
 
 type FormState = Pick<CvVariant, 'name' | 'target_role' | 'custom_summary' | 'language' | 'notes' | 'experiences' | 'skills' | 'projects'>
@@ -31,7 +31,7 @@ export function CvVariantEditorPage() {
   const id = params.id ? Number(params.id) : undefined
   const { data: variant, isLoading, error } = cvVariants.useDetail(id)
 
-  if (id && isLoading) return <Loading />
+  if (id && isLoading) return <DetailSkeleton />
   if (id && !variant) return <ErrorMessage error={error} />
   return <CvVariantEditor key={variant?.updated_at ?? 'new'} id={id} variant={variant} />
 }

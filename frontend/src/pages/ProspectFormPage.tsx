@@ -13,7 +13,7 @@ import {
   type ProspectLanguage,
   type ProspectSegment,
 } from '../api/types'
-import { Card, ErrorMessage, Loading, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
+import { Card, ErrorMessage, DetailSkeleton, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
 import { ProspectContactField } from '../features/prospects/ProspectContactField'
 
 type FormState = {
@@ -62,7 +62,7 @@ export function ProspectFormPage() {
   const id = params.id ? Number(params.id) : undefined
   const { data: existing, isLoading, error } = prospects.useDetail(id)
 
-  if (id && isLoading) return <Loading />
+  if (id && isLoading) return <DetailSkeleton />
   if (id && !existing) return <ErrorMessage error={error} />
   // Keyed so the form state is re-initialized from props instead of synced in an effect.
   return <ProspectForm key={existing?.updated_at ?? 'new'} id={id} existing={existing} />

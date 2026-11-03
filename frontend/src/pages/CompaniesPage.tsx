@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { companies } from '../api/hooks'
-import { Card, Empty, ErrorMessage, Loading, PageHeader, Pagination, SortHeader, TextField } from '../components/ui'
+import { Card, Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SortHeader, TextField } from '../components/ui'
 import { useDebounced } from '../lib/useDebounced'
 import { toggleOrdering } from '../lib/query'
 import { CompanyForm } from './CompanyForm'
@@ -47,7 +47,7 @@ export function CompaniesPage() {
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto">
         {isLoading ? (
-          <Loading />
+          <TableSkeleton columns={4} />
         ) : !data?.results.length ? (
           <Empty>{t('companies.empty')}</Empty>
         ) : (
