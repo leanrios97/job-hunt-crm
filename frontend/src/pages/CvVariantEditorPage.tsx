@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cvVariants, useProfile } from '../api/hooks'
 import type { CvVariant, Id } from '../api/types'
@@ -140,7 +141,7 @@ function CvVariantEditor({ id, variant }: { id?: Id; variant?: CvVariant }) {
           <button type="submit" className="btn btn-primary" disabled={save.isPending}>
             {save.isPending ? t('common.saving') : t('cv.save')}
           </button>
-          <ErrorMessage error={save.error} />
+          <ErrorMessage error={validationError(save.error)} />
         </div>
       </form>
     </>

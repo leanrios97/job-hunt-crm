@@ -15,3 +15,11 @@ export function fieldErrors(error: unknown): Record<string, string> {
 export function hasFieldErrors(error: unknown): boolean {
   return Object.keys(fieldErrors(error)).some((key) => !GENERAL_KEYS.has(key))
 }
+
+/**
+ * The error only when it is a field validation error, for a form's inline summary; general
+ * errors (network, 5xx, `detail`) are reported by the mutation toast instead.
+ */
+export function validationError(error: unknown): unknown {
+  return hasFieldErrors(error) ? error : null
+}

@@ -1,7 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
+import { Toaster } from '../shared/feedback/Toaster'
+import { createTestQueryClient } from '../test/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApplicationEvent, JobApplication } from '../api/types'
 import { jsonResponse, makeApplication, makeChoices, paginated } from '../test/fixtures'
@@ -11,7 +13,7 @@ let application: JobApplication
 let fetchMock: ReturnType<typeof vi.fn>
 
 function renderDetail() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const qc = createTestQueryClient()
   const router = createMemoryRouter(
     [
       { path: '/applications/:id', element: <ApplicationDetailPage /> },
@@ -22,6 +24,7 @@ function renderDetail() {
   render(
     <QueryClientProvider client={qc}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   )
   return { router, qc }

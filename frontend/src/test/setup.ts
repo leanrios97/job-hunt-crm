@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach } from 'vitest'
-import i18n from '../i18n'
+import { toastStore } from '../shared/feedback/toastStore'
+import i18n from '../shared/i18n'
 
 // Tests run in English by default so assertions stay deterministic; tests that
 // exercise Spanish switch explicitly.
@@ -16,4 +17,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
+  // Toasts live in a module-level store: never leak them (or their timers) across tests.
+  act(() => toastStore.clear())
 })

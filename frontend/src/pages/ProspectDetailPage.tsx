@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { Link, useNavigate, useParams } from 'react-router'
 import { prospects, useAddProspectEvent, useConvertProspect, useProspectEvents, useProspectTransition } from '../api/hooks'
 import { PROSPECT_CLOSE_REASONS, type Prospect, type ProspectEvent } from '../api/types'
@@ -163,7 +164,6 @@ function ActionsCard({ prospect }: { prospect: Prospect }) {
             {t('prospects.actions.convert')}
           </button>
         )}
-        <ErrorMessage error={transition.error} />
       </div>
       {converting && <ConvertDialog prospect={prospect} onClose={() => setConverting(false)} />}
     </Section>
@@ -200,7 +200,6 @@ function ConvertDialog({ prospect, onClose }: { prospect: Prospect; onClose: () 
           error={missing && !title.trim() ? t('prospects.actions.positionRequired') : undefined}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <ErrorMessage error={convert.error} />
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={onClose}>
             {t('common.cancel')}
@@ -375,7 +374,7 @@ function AddNoteForm({ prospectId }: { prospectId: number }) {
         <button type="submit" className="btn btn-primary" disabled={add.isPending}>
           {add.isPending ? t('common.saving') : t('prospects.addNote')}
         </button>
-        <ErrorMessage error={add.error} />
+        <ErrorMessage error={validationError(add.error)} />
       </div>
     </form>
   )

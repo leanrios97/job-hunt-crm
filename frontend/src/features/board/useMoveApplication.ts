@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type MutationMeta } from '@tanstack/react-query'
 import { http } from '../../api/client'
 import type { ApplicationStatus, Id, JobApplication, Paginated } from '../../api/types'
 
@@ -10,8 +10,11 @@ export interface MoveVariables {
   title: string
 }
 
-/** PATCHes an application's status, moving it in every cached list right away and restoring them on failure. */
-export function useMoveApplication() {
+/**
+ * PATCHes an application's status, moving it in every cached list right away and restoring
+ * them on failure. `meta` drives the toasts (the board reports failures itself).
+ */
+export function useMoveApplication(meta: MutationMeta = { successMessage: 'toasts.statusChanged' }) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, status }: MoveVariables) => http.patch<JobApplication>(`/applications/${id}/`, { status }),
@@ -28,6 +31,7 @@ export function useMoveApplication() {
     },
     // Detail, dashboard and the timeline (a status change adds an event) all depend on this.
     // Not awaited: per-call callbacks (the error message) would otherwise wait for the refetch.
+    meta,
     onSettled: () => {
       void qc.invalidateQueries()
     },

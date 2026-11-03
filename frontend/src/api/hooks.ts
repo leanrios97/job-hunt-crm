@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { http } from '../shared/api/client'
-import { resource } from '../shared/api/resource'
+import { resource, type ResourceOptions } from '../shared/api/resource'
 import { buildQuery, type QueryValue } from '../shared/lib/query'
 import type {
   AppSettings,
@@ -37,9 +37,24 @@ import type {
 
 type Params = Record<string, QueryValue>
 
-export const companies = resource<Company>('/companies', 'companies')
-export const contacts = resource<Contact>('/contacts', 'contacts')
-export const applications = resource<JobApplication>('/applications', 'applications')
+/**
+ * Toasts for a resource's save and delete. Saves come from forms that render field
+ * errors inline, so only general errors are toasted for them.
+ */
+function feedback(saved: string, deleted: string): ResourceOptions {
+  return {
+    meta: {
+      save: { successMessage: saved, inlineFieldErrors: true },
+      delete: { successMessage: deleted },
+    },
+  }
+}
+
+const ENTRY_FEEDBACK = feedback('toasts.entrySaved', 'toasts.entryDeleted')
+
+export const companies = resource<Company>('/companies', 'companies', feedback('toasts.companySaved', 'toasts.companyDeleted'))
+export const contacts = resource<Contact>('/contacts', 'contacts', feedback('toasts.contactSaved', 'toasts.contactDeleted'))
+export const applications = resource<JobApplication>('/applications', 'applications', feedback('toasts.applicationSaved', 'toasts.applicationDeleted'))
 
 /**
  * Logs the next step as done on the timeline and clears it. Refreshes everything: the
@@ -50,10 +65,11 @@ export function useCompleteNextAction() {
   return useMutation({
     mutationFn: (id: Id) => http.post<JobApplication>(`/applications/${id}/complete-next-action/`, {}),
     onSuccess: () => qc.invalidateQueries(),
+    meta: { successMessage: 'toasts.nextActionCompleted' },
   })
 }
-export const events = resource<ApplicationEvent>('/events', 'events')
-export const attachments = resource<Attachment>('/attachments', 'attachments')
+export const events = resource<ApplicationEvent>('/events', 'events', feedback('toasts.eventSaved', 'toasts.eventDeleted'))
+export const attachments = resource<Attachment>('/attachments', 'attachments', feedback('toasts.saved', 'toasts.fileDeleted'))
 
 /** Uploads a file; without an application it only belongs to a chat conversation. */
 export function uploadAttachment(file: File, application?: Id) {
@@ -77,10 +93,11 @@ export function useUploadAttachments(application: Id) {
       if (failure) throw failure.reason
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['attachments'] }),
+    meta: { successMessage: 'toasts.filesUploaded' },
   })
 }
 
-export const prospects = resource<Prospect>('/prospects', 'prospects')
+export const prospects = resource<Prospect>('/prospects', 'prospects', feedback('toasts.prospectSaved', 'toasts.prospectDeleted'))
 
 /** A prospect's timeline (nested under the prospect, newest first). */
 export function useProspectEvents(id: Id) {
@@ -96,6 +113,7 @@ export function useAddProspectEvent(id: Id) {
     mutationFn: (data: Pick<ProspectEvent, 'date' | 'event_type' | 'description'>) =>
       http.post<ProspectEvent>(`/prospects/${id}/events/`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
+    meta: { successMessage: 'toasts.prospectEventAdded', inlineFieldErrors: true },
   })
 }
 
@@ -109,6 +127,7 @@ export function useProspectTransition(id: Id) {
     mutationFn: ({ path, data }: { path: string; data: { date?: string; close_reason?: string } }) =>
       http.post<Prospect>(`/prospects/${id}/${path}/`, data),
     onSuccess: () => qc.invalidateQueries(),
+    meta: { successMessage: 'toasts.prospectUpdated' },
   })
 }
 
@@ -119,13 +138,14 @@ export function useConvertProspect(id: Id) {
     mutationFn: (positionTitle: string) =>
       http.post<JobApplication>(`/prospects/${id}/convert/`, { position_title: positionTitle }),
     onSuccess: () => qc.invalidateQueries(),
+    meta: { successMessage: 'toasts.prospectConverted' },
   })
 }
-export const cvVariants = resource<CvVariant>('/cv-variants', 'cv-variants')
-export const experiences = resource<Experience>('/profile/experiences', 'experiences')
-export const education = resource<Education>('/profile/education', 'education')
-export const skills = resource<Skill>('/profile/skills', 'skills')
-export const projects = resource<Project>('/profile/projects', 'projects')
+export const cvVariants = resource<CvVariant>('/cv-variants', 'cv-variants', feedback('toasts.cvVariantSaved', 'toasts.cvVariantDeleted'))
+export const experiences = resource<Experience>('/profile/experiences', 'experiences', ENTRY_FEEDBACK)
+export const education = resource<Education>('/profile/education', 'education', ENTRY_FEEDBACK)
+export const skills = resource<Skill>('/profile/skills', 'skills', ENTRY_FEEDBACK)
+export const projects = resource<Project>('/profile/projects', 'projects', ENTRY_FEEDBACK)
 
 /**
  * Option catalogs (statuses, sources, stages, event types) for every form, filter, badge
@@ -148,27 +168,31 @@ export type CatalogKind = 'statuses' | 'sources' | 'stages'
  */
 export function catalogResource<T extends CatalogItem>(kind: CatalogKind) {
   const path = `/settings/${kind}`
-  const useInvalidatingMutation = <V, R>(mutationFn: (vars: V) => Promise<R>) => {
+  // The editor shows every failure next to the affected row, so errors are not toasted.
+  const useInvalidatingMutation = <V, R>(mutationFn: (vars: V) => Promise<R>, successMessage: string) => {
     const qc = useQueryClient()
     // Settled, not only on success: a failed reorder or a 409 means the list on screen is
     // out of date, so reload it either way.
-    return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries() })
+    return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries(), meta: { successMessage, errorMessage: false } })
   }
   return {
     useList() {
       return useQuery({ queryKey: ['settings', kind], queryFn: () => http.get<T[]>(`${path}/`) })
     },
     useCreate() {
-      return useInvalidatingMutation((data: Partial<T>) => http.post<T>(`${path}/`, data))
+      return useInvalidatingMutation((data: Partial<T>) => http.post<T>(`${path}/`, data), 'toasts.catalogItemCreated')
     },
     useUpdate() {
-      return useInvalidatingMutation(({ id, data }: { id: Id; data: Partial<T> }) => http.patch<T>(`${path}/${id}/`, data))
+      return useInvalidatingMutation(
+        ({ id, data }: { id: Id; data: Partial<T> }) => http.patch<T>(`${path}/${id}/`, data),
+        'toasts.catalogItemUpdated',
+      )
     },
     useDelete() {
-      return useInvalidatingMutation((id: Id) => http.delete(`${path}/${id}/`))
+      return useInvalidatingMutation((id: Id) => http.delete(`${path}/${id}/`), 'toasts.catalogItemDeleted')
     },
     useReorder() {
-      return useInvalidatingMutation((ids: Id[]) => http.post<T[]>(`${path}/reorder/`, { ids }))
+      return useInvalidatingMutation((ids: Id[]) => http.post<T[]>(`${path}/reorder/`, { ids }), 'toasts.catalogReordered')
     },
   }
 }
@@ -184,6 +208,7 @@ export function useSaveAppSettings() {
   return useMutation({
     mutationFn: (data: AppSettings) => http.patch<AppSettings>('/settings/', data),
     onSuccess: () => qc.invalidateQueries(),
+    meta: { successMessage: 'toasts.settingsSaved', inlineFieldErrors: true },
   })
 }
 
@@ -226,6 +251,7 @@ export function useSaveProfile() {
   return useMutation({
     mutationFn: (data: ProfileBasics) => http.put<Profile>('/profile/', data),
     onSuccess: (profile) => qc.setQueryData(['profile'], profile),
+    meta: { successMessage: 'toasts.profileSaved', inlineFieldErrors: true },
   })
 }
 
@@ -255,11 +281,13 @@ export function useNotifications() {
   })
 }
 
-function useNotificationAction<V>(mutationFn: (vars: V) => Promise<unknown>) {
+function useNotificationAction<V>(mutationFn: (vars: V) => Promise<unknown>, successMessage?: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn,
     onSuccess: () => qc.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+    // Marking one as read happens on every click through, so only failures are reported.
+    meta: { successMessage },
   })
 }
 
@@ -268,11 +296,11 @@ export function useMarkNotificationRead() {
 }
 
 export function useDismissNotification() {
-  return useNotificationAction((id: Id) => http.post(`/notifications/${id}/dismiss/`, {}))
+  return useNotificationAction((id: Id) => http.post(`/notifications/${id}/dismiss/`, {}), 'toasts.notificationDismissed')
 }
 
 export function useMarkAllNotificationsRead() {
-  return useNotificationAction<void>(() => http.post('/notifications/read-all/', {}))
+  return useNotificationAction<void>(() => http.post('/notifications/read-all/', {}), 'toasts.allNotificationsRead')
 }
 
 /** Query key of the conversations list (each assistant turn moves its conversation to the top). */
@@ -300,6 +328,7 @@ export function useUpdateConversation() {
     mutationFn: ({ threadId, data }: { threadId: string; data: Partial<Pick<Conversation, 'title'> & ConversationLinks> }) =>
       http.patch<Conversation>(conversationPath(threadId), data),
     onSuccess: () => qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }),
+    meta: { successMessage: 'toasts.conversationUpdated', inlineFieldErrors: true },
   })
 }
 
@@ -312,5 +341,7 @@ export function useDeleteConversation(onDeleted?: () => void) {
       onDeleted?.()
       return qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY })
     },
+    // The confirmation dialog explains failures itself (e.g. a reply still streaming).
+    meta: { successMessage: 'toasts.conversationDeleted', errorMessage: false },
   })
 }

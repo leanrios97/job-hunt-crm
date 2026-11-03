@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { ALL, companies, contacts } from '../api/hooks'
 import type { Contact } from '../api/types'
 import { ErrorMessage, SelectField, TextAreaField, TextField } from '../components/ui'
@@ -45,8 +46,7 @@ export function ContactForm({ contact, onSaved }: { contact?: Contact; onSaved?:
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>
           {save.isPending ? t('common.saving') : t('contacts.save')}
         </button>
-        {save.isSuccess && <span role="status" className="text-xs text-emerald-700">{t('common.saved')}</span>}
-        <ErrorMessage error={save.error} />
+        <ErrorMessage error={validationError(save.error)} />
       </div>
     </form>
   )

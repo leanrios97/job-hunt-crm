@@ -48,15 +48,13 @@ const MAX_DAYS = 365
 
 function StaleDaysForm() {
   const { data, isLoading, error } = useAppSettings()
-  // Lives here so the confirmation survives the re-mount caused by the refetched value.
-  const [saved, setSaved] = useState(false)
   if (isLoading) return <Loading />
   if (!data) return <ErrorMessage error={error} />
   // Keyed so a refetched value resets the field instead of syncing it in an effect.
-  return <StaleDaysFields key={data.stale_after_days} initial={data.stale_after_days} saved={saved} setSaved={setSaved} />
+  return <StaleDaysFields key={data.stale_after_days} initial={data.stale_after_days} />
 }
 
-function StaleDaysFields({ initial, saved, setSaved }: { initial: number; saved: boolean; setSaved: (saved: boolean) => void }) {
+function StaleDaysFields({ initial }: { initial: number }) {
   const { t } = useTranslation()
   const save = useSaveAppSettings()
   const [value, setValue] = useState(String(initial))
@@ -67,11 +65,10 @@ function StaleDaysFields({ initial, saved, setSaved }: { initial: number; saved:
     const days = Number(value)
     if (!Number.isInteger(days) || days < MIN_DAYS || days > MAX_DAYS) {
       setInvalid(true)
-      setSaved(false)
       return
     }
     setInvalid(false)
-    save.mutate({ stale_after_days: days }, { onSuccess: () => setSaved(true) })
+    save.mutate({ stale_after_days: days })
   }
 
   const error = invalid ? t('settings.followUp.invalid') : fieldErrors(save.error).stale_after_days
@@ -91,20 +88,13 @@ function StaleDaysFields({ initial, saved, setSaved }: { initial: number; saved:
         required
         value={value}
         error={error}
-        onChange={(e) => {
-          setValue(e.target.value)
-          setSaved(false)
-        }}
+        onChange={(e) => setValue(e.target.value)}
       />
       <div className="mt-5 flex items-center gap-2">
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>
           {save.isPending ? t('common.saving') : t('settings.followUp.save')}
         </button>
-        <span role="status" className="text-xs text-emerald-700">
-          {saved ? t('common.saved') : ''}
-        </span>
       </div>
-      {save.error && !error && <ErrorMessage error={save.error} />}
     </form>
   )
 }

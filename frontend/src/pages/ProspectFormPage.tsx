@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { useNavigate, useParams } from 'react-router'
 import { fieldErrors } from '../api/client'
 import { ALL, companies, contacts, prospects } from '../api/hooks'
@@ -73,7 +74,8 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
   const save = prospects.useSave()
-  const saveCompany = companies.useSave()
+  // The quick-add field shows every error inline, so it opts out of the error toast.
+  const saveCompany = companies.useSave({ meta: { errorMessage: false } })
   const [form, setForm] = useState<FormState>(() => (existing ? fromProspect(existing) : EMPTY))
   const [newCompany, setNewCompany] = useState('')
   const errors = fieldErrors(save.error)
@@ -232,7 +234,7 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
           <button type="button" className="btn" onClick={() => navigate(-1)}>
             {t('common.cancel')}
           </button>
-          <ErrorMessage error={save.error} />
+          <ErrorMessage error={validationError(save.error)} />
         </div>
       </form>
     </>

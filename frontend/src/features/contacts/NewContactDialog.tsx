@@ -22,7 +22,8 @@ interface NewContactDialogProps {
 /** Quick-create dialog for a contact. Email is required here even though the model allows it blank. */
 export function NewContactDialog({ companies, defaultCompany, onCreated, onClose }: NewContactDialogProps) {
   const { t } = useTranslation()
-  const save = contacts.useSave()
+  // The dialog shows every error inline, so it opts out of the error toast.
+  const save = contacts.useSave({ meta: { errorMessage: false } })
   const [form, setForm] = useState<Form>({ full_name: '', email: '', phone: '', role: '', company: defaultCompany })
   const [clientErrors, setClientErrors] = useState<Partial<Record<keyof Form, string>>>({})
 

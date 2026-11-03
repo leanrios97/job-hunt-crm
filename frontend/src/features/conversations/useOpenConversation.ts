@@ -29,6 +29,8 @@ export function useOpenConversation() {
       if (!detail.has_history) throw new NoHistoryError()
       return detail
     },
+    // The button explains failures inline (e.g. a conversation without history).
+    meta: { errorMessage: false },
     onSuccess: (detail) => openConversation({ threadId: detail.thread_id, messages: toChatMessages(detail.messages) }),
   })
 }

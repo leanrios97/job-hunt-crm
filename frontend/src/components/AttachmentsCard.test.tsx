@@ -1,6 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Toaster } from '../shared/feedback/Toaster'
+import { createTestQueryClient } from '../test/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Attachment } from '../api/types'
 import { jsonResponse, makeAttachment, paginated } from '../test/fixtures'
@@ -10,10 +12,11 @@ let files: Attachment[]
 let fetchMock: ReturnType<typeof vi.fn>
 
 function renderCard() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const qc = createTestQueryClient()
   render(
     <QueryClientProvider client={qc}>
       <AttachmentsCard applicationId={7} />
+      <Toaster />
     </QueryClientProvider>,
   )
 }
@@ -70,7 +73,7 @@ describe('AttachmentsCard', () => {
     await screen.findByRole('link', { name: 'Download cv.pdf' })
     fetchMock.mockImplementationOnce(async () => jsonResponse({ file: ['This file type is not supported.'] }, 400))
     await userEvent.upload(screen.getByLabelText('Add file'), new File(['x'], 'a.pdf', { type: 'application/pdf' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('This file type is not supported.')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This file type is not supported.'))
   })
 
   it('keeps the uploading state until every picked file is done, and reports a failure', async () => {
@@ -92,8 +95,8 @@ describe('AttachmentsCard', () => {
     expect(screen.getByText('Uploading…')).toBeInTheDocument()
 
     posts[1](jsonResponse(makeAttachment({ id: 2, original_name: 'b.png' }), 201))
-    expect(await screen.findByRole('alert')).toHaveTextContent('This file type is not supported.')
-    expect(screen.queryByText('Uploading…')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This file type is not supported.'))
+    await waitFor(() => expect(screen.queryByText('Uploading…')).not.toBeInTheDocument())
   })
 
   it('deletes a file after confirming', async () => {

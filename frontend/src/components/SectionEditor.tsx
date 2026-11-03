@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import type { Id } from '../api/types'
 import { ErrorMessage, TextAreaField, TextField } from './ui'
 
@@ -142,7 +143,7 @@ function ItemForm({
         <button type="button" className="btn" onClick={onDone}>
           {t('common.cancel')}
         </button>
-        <ErrorMessage error={save.error} />
+        <ErrorMessage error={validationError(save.error)} />
       </div>
     </form>
   )

@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { fieldErrors } from '../../api/client'
 import { useUpdateConversation } from '../../api/hooks'
 import type { Conversation } from '../../api/types'
-import { ErrorMessage, SelectField, TextField } from '../../components/ui'
+import { SelectField, TextField } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 import { LINK_FIELDS, TITLE_MAX_LENGTH, type LinkField } from './constants'
 import { OpenConversationButton } from './OpenConversationButton'
@@ -182,7 +182,6 @@ function LinksForm({ conversation, options, onDone }: { conversation: Conversati
             />
           ))}
         </div>
-        {!LINK_FIELDS.some((f) => errors[f]) && <ErrorMessage error={save.error} />}
         <div className="mt-3 flex gap-2">
           <button type="submit" className="btn btn-primary" disabled={save.isPending}>
             {save.isPending ? t('common.saving') : t('common.save')}

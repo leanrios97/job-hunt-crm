@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { useNavigate, useParams } from 'react-router'
 import { fieldErrors } from '../api/client'
 import { ALL, applications, companies, contacts, cvVariants } from '../api/hooks'
@@ -107,7 +108,8 @@ function ApplicationForm({ id, existing, choices }: { id?: number; existing?: Jo
   const { data: contactList } = contacts.useList(ALL)
   const { data: variantList } = cvVariants.useList(ALL)
   const save = applications.useSave()
-  const saveCompany = companies.useSave()
+  // The quick-add field shows every error inline, so it opts out of the error toast.
+  const saveCompany = companies.useSave({ meta: { errorMessage: false } })
   const [form, setForm] = useState<FormState>(() => (existing ? fromApplication(existing) : emptyForm(choices)))
   // Inactive catalog items are not offered, except the value this application already has.
   const options = {
@@ -294,7 +296,7 @@ function ApplicationForm({ id, existing, choices }: { id?: number; existing?: Jo
           <button type="button" className="btn" onClick={() => navigate(-1)}>
             {t('common.cancel')}
           </button>
-          <ErrorMessage error={save.error} />
+          <ErrorMessage error={validationError(save.error)} />
         </div>
       </form>
     </>

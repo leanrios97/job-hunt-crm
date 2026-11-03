@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { Link } from 'react-router'
 import { events as eventsApi } from '../api/hooks'
 import type { ApplicationEvent, Contact, Id } from '../api/types'
@@ -120,7 +121,7 @@ export function AddEventForm({ applicationId, contacts }: { applicationId: Id; c
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>
           {save.isPending ? t('common.saving') : t('events.add')}
         </button>
-        <ErrorMessage error={save.error} />
+        <ErrorMessage error={validationError(save.error)} />
       </div>
     </form>
   )

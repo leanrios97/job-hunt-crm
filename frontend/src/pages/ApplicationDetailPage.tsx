@@ -166,7 +166,6 @@ function StatusSelect({ app, statuses }: { app: JobApplication; statuses: Status
         ))}
       </select>
       <div className="mt-2 empty:hidden">
-        <ErrorMessage error={move.error} />
       </div>
     </div>
   )
@@ -212,7 +211,6 @@ function NextActionCard({ app }: { app: JobApplication }) {
                 {complete.isPending ? t('common.saving') : t('nextAction.markDone')}
               </button>
             </div>
-            <ErrorMessage error={complete.error} />
           </>
         ) : (
           <p className="text-sm text-slate-500">

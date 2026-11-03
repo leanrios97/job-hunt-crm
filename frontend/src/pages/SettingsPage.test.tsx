@@ -1,7 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
+import { Toaster } from '../shared/feedback/Toaster'
+import { createTestQueryClient } from '../test/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CatalogItem, StatusItem } from '../api/types'
 import i18n from '../i18n'
@@ -41,12 +43,13 @@ let respond: (call: Call) => Response | undefined
 const STATUSES = '/api/settings/statuses/'
 
 function renderPage() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  const qc = createTestQueryClient()
   render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
         <SettingsPage />
       </MemoryRouter>
+      <Toaster />
     </QueryClientProvider>,
   )
   return userEvent.setup()
@@ -200,7 +203,7 @@ describe('SettingsPage follow-up days', () => {
     await user.click(screen.getByRole('button', { name: 'Save days' }))
     await waitFor(() => expect(writes('/api/settings/')).toHaveLength(1))
     expect(writes('/api/settings/')[0]).toMatchObject({ method: 'PATCH', body: { stale_after_days: 7 } })
-    expect(await screen.findByText('Saved.')).toBeInTheDocument()
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
   })
 
   it('rejects values outside 1 to 365 without calling the API', async () => {

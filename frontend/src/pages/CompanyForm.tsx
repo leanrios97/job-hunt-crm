@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { companies } from '../api/hooks'
 import type { Company } from '../api/types'
 import { ErrorMessage, TextAreaField, TextField } from '../components/ui'
@@ -31,8 +32,7 @@ export function CompanyForm({ company, onSaved }: { company?: Company; onSaved?:
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>
           {save.isPending ? t('common.saving') : t('companies.save')}
         </button>
-        {save.isSuccess && <span role="status" className="text-xs text-emerald-700">{t('common.saved')}</span>}
-        <ErrorMessage error={save.error} />
+        <ErrorMessage error={validationError(save.error)} />
       </div>
     </form>
   )

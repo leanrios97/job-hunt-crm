@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { validationError } from '../shared/api/fieldErrors'
 import { education, experiences, projects, skills, useProfile, useSaveProfile } from '../api/hooks'
 import type { TFunction } from 'i18next'
 import type { Profile, ProfileBasics } from '../api/types'
@@ -175,8 +176,7 @@ function BasicsForm({ profile }: { profile: Profile }) {
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>
           {save.isPending ? t('common.saving') : t('profile.saveBasics')}
         </button>
-        {save.isSuccess && <span role="status" className="text-xs text-emerald-700">{t('common.saved')}</span>}
-        <ErrorMessage error={save.error} />
+        <ErrorMessage error={validationError(save.error)} />
       </div>
     </form>
   )

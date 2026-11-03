@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { attachments, useUploadAttachments } from '../api/hooks'
 import type { Attachment, Id } from '../api/types'
 import { formatFileSize } from '../lib/format'
-import { Card, Empty, ErrorMessage } from './ui'
+import { Card, Empty } from './ui'
 
 // The list is not paginated: far more than one application will ever hold.
 const MAX_LISTED = 200
@@ -35,7 +35,6 @@ export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
         </label>
       }
     >
-      <ErrorMessage error={upload.error ?? remove.error} />
       {data?.results.length ? (
         <ul className="space-y-2">
           {data.results.map((file) => (

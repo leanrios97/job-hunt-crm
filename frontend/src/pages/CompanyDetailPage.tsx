@@ -38,7 +38,6 @@ export function CompanyDetailPage() {
           </>
         }
       />
-      <ErrorMessage error={remove.error} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title={t('companies.company')}>
           <CompanyForm key={company.updated_at} company={company} />
