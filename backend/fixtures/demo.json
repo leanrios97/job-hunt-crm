@@ -1,0 +1,263 @@
+[
+  {
+    "model": "tracker.company",
+    "pk": 1,
+    "fields": {
+      "name": "Northwind Labs",
+      "website": "https://northwind.example.com",
+      "industry": "SaaS",
+      "location": "Remote",
+      "notes": "",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.company",
+    "pk": 2,
+    "fields": {
+      "name": "Blue Harbor Fintech",
+      "website": "https://blueharbor.example.com",
+      "industry": "Fintech",
+      "location": "Madrid, Spain",
+      "notes": "",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.company",
+    "pk": 3,
+    "fields": {
+      "name": "Atlas Retail Group",
+      "website": "https://atlasretail.example.com",
+      "industry": "Retail",
+      "location": "Buenos Aires, Argentina",
+      "notes": "",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.contact",
+    "pk": 1,
+    "fields": {
+      "company": 1,
+      "full_name": "Maria Gomez",
+      "role": "Technical Recruiter",
+      "email": "maria.gomez@northwind.example.com",
+      "phone": "",
+      "linkedin_url": "",
+      "notes": "",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.contact",
+    "pk": 2,
+    "fields": {
+      "company": 2,
+      "full_name": "Daniel Ortiz",
+      "role": "HR Business Partner",
+      "email": "d.ortiz@blueharbor.example.com",
+      "phone": "",
+      "linkedin_url": "",
+      "notes": "",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.contact",
+    "pk": 3,
+    "fields": {
+      "company": null,
+      "full_name": "Laura Chen",
+      "role": "Agency Recruiter",
+      "email": "laura.chen@talentbridge.example.com",
+      "phone": "",
+      "linkedin_url": "",
+      "notes": "",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.jobapplication",
+    "pk": 1,
+    "fields": {
+      "company": 1,
+      "position_title": "Senior Python Engineer (AI)",
+      "job_url": "",
+      "source": "linkedin",
+      "status": "interviewing",
+      "stage_reached": "technical_interview",
+      "applied_at": "2026-09-22",
+      "last_contact_at": "2026-10-15",
+      "salary_expectation": "",
+      "contacts": [
+        1
+      ],
+      "cv_variant": null,
+      "notes": "Strong match: LangGraph + Django.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.jobapplication",
+    "pk": 2,
+    "fields": {
+      "company": 2,
+      "position_title": "Backend Engineer - Payments",
+      "job_url": "",
+      "source": "referral",
+      "status": "applied",
+      "stage_reached": "cv_screening",
+      "applied_at": "2026-09-10",
+      "last_contact_at": "2026-09-18",
+      "salary_expectation": "",
+      "contacts": [
+        2
+      ],
+      "cv_variant": null,
+      "notes": "Referred by a former colleague. Follow up.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.jobapplication",
+    "pk": 3,
+    "fields": {
+      "company": 3,
+      "position_title": "Full-stack Developer (Django + React)",
+      "job_url": "",
+      "source": "computrabajo",
+      "status": "rejected",
+      "stage_reached": "hr_interview",
+      "applied_at": "2026-08-28",
+      "last_contact_at": "2026-09-12",
+      "salary_expectation": "",
+      "contacts": [
+        3
+      ],
+      "cv_variant": null,
+      "notes": "",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.jobapplication",
+    "pk": 4,
+    "fields": {
+      "company": 1,
+      "position_title": "AI Platform Engineer",
+      "job_url": "",
+      "source": "company_site",
+      "status": "draft",
+      "stage_reached": "none",
+      "applied_at": null,
+      "last_contact_at": null,
+      "salary_expectation": "",
+      "contacts": [],
+      "cv_variant": null,
+      "notes": "Tailor CV before applying.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.applicationevent",
+    "pk": 1,
+    "fields": {
+      "application": 1,
+      "contact": 1,
+      "date": "2026-09-22",
+      "event_type": "cv_sent",
+      "description": "Sent CV (AI/backend variant) through LinkedIn Easy Apply.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.applicationevent",
+    "pk": 2,
+    "fields": {
+      "application": 1,
+      "contact": 1,
+      "date": "2026-09-29",
+      "event_type": "interview",
+      "description": "HR screening call, 30 minutes.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.applicationevent",
+    "pk": 3,
+    "fields": {
+      "application": 1,
+      "contact": 1,
+      "date": "2026-10-15",
+      "event_type": "interview",
+      "description": "Technical interview: system design of an LLM advisor.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.applicationevent",
+    "pk": 4,
+    "fields": {
+      "application": 2,
+      "contact": 2,
+      "date": "2026-09-10",
+      "event_type": "data_shared",
+      "description": "Shared CV, phone number and salary expectation by email.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.applicationevent",
+    "pk": 5,
+    "fields": {
+      "application": 2,
+      "contact": 2,
+      "date": "2026-09-18",
+      "event_type": "follow_up",
+      "description": "Asked for an update on the process.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.applicationevent",
+    "pk": 6,
+    "fields": {
+      "application": 3,
+      "contact": 3,
+      "date": "2026-08-28",
+      "event_type": "cv_sent",
+      "description": "Applied via the job board.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  },
+  {
+    "model": "tracker.applicationevent",
+    "pk": 7,
+    "fields": {
+      "application": 3,
+      "contact": 3,
+      "date": "2026-09-12",
+      "event_type": "rejection",
+      "description": "Position filled internally.",
+      "created_at": "2026-10-01T09:00:00Z",
+      "updated_at": "2026-10-01T09:00:00Z"
+    }
+  }
+]

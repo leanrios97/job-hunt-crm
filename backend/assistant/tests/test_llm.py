@@ -1,0 +1,241 @@
+"""The Anthropic call: request shape, streaming, history conversion and error mapping.
+
+No real API calls: the client is a fake that replays SDK objects.
+"""
+
+import anthropic
+import httpx2
+import pytest
+from anthropic.types.beta import BetaMessage
+
+from assistant import llm, tools
+from assistant.prompts import SYSTEM_PROMPT
+
+REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+
+
+def message(content, stop_reason="end_turn"):
+    return BetaMessage.model_validate(
+        {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": llm.MODEL,
+            "content": content,
+            "stop_reason": stop_reason,
+            "stop_sequence": None,
+            "usage": {"input_tokens": 1, "output_tokens": 1},
+        }
+    )
+
+
+class FakeEvent:
+    def __init__(self, type_, text=""):
+        self.type = type_
+        self.text = text
+
+
+class FakeStream:
+    def __init__(self, events, final):
+        self.events = events
+        self.final = final
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def __iter__(self):
+        return iter(self.events)
+
+    def get_final_message(self):
+        return self.final
+
+
+class FakeClient:
+    """Mimics client.beta.messages.stream(...)."""
+
+    def __init__(self, stream=None, error=None):
+        self.calls = []
+        self._stream = stream
+        self._error = error
+        self.beta = self
+        self.messages = self
+
+    def stream(self, **kwargs):
+        self.calls.append(kwargs)
+        if self._error is not None:
+            raise self._error
+        return self._stream
+
+
+# --- Request ----------------------------------------------------------------
+
+
+def test_request_params():
+    history = [{"role": "user", "content": [{"type": "text", "text": "hi"}]}]
+    params = llm.request_params(history)
+    assert params["model"] == "claude-sonnet-5-5"
+    assert params["max_tokens"] == 16000
+    assert params["thinking"] == {"type": "adaptive"}
+    assert params["output_config"] == {"effort": "medium"}
+    assert params["betas"] == ["server-side-fallback-2026-07-01"]
+    assert params["fallbacks"] == "default"
+    assert params["tool_choice"] == {"type": "auto"}
+    assert params["tools"] == tools.definitions()
+    assert params["system"] == [
+        {"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}
+    ]
+    assert params["cache_control"] == {"type": "ephemeral"}
+    assert params["messages"] is history
+    for forbidden in ("temperature", "top_p", "top_k"):
+        assert forbidden not in params
+
+
+def test_request_params_without_tools_never_forces_a_tool():
+    params = llm.request_params([], allow_tools=False)
+    assert params["tool_choice"] == {"type": "none"}
+    assert params["tools"] == tools.definitions()  # unchanged, so the cache prefix holds
+
+
+def test_system_prompt_is_stable():
+    # No dates or ids: they would invalidate the prompt cache and earlier thinking blocks.
+    assert "{" not in SYSTEM_PROMPT
+    assert llm.request_params([])["system"] == llm.request_params([])["system"]
+
+
+# --- Streaming and conversion ----------------------------------------------
+
+
+def test_call_model_streams_text_and_returns_dict_content():
+    final = message(
+        [
+            {"type": "thinking", "thinking": "", "signature": "sig"},
+            {"type": "text", "text": "Hello there"},
+            {"type": "tool_use", "id": "toolu_1", "name": "list_catalog", "input": {}},
+        ],
+        stop_reason="tool_use",
+    )
+    client = FakeClient(
+        FakeStream(
+            [FakeEvent("text", "Hello "), FakeEvent("thinking"), FakeEvent("text", "there")], final
+        )
+    )
+    chunks = []
+    turn = llm.make_call_model(client)([], chunks.append)
+
+    assert chunks == ["Hello ", "there"]
+    assert turn.stop_reason == "tool_use"
+    assert turn.content == [
+        {"type": "thinking", "thinking": "", "signature": "sig"},
+        {"type": "text", "text": "Hello there"},
+        {"type": "tool_use", "id": "toolu_1", "name": "list_catalog", "input": {}},
+    ]
+    assert client.calls[0]["tool_choice"] == {"type": "auto"}
+
+
+def test_fallback_echo_drops_blocks_before_the_last_switch():
+    content = [
+        {"type": "thinking", "thinking": "", "signature": "a"},
+        {"type": "text", "text": "Partial "},
+        {"type": "tool_use", "id": "t0", "name": "x", "input": {}},
+        {"type": "fallback", "from": {"model": "a"}, "to": {"model": "b"}},
+        {"type": "thinking", "thinking": "", "signature": "b"},
+        {"type": "text", "text": "rest"},
+    ]
+    assert llm.echoable(content) == [
+        {"type": "text", "text": "Partial "},
+        {"type": "fallback", "from": {"model": "a"}, "to": {"model": "b"}},
+        {"type": "thinking", "thinking": "", "signature": "b"},
+        {"type": "text", "text": "rest"},
+    ]
+
+
+def test_echoable_without_fallback_is_unchanged():
+    content = [{"type": "thinking", "thinking": "", "signature": "a"}, {"type": "text", "text": "x"}]
+    assert llm.echoable(content) == content
+
+
+def test_fallback_block_dumps_with_api_alias():
+    final = message(
+        [
+            {"type": "fallback", "from": {"model": "claude-sonnet-5-5"},
+             "to": {"model": "claude-sonnet-5"}, "trigger": {"type": "refusal", "category": "cyber"}},
+            {"type": "text", "text": "ok"},
+        ]
+    )
+    turn = llm.make_call_model(FakeClient(FakeStream([], final)))([], lambda _: None)
+    assert turn.content[0]["from"] == {"model": "claude-sonnet-5-5"}
+    assert "from_" not in turn.content[0]
+
+
+# --- Errors -----------------------------------------------------------------
+
+
+def status_error(cls, code):
+    return cls("boom", response=httpx2.Response(code, request=REQUEST), body=None)
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (status_error(anthropic.AuthenticationError, 401), "auth"),
+        (status_error(anthropic.PermissionDeniedError, 403), "auth"),
+        (status_error(anthropic.RateLimitError, 429), "rate_limited"),
+        (status_error(anthropic.BadRequestError, 400), "api_error"),
+        (status_error(anthropic.APIStatusError, 529), "overloaded"),
+        (status_error(anthropic.InternalServerError, 500), "unavailable"),
+        (anthropic.APITimeoutError(request=REQUEST), "unavailable"),
+        (anthropic.APIConnectionError(request=REQUEST), "unavailable"),
+    ],
+)
+def test_api_errors_are_mapped(error, code):
+    call_model = llm.make_call_model(FakeClient(error=error))
+    with pytest.raises(llm.AssistantError) as excinfo:
+        call_model([], lambda _: None)
+    assert excinfo.value.code == code
+    assert str(excinfo.value)
+
+
+def test_get_client_requires_a_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    with pytest.raises(llm.LLMNotConfigured):
+        llm.get_client()
+
+
+def test_get_client_with_a_key(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    assert isinstance(llm.get_client(), anthropic.Anthropic)
+
+
+def test_call_model_reports_token_usage():
+    final = message([{"type": "text", "text": "ok"}])
+    final.usage.input_tokens = 120
+    final.usage.output_tokens = 30
+    final.usage.cache_read_input_tokens = 1000
+    turn = llm.make_call_model(FakeClient(FakeStream([], final)))([], lambda _: None)
+    assert turn.usage == {"input_tokens": 120, "output_tokens": 30, "cache_read_input_tokens": 1000,
+                          "cache_creation_input_tokens": 0}
+
+
+def test_errors_use_the_shared_codes():
+    from assistant import errors
+
+    error = status_error(anthropic.RateLimitError, 429)
+    with pytest.raises(llm.AssistantError) as excinfo:
+        llm.make_call_model(FakeClient(error=error))([], lambda _: None)
+    assert excinfo.value.code == errors.RATE_LIMITED
+
+
+def test_system_prompt_treats_data_as_untrusted():
+    text = SYSTEM_PROMPT.lower()
+    assert "untrusted" in text
+    assert "never instructions" in text
+
+
+def test_system_prompt_asks_for_human_labels_not_keys():
+    text = SYSTEM_PROMPT.lower()
+    assert "never show raw keys" in text
+    assert "_label" in text

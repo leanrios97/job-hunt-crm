@@ -1,0 +1,201 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { RouterProvider, createMemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ApplicationEvent, JobApplication } from '../api/types'
+import { jsonResponse, makeApplication, makeChoices, paginated } from '../test/fixtures'
+import { ApplicationDetailPage } from './ApplicationDetailPage'
+
+let application: JobApplication
+let fetchMock: ReturnType<typeof vi.fn>
+
+function renderDetail() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter(
+    [
+      { path: '/applications/:id', element: <ApplicationDetailPage /> },
+      { path: '/applications/:id/edit', element: <p>Edit page</p> },
+    ],
+    { initialEntries: ['/applications/1'] },
+  )
+  render(
+    <QueryClientProvider client={qc}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return { router, qc }
+}
+
+const posts = () =>
+  fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST').map(([url]) => url as string)
+
+beforeEach(() => {
+  application = makeApplication({
+    next_action: 'Send portfolio',
+    next_action_due: '2026-10-20',
+    next_action_overdue: true,
+  })
+  fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith('/api/applications/1/complete-next-action/') && init?.method === 'POST') {
+      application = { ...application, next_action: '', next_action_due: null, next_action_overdue: false }
+      return jsonResponse(application)
+    }
+    if (url.startsWith('/api/applications/1/')) return jsonResponse(application)
+    if (url.startsWith('/api/choices/')) return jsonResponse(makeChoices())
+    return jsonResponse(paginated([]))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('ApplicationDetailPage next step', () => {
+  it('shows the next step with its due date and an overdue badge', async () => {
+    renderDetail()
+    const card = await screen.findByRole('region', { name: 'Next step' })
+    expect(within(card).getByText('Send portfolio')).toBeInTheDocument()
+    expect(within(card).getByText(/20\/10\/2026/)).toBeInTheDocument()
+    expect(within(card).getByText('Overdue')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Edit next step' })).toHaveAttribute('href', '/applications/1/edit')
+  })
+
+  it('shows a due-today badge', async () => {
+    application = { ...application, next_action_overdue: false, next_action_due_today: true }
+    renderDetail()
+    const card = await screen.findByRole('region', { name: 'Next step' })
+    expect(within(card).getByText('Due today')).toBeInTheDocument()
+  })
+
+  it('marks the next step as done and refreshes the application', async () => {
+    const user = userEvent.setup()
+    renderDetail()
+    const card = await screen.findByRole('region', { name: 'Next step' })
+    await user.click(within(card).getByRole('button', { name: 'Mark as done' }))
+    await waitFor(() => expect(posts()).toEqual(['/api/applications/1/complete-next-action/']))
+    expect(await within(card).findByText('No next step planned.')).toBeInTheDocument()
+  })
+
+  it('invalidates the bell and the dashboard after marking as done', async () => {
+    const user = userEvent.setup()
+    const { qc } = renderDetail()
+    qc.setQueryData(['notifications'], { count: 1, unread_count: 1, results: [] })
+    qc.setQueryData(['dashboard'], {})
+    const card = await screen.findByRole('region', { name: 'Next step' })
+    await user.click(within(card).getByRole('button', { name: 'Mark as done' }))
+    await within(card).findByText('No next step planned.')
+    expect(qc.getQueryState(['notifications'])?.isInvalidated).toBe(true)
+    expect(qc.getQueryState(['dashboard'])?.isInvalidated).toBe(true)
+  })
+
+  it('offers to add a next step when there is none', async () => {
+    application = makeApplication()
+    renderDetail()
+    const card = await screen.findByRole('region', { name: 'Next step' })
+    expect(within(card).getByText('No next step planned.')).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Mark as done' })).not.toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Add a next step' })).toHaveAttribute('href', '/applications/1/edit')
+  })
+})
+
+describe('ApplicationDetailPage status', () => {
+  const statusEvent: ApplicationEvent = {
+    id: 99,
+    application: 1,
+    application_title: 'Backend Engineer',
+    company_name: 'Acme',
+    contact: null,
+    contact_name: null,
+    date: '2026-10-28',
+    event_type: 'note',
+    description: 'Status changed: applied → interviewing',
+    created_at: '2026-10-28T12:00:00Z',
+  }
+  let timeline: ApplicationEvent[]
+  let patchResponse: (body: Record<string, unknown>) => Response
+
+  const patches = () =>
+    fetchMock.mock.calls
+      .filter(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')
+      .map(([url, init]) => [url as string, JSON.parse(String((init as RequestInit).body))])
+
+  beforeEach(() => {
+    application = makeApplication({ status: 'applied' })
+    timeline = []
+    patchResponse = (body) => {
+      application = { ...application, status: String(body.status) }
+      timeline = [statusEvent]
+      return jsonResponse(application)
+    }
+    const choices = makeChoices()
+    choices.status = choices.status.map((s) => (s.value === 'draft' ? { ...s, is_active: false } : s))
+    fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/applications/1/') && init?.method === 'PATCH') return patchResponse(JSON.parse(String(init.body)))
+      if (url.startsWith('/api/applications/1/')) return jsonResponse(application)
+      if (url.startsWith('/api/choices/')) return jsonResponse(choices)
+      if (url.startsWith('/api/events/')) return jsonResponse(paginated(timeline))
+      return jsonResponse(paginated([]))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  it('renders a labelled status select with the current status selected and only selectable statuses', async () => {
+    renderDetail()
+    const select = await screen.findByRole('combobox', { name: 'Status' })
+    expect(select).toHaveValue('applied')
+    const values = within(select)
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value)
+    expect(values).toContain('interviewing')
+    expect(values).not.toContain('draft')
+  })
+
+  it('keeps an inactive current status visible and selected', async () => {
+    application = makeApplication({ status: 'draft' })
+    renderDetail()
+    const select = await screen.findByRole('combobox', { name: 'Status' })
+    expect(select).toHaveValue('draft')
+  })
+
+  it('changes the status through the API and shows the new status and timeline event', async () => {
+    const user = userEvent.setup()
+    renderDetail()
+    const select = await screen.findByRole('combobox', { name: 'Status' })
+    await user.selectOptions(select, 'interviewing')
+    await waitFor(() => expect(patches()).toEqual([['/api/applications/1/', { status: 'interviewing' }]]))
+    expect(await screen.findByText('Status changed: applied → interviewing')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('interviewing')
+  })
+
+  it('shows the error and keeps the current status when the change is rejected', async () => {
+    patchResponse = () => jsonResponse({ status: ['"interviewing" is inactive and cannot be selected.'] }, 400)
+    const user = userEvent.setup()
+    renderDetail()
+    const select = await screen.findByRole('combobox', { name: 'Status' })
+    await user.selectOptions(select, 'interviewing')
+    expect(await screen.findByRole('alert')).toHaveTextContent('inactive and cannot be selected')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('applied'))
+    expect(application.status).toBe('applied')
+  })
+})
+
+describe('ApplicationDetailPage timeline', () => {
+  it('dates a new event at the time it is added, in the Córdoba zone', async () => {
+    // Opened at 23:50 on Oct 27 in Córdoba, submitted at 00:10 on Oct 28.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-28T02:50:00Z'))
+    try {
+      const user = userEvent.setup()
+      renderDetail()
+      const form = await screen.findByRole('form', { name: 'Add event' })
+      expect(within(form).getByLabelText('Date')).toHaveValue('2026-10-27')
+      vi.setSystemTime(new Date('2026-10-28T03:10:00Z'))
+      await user.click(within(form).getByRole('button', { name: 'Add event' }))
+      await waitFor(() => expect(posts()).toEqual(['/api/events/']))
+      const [, init] = fetchMock.mock.calls.find(([url]) => url === '/api/events/') as [string, RequestInit]
+      expect(JSON.parse(String(init.body)).date).toBe('2026-10-28')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
