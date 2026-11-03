@@ -395,6 +395,12 @@
     "title": "Page not found",
     "home": "Go to the dashboard"
   },
+  "confirm": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "working": "Working…"
+  },
   "toasts": {
     "dismiss": "Dismiss notification",
     "saved": "Changes saved.",

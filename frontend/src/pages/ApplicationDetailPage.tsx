@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useConfirm } from '../shared/ui/useConfirm'
 import { Link, useNavigate, useParams } from 'react-router'
 import { applications, events, useCompleteNextAction } from '../api/hooks'
 import type { JobApplication, StatusChoice } from '../api/types'
@@ -20,12 +21,14 @@ export function ApplicationDetailPage() {
   const { data: choices } = useLocalizedChoices()
   const { t } = useTranslation()
   const remove = applications.useDelete()
+  const { confirm, confirmDialog } = useConfirm()
 
   if (isLoading) return <Loading />
   if (error || !app) return <ErrorMessage error={error} />
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         back={{ to: '/applications', label: t('applications.title') }}
         title={
@@ -45,8 +48,12 @@ export function ApplicationDetailPage() {
               type="button"
               className="btn btn-danger"
               onClick={() =>
-                confirm(t('applications.deleteConfirm')) &&
-                remove.mutate(id, { onSuccess: () => navigate('/applications') })
+                void confirm({
+                  title: t('applications.deleteConfirm'),
+                  confirmLabel: t('confirm.delete'),
+                  destructive: true,
+                  onConfirm: () => remove.mutateAsync(id).then(() => navigate('/applications')),
+                })
               }
             >
               {t('common.delete')}

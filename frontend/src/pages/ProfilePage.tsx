@@ -72,7 +72,7 @@ export function ProfilePage() {
             items={profile.experiences}
             fields={fields.experience}
             save={saveExp}
-            onDelete={(id) => delExp.mutate(id)}
+            onDelete={(id) => delExp.mutateAsync(id)}
             addLabel={t('profile.addExperience')}
             summary={(e) => (
               <>
@@ -91,7 +91,7 @@ export function ProfilePage() {
             items={profile.projects}
             fields={fields.project}
             save={saveProj}
-            onDelete={(id) => delProj.mutate(id)}
+            onDelete={(id) => delProj.mutateAsync(id)}
             addLabel={t('profile.addProject')}
             summary={(p) => (
               <>
@@ -106,7 +106,7 @@ export function ProfilePage() {
             items={profile.skills}
             fields={fields.skill}
             save={saveSkill}
-            onDelete={(id) => delSkill.mutate(id)}
+            onDelete={(id) => delSkill.mutateAsync(id)}
             addLabel={t('profile.addSkill')}
             summary={(s) => (
               <p>
@@ -121,7 +121,7 @@ export function ProfilePage() {
             items={profile.education}
             fields={fields.education}
             save={saveEdu}
-            onDelete={(id) => delEdu.mutate(id)}
+            onDelete={(id) => delEdu.mutateAsync(id)}
             addLabel={t('profile.addEducation')}
             summary={(ed) => (
               <>

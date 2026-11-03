@@ -395,6 +395,12 @@
     "title": "Página no encontrada",
     "home": "Ir al panel"
   },
+  "confirm": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "delete": "Eliminar",
+    "working": "Procesando…"
+  },
   "toasts": {
     "dismiss": "Cerrar notificación",
     "saved": "Cambios guardados.",

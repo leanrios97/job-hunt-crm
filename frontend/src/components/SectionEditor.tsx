@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { validationError } from '../shared/api/fieldErrors'
+import { useConfirm } from '../shared/ui/useConfirm'
 import type { Id } from '../api/types'
 import { ErrorMessage, TextAreaField, TextField } from './ui'
 
@@ -25,7 +26,8 @@ interface SectionEditorProps<T extends { id: Id }> {
   fields: FieldDef[]
   summary: (item: T) => React.ReactNode
   save: SaveMutation
-  onDelete: (id: Id) => void
+  /** Runs after the user confirms; a returned promise keeps the dialog pending until it settles. */
+  onDelete: (id: Id) => unknown
   addLabel: string
 }
 
@@ -48,9 +50,11 @@ function toPayload(fields: FieldDef[], form: Record<string, string>) {
 export function SectionEditor<T extends { id: Id }>({ items, fields, summary, save, onDelete, addLabel }: SectionEditorProps<T>) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState<Id | 'new' | null>(null)
+  const { confirm, confirmDialog } = useConfirm()
 
   return (
     <div>
+      {confirmDialog}
       <ul className="divide-y divide-slate-100">
         {items.map((item) => (
           <li key={item.id} className="py-2">
@@ -69,7 +73,14 @@ export function SectionEditor<T extends { id: Id }>({ items, fields, summary, sa
                   <button type="button" className="btn-link" onClick={() => setEditing(item.id)}>
                     {t('common.edit')}
                   </button>
-                  <button type="button" className="text-sm text-slate-500 hover:text-red-700" onClick={() => confirm(t('profile.deleteEntryConfirm')) && onDelete(item.id)}>
+                  <button type="button" className="text-sm text-slate-500 hover:text-red-700" onClick={() =>
+                      void confirm({
+                        title: t('profile.deleteEntryConfirm'),
+                        confirmLabel: t('confirm.delete'),
+                        destructive: true,
+                        onConfirm: () => onDelete(item.id),
+                      })
+                    }>
                     {t('common.delete')}
                   </button>
                 </div>

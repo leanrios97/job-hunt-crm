@@ -8,6 +8,11 @@ interface ModalProps {
   title: ReactNode
   onClose: () => void
   children: ReactNode
+  /** `alertdialog` for confirmations that interrupt the user. */
+  role?: 'dialog' | 'alertdialog'
+  /** Id of the element that describes the dialog (e.g. a confirmation message). */
+  describedBy?: string
+  busy?: boolean
 }
 
 /**
@@ -16,7 +21,7 @@ interface ModalProps {
  * while open, and returns to the previously focused element on close. Escape and a click
  * on the backdrop call `onClose`.
  */
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, onClose, children, role = 'dialog', describedBy, busy }: ModalProps) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -60,7 +65,9 @@ export function Modal({ title, onClose, children }: ModalProps) {
     >
       <div
         ref={panelRef}
-        role="dialog"
+        role={role}
+        aria-describedby={describedBy}
+        aria-busy={busy || undefined}
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { attachments, useUploadAttachments } from '../api/hooks'
 import type { Attachment, Id } from '../api/types'
 import { formatFileSize } from '../lib/format'
+import { useConfirm } from '../shared/ui/useConfirm'
 import { Card, Empty } from './ui'
 
 // The list is not paginated: far more than one application will ever hold.
@@ -14,6 +15,7 @@ export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
   const { data } = attachments.useList({ application: applicationId, page_size: MAX_LISTED })
   const upload = useUploadAttachments(applicationId)
   const remove = attachments.useDelete()
+  const { confirm, confirmDialog } = useConfirm()
 
   function onPick(event: ChangeEvent<HTMLInputElement>) {
     upload.mutate(Array.from(event.target.files ?? []))
@@ -22,7 +24,12 @@ export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
   }
 
   function onDelete(file: Attachment) {
-    if (confirm(t('applications.deleteFileConfirm', { name: file.original_name }))) remove.mutate(file.id)
+    void confirm({
+      title: t('applications.deleteFileConfirm', { name: file.original_name }),
+      confirmLabel: t('confirm.delete'),
+      destructive: true,
+      onConfirm: () => remove.mutateAsync(file.id),
+    })
   }
 
   return (
@@ -35,6 +42,7 @@ export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
         </label>
       }
     >
+      {confirmDialog}
       {data?.results.length ? (
         <ul className="space-y-2">
           {data.results.map((file) => (

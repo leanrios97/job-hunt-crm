@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useConfirm } from '../shared/ui/useConfirm'
 import { useNavigate, useParams } from 'react-router'
 import { contacts, useContactActivity } from '../api/hooks'
 import { ApplicationsTable } from '../components/ApplicationsTable'
@@ -14,12 +15,14 @@ export function ContactDetailPage() {
   const { data: contact, isLoading, error } = contacts.useDetail(id)
   const { data: activity } = useContactActivity(id)
   const remove = contacts.useDelete()
+  const { confirm, confirmDialog } = useConfirm()
 
   if (isLoading) return <Loading />
   if (error || !contact) return <ErrorMessage error={error} />
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         back={{ to: '/contacts', label: t('contacts.title') }}
         title={
@@ -32,7 +35,14 @@ export function ContactDetailPage() {
           <button
             type="button"
             className="btn btn-danger"
-            onClick={() => confirm(t('contacts.deleteConfirm')) && remove.mutate(id, { onSuccess: () => navigate('/contacts') })}
+            onClick={() =>
+                void confirm({
+                  title: t('contacts.deleteConfirm'),
+                  confirmLabel: t('confirm.delete'),
+                  destructive: true,
+                  onConfirm: () => remove.mutateAsync(id).then(() => navigate('/contacts')),
+                })
+              }
           >
             {t('common.delete')}
           </button>

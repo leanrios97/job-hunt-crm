@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useConfirm } from '../shared/ui/useConfirm'
 import { validationError } from '../shared/api/fieldErrors'
 import { Link, useNavigate, useParams } from 'react-router'
 import { cvVariants, useProfile } from '../api/hooks'
@@ -41,6 +42,7 @@ function CvVariantEditor({ id, variant }: { id?: Id; variant?: CvVariant }) {
   const { data: profile } = useProfile()
   const save = cvVariants.useSave()
   const remove = cvVariants.useDelete()
+  const { confirm, confirmDialog } = useConfirm()
   const [form, setForm] = useState<FormState>(() => (variant ? fromVariant(variant) : EMPTY))
   const langId = useId()
 
@@ -57,6 +59,7 @@ function CvVariantEditor({ id, variant }: { id?: Id; variant?: CvVariant }) {
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         back={{ to: '/cv-variants', label: t('cv.title') }}
         title={id ? t('cv.editTitle', { name: variant?.name ?? '' }) : t('cv.newTitle')}
@@ -69,7 +72,14 @@ function CvVariantEditor({ id, variant }: { id?: Id; variant?: CvVariant }) {
               <button
                 type="button"
                 className="btn btn-danger"
-                onClick={() => confirm(t('cv.deleteConfirm')) && remove.mutate(id, { onSuccess: () => navigate('/cv-variants') })}
+                onClick={() =>
+                void confirm({
+                  title: t('cv.deleteConfirm'),
+                  confirmLabel: t('confirm.delete'),
+                  destructive: true,
+                  onConfirm: () => remove.mutateAsync(id).then(() => navigate('/cv-variants')),
+                })
+              }
               >
                 {t('common.delete')}
               </button>

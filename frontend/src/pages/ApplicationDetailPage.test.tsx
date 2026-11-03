@@ -18,6 +18,7 @@ function renderDetail() {
     [
       { path: '/applications/:id', element: <ApplicationDetailPage /> },
       { path: '/applications/:id/edit', element: <p>Edit page</p> },
+      { path: '/applications', element: <p>Applications list</p> },
     ],
     { initialEntries: ['/applications/1'] },
   )
@@ -200,5 +201,30 @@ describe('ApplicationDetailPage timeline', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('ApplicationDetailPage delete', () => {
+  const deletes = () => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')
+
+  it('asks in a dialog and keeps the application when cancelled', async () => {
+    const user = userEvent.setup()
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this application and its timeline?' })
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(deletes()).toHaveLength(0)
+  })
+
+  it('deletes after confirming, toasts and leaves the page', async () => {
+    const user = userEvent.setup()
+    const { router } = renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/applications'))
+    expect(deletes().map(([url]) => url)).toEqual(['/api/applications/1/'])
+    expect(await screen.findByText('Application deleted.')).toBeInTheDocument()
   })
 })

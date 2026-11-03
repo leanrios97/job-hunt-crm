@@ -6,6 +6,7 @@ import { STATUS_COLORS, type CatalogItem, type Id, type StatusColor, type Status
 import { ErrorMessage, Loading, SelectField, TextField } from '../../components/ui'
 import { choiceLabel, type ChoiceGroup } from '../../i18n/choices'
 import { statusTone } from '../../lib/catalog'
+import { useConfirm } from '../../shared/ui/useConfirm'
 
 const GROUP: Record<CatalogKind, ChoiceGroup> = { statuses: 'status', sources: 'source', stages: 'stage_reached' }
 
@@ -30,6 +31,7 @@ export function CatalogEditor({ kind }: { kind: CatalogKind }) {
   const reorder = catalog.useReorder()
   // The last failed action per row, shown next to that row's name.
   const [rowErrors, setRowErrors] = useState<Record<Id, string>>({})
+  const { confirm, confirmDialog } = useConfirm()
 
   if (isLoading) return <Loading />
   if (!items) return <ErrorMessage error={error} />
@@ -52,13 +54,21 @@ export function CatalogEditor({ kind }: { kind: CatalogKind }) {
   }
 
   const destroy = (item: Item) => {
-    if (!confirm(t('settings.catalog.deleteConfirm', { name: nameOf(item) }))) return
-    clear(item.id)
-    remove.mutate(item.id, { onError: fail(item.id) })
+    void confirm({
+      title: t('settings.catalog.deleteConfirm', { name: nameOf(item) }),
+      confirmLabel: t('confirm.delete'),
+      destructive: true,
+      // A failure closes the dialog too: it is reported next to the row.
+      onConfirm: () => {
+        clear(item.id)
+        return remove.mutateAsync(item.id).catch(fail(item.id))
+      },
+    })
   }
 
   return (
     <>
+      {confirmDialog}
       <div className="overflow-x-auto">
         <table className="table">
           <thead>

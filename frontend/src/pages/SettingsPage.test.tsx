@@ -155,7 +155,6 @@ describe('SettingsPage catalogs', () => {
 
   it('blocks deleting an item in use or the default, explaining why', async () => {
     statuses[0].usage_count = 2
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = renderPage()
     const inUse = await screen.findByRole('button', { name: 'Delete Draft' })
     expect(inUse).toHaveAttribute('aria-disabled', 'true')
@@ -164,14 +163,15 @@ describe('SettingsPage catalogs', () => {
     expect(isDefault).toHaveAccessibleDescription(/default for new applications/i)
     await user.click(inUse)
     await user.click(isDefault)
-    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(0)
   })
 
   it('deletes an unused item after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = renderPage()
     await user.click(await screen.findByRole('button', { name: 'Delete Rejected' }))
+    const dialog = screen.getByRole('alertdialog', { name: /Delete "Rejected"/ })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(writes(`${STATUSES}3/`)).toHaveLength(1))
     expect(writes(`${STATUSES}3/`)[0].method).toBe('DELETE')
   })

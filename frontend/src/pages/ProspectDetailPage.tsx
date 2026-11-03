@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useConfirm } from '../shared/ui/useConfirm'
 import { validationError } from '../shared/api/fieldErrors'
 import { Link, useNavigate, useParams } from 'react-router'
 import { prospects, useAddProspectEvent, useConvertProspect, useProspectEvents, useProspectTransition } from '../api/hooks'
@@ -17,12 +18,14 @@ export function ProspectDetailPage() {
   const { t } = useTranslation()
   const { data: prospect, isLoading, error } = prospects.useDetail(id)
   const remove = prospects.useDelete()
+  const { confirm, confirmDialog } = useConfirm()
 
   if (isLoading) return <Loading />
   if (error || !prospect) return <ErrorMessage error={error} />
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         back={{ to: '/prospects', label: t('prospects.title') }}
         title={
@@ -41,7 +44,14 @@ export function ProspectDetailPage() {
             <button
               type="button"
               className="btn btn-danger"
-              onClick={() => confirm(t('prospects.deleteConfirm')) && remove.mutate(id, { onSuccess: () => navigate('/prospects') })}
+              onClick={() =>
+                void confirm({
+                  title: t('prospects.deleteConfirm'),
+                  confirmLabel: t('confirm.delete'),
+                  destructive: true,
+                  onConfirm: () => remove.mutateAsync(id).then(() => navigate('/prospects')),
+                })
+              }
             >
               {t('common.delete')}
             </button>

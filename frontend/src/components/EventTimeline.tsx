@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { validationError } from '../shared/api/fieldErrors'
+import { useConfirm } from '../shared/ui/useConfirm'
 import { Link } from 'react-router'
 import { events as eventsApi } from '../api/hooks'
 import type { ApplicationEvent, Contact, Id } from '../api/types'
@@ -22,8 +23,10 @@ export function EventList({ events, showApplication = false }: { events: Applica
   const { t } = useTranslation()
   const { data: choices } = useLocalizedChoices()
   const remove = eventsApi.useDelete()
+  const { confirm, confirmDialog } = useConfirm()
   return (
     <ol className="relative space-y-3 border-l border-slate-200 pl-4">
+      {confirmDialog}
       {events.map((e) => (
         <li key={e.id} className="relative">
           <span
@@ -52,7 +55,14 @@ export function EventList({ events, showApplication = false }: { events: Applica
               <button
                 type="button"
                 className="ml-auto text-xs text-slate-400 hover:text-red-700"
-                onClick={() => confirm(t('events.deleteConfirm')) && remove.mutate(e.id)}
+                onClick={() =>
+                  void confirm({
+                    title: t('events.deleteConfirm'),
+                    confirmLabel: t('confirm.delete'),
+                    destructive: true,
+                    onConfirm: () => remove.mutateAsync(e.id),
+                  })
+                }
                 aria-label={t('events.deleteLabel', { date: formatDate(e.date) })}
               >
                 {t('common.delete')}

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useConfirm } from '../shared/ui/useConfirm'
 import { Link, useNavigate, useParams } from 'react-router'
 import { applications, companies, contacts } from '../api/hooks'
 import { ApplicationsTable } from '../components/ApplicationsTable'
@@ -14,12 +15,14 @@ export function CompanyDetailPage() {
   const { data: apps } = applications.useList({ company: id, page_size: 200 })
   const { data: people } = contacts.useList({ company: id, page_size: 200 })
   const remove = companies.useDelete()
+  const { confirm, confirmDialog } = useConfirm()
 
   if (isLoading) return <Loading />
   if (error || !company) return <ErrorMessage error={error} />
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         back={{ to: '/companies', label: t('companies.title') }}
         title={company.name}
@@ -31,7 +34,14 @@ export function CompanyDetailPage() {
             <button
               type="button"
               className="btn btn-danger"
-              onClick={() => confirm(t('companies.deleteConfirm')) && remove.mutate(id, { onSuccess: () => navigate('/companies') })}
+              onClick={() =>
+                void confirm({
+                  title: t('companies.deleteConfirm'),
+                  confirmLabel: t('confirm.delete'),
+                  destructive: true,
+                  onConfirm: () => remove.mutateAsync(id).then(() => navigate('/companies')),
+                })
+              }
             >
               {t('common.delete')}
             </button>
