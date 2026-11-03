@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import en from '../../i18n/locales/en.json'
+import en from '../../shared/i18n/locales/en.json'
 import { onConversationDeleted, onNewConversation, onOpenConversation } from './assistantEvents'
 import { AssistantMarkdown } from './AssistantMarkdown'
 import { CHAT_ACCEPT, MAX_PER_MESSAGE } from './attachments'

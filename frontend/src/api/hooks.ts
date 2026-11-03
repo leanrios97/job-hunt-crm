@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { buildQuery, type QueryValue } from '../lib/query'
-import { http } from './client'
+import { http } from '../shared/api/client'
+import { resource } from '../shared/api/resource'
+import { buildQuery, type QueryValue } from '../shared/lib/query'
 import type {
   AppSettings,
   ApplicationEvent,
@@ -35,41 +36,6 @@ import type {
 } from './types'
 
 type Params = Record<string, QueryValue>
-
-/** Generic list/detail/save/delete hooks for a DRF ModelViewSet resource. */
-function resource<T extends { id: Id }>(path: string, key: string) {
-  return {
-    useList(params: Params = {}) {
-      return useQuery({
-        queryKey: [key, 'list', params],
-        queryFn: () => http.get<Paginated<T>>(`${path}/${buildQuery(params)}`),
-        placeholderData: keepPreviousData,
-      })
-    },
-    useDetail(id: Id | undefined) {
-      return useQuery({
-        queryKey: [key, 'detail', id],
-        queryFn: () => http.get<T>(`${path}/${id}/`),
-        enabled: id !== undefined,
-      })
-    },
-    useSave() {
-      const qc = useQueryClient()
-      return useMutation({
-        mutationFn: ({ id, data }: { id?: Id; data: Partial<T> }) =>
-          id ? http.patch<T>(`${path}/${id}/`, data) : http.post<T>(`${path}/`, data),
-        onSuccess: () => qc.invalidateQueries(),
-      })
-    },
-    useDelete() {
-      const qc = useQueryClient()
-      return useMutation({
-        mutationFn: (id: Id) => http.delete(`${path}/${id}/`),
-        onSuccess: () => qc.invalidateQueries(),
-      })
-    },
-  }
-}
 
 export const companies = resource<Company>('/companies', 'companies')
 export const contacts = resource<Contact>('/contacts', 'contacts')

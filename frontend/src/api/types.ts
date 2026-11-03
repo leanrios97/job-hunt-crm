@@ -1,16 +1,9 @@
-export type Id = number
+import type { Id } from '../shared/api/types'
+import type { Option } from '../shared/lib/option'
 
-export interface Paginated<T> {
-  count: number
-  next: string | null
-  previous: string | null
-  results: T[]
-}
+export type { Id, Paginated } from '../shared/api/types'
 
-export interface Choice {
-  value: string
-  label: string
-}
+export type Choice = Option
 
 /** Badge palette for statuses; mirrors ApplicationStatus.Color on the backend. */
 export const STATUS_COLORS = [

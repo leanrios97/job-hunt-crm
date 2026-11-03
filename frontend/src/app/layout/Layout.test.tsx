@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { jsonResponse, notificationList } from '../test/fixtures'
+import { jsonResponse, notificationList } from '../../test/fixtures'
 import { Layout } from './Layout'
 
 function renderLayout(path = '/') {
@@ -125,7 +125,7 @@ describe('Layout mobile menu', () => {
   })
 
   it('translates the menu labels to Spanish', async () => {
-    const { default: i18n } = await import('../i18n')
+    const { default: i18n } = await import('../../shared/i18n')
     await i18n.changeLanguage('es')
     const user = userEvent.setup()
     renderLayout()

@@ -4,5 +4,55 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/modules/**", "**/app/**", "**/pages/**", "**/features/**", "**/components/**", "../../api/*", "../../i18n", "../../i18n/*", "../../lib/*"],
+                "message": "shared/ is domain-free: it must not import app/, modules or legacy domain folders."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/modules/*/ui/**", "src/shared/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "warn",
+          {
+            "patterns": [
+              {
+                "group": ["**/shared/api/client", "**/api/client"],
+                "message": "UI must not call the HTTP client directly; go through the module's hooks."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/app/**", "src/pages/**", "src/features/**", "src/components/**", "src/api/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "warn",
+          {
+            "patterns": [
+              {
+                "group": ["**/modules/*/*", "!**/modules/*/index"],
+                "message": "Import a module only through its public API (modules/<name> or modules/<name>/index)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

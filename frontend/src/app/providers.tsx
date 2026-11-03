@@ -1,0 +1,11 @@
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import '../shared/i18n'
+import { createQueryClient } from './queryClient'
+
+const defaultClient = createQueryClient()
+
+/** App-wide providers: server state (React Query) and i18n (initialised on import). */
+export function AppProviders({ children, client = defaultClient }: { children: ReactNode; client?: QueryClient }) {
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+}

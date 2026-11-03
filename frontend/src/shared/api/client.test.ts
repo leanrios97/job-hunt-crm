@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { jsonResponse } from '../test/fixtures'
+import { jsonResponse } from '../../test/fixtures'
 import { http } from './client'
 
 afterEach(() => vi.unstubAllGlobals())

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from './router'
-import { jsonResponse, notificationList } from './test/fixtures'
+import { jsonResponse, notificationList } from '../test/fixtures'
 
 function renderAt(path: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })

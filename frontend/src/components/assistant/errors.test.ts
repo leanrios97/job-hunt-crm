@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import en from '../../i18n/locales/en.json'
-import es from '../../i18n/locales/es.json'
+import en from '../../shared/i18n/locales/en.json'
+import es from '../../shared/i18n/locales/es.json'
 import { ERROR_CODES, isErrorCode } from './errors'
 
 function keyPaths(value: unknown, prefix = ''): string[] {
