@@ -57,6 +57,58 @@ describe('Layout sidebar', () => {
     expect(within(sidebar()).getByText('Job Hunt CRM')).toBeInTheDocument()
   })
 
+  it('groups the links under labelled sections, in order', () => {
+    renderLayout()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const groups = within(nav)
+      .getAllByRole('list')
+      .map((list) => {
+        const headingId = list.getAttribute('aria-labelledby')
+        const heading = headingId ? document.getElementById(headingId)!.textContent : null
+        return [heading, within(list).getAllByRole('link').map((link) => link.textContent)]
+      })
+    expect(groups).toEqual([
+      ['General', ['Dashboard', 'Metrics']],
+      ['Job search', ['Applications', 'Prospects']],
+      ['Network', ['Companies', 'Contacts']],
+      ['Assistant', ['Conversations']],
+      ['My CV', ['Profile', 'CV variants']],
+      [null, ['Settings']],
+    ])
+    for (const name of ['General', 'Job search', 'Network', 'Assistant', 'My CV']) {
+      expect(within(nav).getByRole('heading', { name })).toBeInTheDocument()
+      expect(within(nav).getByRole('list', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('pins Settings at the bottom, after every section', () => {
+    renderLayout()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const settings = within(nav).getByRole('link', { name: 'Settings' })
+    const lists = within(nav).getAllByRole('list')
+    expect(lists[lists.length - 1]).toContainElement(settings)
+    expect(settings.closest('[data-pinned]')).not.toBeNull()
+  })
+
+  it('keeps an icon on every link', () => {
+    renderLayout()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    for (const link of within(nav).getAllByRole('link')) {
+      expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    }
+  })
+
+  it('translates the section headings to Spanish', async () => {
+    const { default: i18n } = await import('../../shared/i18n')
+    await i18n.changeLanguage('es')
+    renderLayout()
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    for (const name of ['General', 'Búsqueda', 'Red', 'Asistente', 'Mi CV']) {
+      expect(within(nav).getByRole('heading', { name })).toBeInTheDocument()
+    }
+    expect(within(nav).getByRole('link', { name: 'Configuración' })).toBeInTheDocument()
+  })
+
   it('highlights the active route only', () => {
     renderLayout('/applications')
     const nav = screen.getByRole('navigation', { name: 'Main' })

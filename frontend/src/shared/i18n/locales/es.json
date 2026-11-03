@@ -59,7 +59,14 @@
     "language": "Idioma",
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "sections": {
+      "general": "General",
+      "jobSearch": "Búsqueda",
+      "network": "Red",
+      "assistant": "Asistente",
+      "myCv": "Mi CV"
+    }
   },
   "pagination": {
     "label": "Paginación",
