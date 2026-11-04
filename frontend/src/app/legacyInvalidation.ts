@@ -1,4 +1,4 @@
-import { CONVERSATIONS_KEY, contacts, cvVariants, dashboardKeys, metricsKeys, notificationKeys, prospects } from '../api/hooks'
+import { CONVERSATIONS_KEY, contacts, cvVariants, dashboardKeys, metricsKeys, notificationKeys } from '../api/hooks'
 import { dependsOn } from '../shared/api'
 
 /**
@@ -27,10 +27,11 @@ dependsOn('applications:any', [
   notificationKeys.all,
   metricsKeys.all,
   contacts.keys.scope('activity'),
-  // Linked application (title) and the conversion it came from.
-  prospects.keys.all,
   // Applications sent with each CV variant.
   cvVariants.keys.all,
   // A conversation's linked application label.
   CONVERSATIONS_KEY,
 ])
+
+/** Due prospect follow-ups ring the bell; the outreach metrics count prospects. */
+dependsOn('prospects:any', [notificationKeys.all, metricsKeys.scope('prospects')])

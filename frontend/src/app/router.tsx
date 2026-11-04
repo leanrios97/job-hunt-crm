@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { Layout, LayoutFallback } from './layout/Layout'
 import { Loading } from '../shared/ui'
 import { RouteError } from './RouteError'
+import { prospectPages } from '../modules/prospects'
 
 // Pages are code-split per route: each `lazy` import becomes its own chunk, so
 // page-only dependencies (e.g. @dnd-kit for the board) stay out of the entry bundle.
@@ -34,10 +35,10 @@ export const routes: RouteObject[] = [
           { path: 'applications/new', lazy: () => import('../modules/applications').then((m) => ({ Component: m.ApplicationFormPage })) },
           { path: 'applications/:id', lazy: () => import('../modules/applications').then((m) => ({ Component: m.ApplicationDetailPage })) },
           { path: 'applications/:id/edit', lazy: () => import('../modules/applications').then((m) => ({ Component: m.ApplicationFormPage })) },
-          { path: 'prospects', lazy: () => import('../pages/ProspectsPage').then((m) => ({ Component: m.ProspectsPage })) },
-          { path: 'prospects/new', lazy: () => import('../pages/ProspectFormPage').then((m) => ({ Component: m.ProspectFormPage })) },
-          { path: 'prospects/:id', lazy: () => import('../pages/ProspectDetailPage').then((m) => ({ Component: m.ProspectDetailPage })) },
-          { path: 'prospects/:id/edit', lazy: () => import('../pages/ProspectFormPage').then((m) => ({ Component: m.ProspectFormPage })) },
+          { path: 'prospects', lazy: () => prospectPages.list().then((Component) => ({ Component })) },
+          { path: 'prospects/new', lazy: () => prospectPages.form().then((Component) => ({ Component })) },
+          { path: 'prospects/:id', lazy: () => prospectPages.detail().then((Component) => ({ Component })) },
+          { path: 'prospects/:id/edit', lazy: () => prospectPages.form().then((Component) => ({ Component })) },
           { path: 'companies', lazy: () => import('../pages/CompaniesPage').then((m) => ({ Component: m.CompaniesPage })) },
           { path: 'companies/:id', lazy: () => import('../pages/CompanyDetailPage').then((m) => ({ Component: m.CompanyDetailPage })) },
           { path: 'contacts', lazy: () => import('../pages/ContactsPage').then((m) => ({ Component: m.ContactsPage })) },

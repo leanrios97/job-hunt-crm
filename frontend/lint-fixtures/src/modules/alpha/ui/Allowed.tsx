@@ -2,6 +2,7 @@
 // and legacy code through the module's legacy.ts.
 import { CatalogEditor } from '../../catalogs'
 import { SettingsPage } from '../../settings/index'
+import { prospectPages } from '../../prospects'
 import { useThing } from '../hooks'
 import { Rule } from '../model/rules'
 import { Card } from '../../../shared/ui'
@@ -10,4 +11,4 @@ import type { Id } from '../../../shared/api/types'
 import { contacts } from '../legacy'
 
 export type Used = Id
-export const used = [CatalogEditor, SettingsPage, useThing, Rule, Card, ok, contacts]
+export const used = [CatalogEditor, SettingsPage, prospectPages, useThing, Rule, Card, ok, contacts]

@@ -4,7 +4,7 @@ import { resource, type ResourceOptions } from '../shared/api/resource'
 import { mutationMeta } from '../shared/feedback'
 import { buildQuery, type QueryValue } from '../shared/lib'
 import type { TranslationKey } from '../shared/i18n'
-import type { Attachment, JobApplication } from '../modules/applications'
+import type { Attachment } from '../modules/applications'
 import type {
   Contact,
   ContactActivity,
@@ -24,8 +24,6 @@ import type {
   Profile,
   ProfileBasics,
   Project,
-  Prospect,
-  ProspectEvent,
   ProspectMetrics,
   RenderedCv,
   Skill,
@@ -74,50 +72,6 @@ export function deleteAttachment(id: Id) {
   return http.delete(`/attachments/${id}/`)
 }
 
-export const prospects = resource<Prospect>('/prospects', 'prospects', feedback('toasts.prospectSaved', 'toasts.prospectDeleted'))
-
-/** A prospect's timeline (nested under the prospect, newest first). */
-export function useProspectEvents(id: Id) {
-  return useQuery({
-    queryKey: ['prospects', 'events', id],
-    queryFn: () => http.get<ProspectEvent[]>(`/prospects/${id}/events/`),
-  })
-}
-
-export function useAddProspectEvent(id: Id) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (data: Pick<ProspectEvent, 'date' | 'event_type' | 'description'>) =>
-      http.post<ProspectEvent>(`/prospects/${id}/events/`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
-    meta: { successMessage: 'toasts.prospectEventAdded', inlineFieldErrors: true },
-  })
-}
-
-/**
- * Moves a prospect along its cadence (`mark-sent`, `follow-up`, `reply`, `call`, `close`).
- * Refreshes everything: lists, the timeline, the bell and the metrics all depend on it.
- */
-export function useProspectTransition(id: Id) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ path, data }: { path: string; data: { date?: string; close_reason?: string } }) =>
-      http.post<Prospect>(`/prospects/${id}/${path}/`, data),
-    onSuccess: () => qc.invalidateQueries(),
-    meta: { successMessage: 'toasts.prospectUpdated' },
-  })
-}
-
-/** Creates (or returns the already linked) application for a prospect. */
-export function useConvertProspect(id: Id) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (positionTitle: string) =>
-      http.post<JobApplication>(`/prospects/${id}/convert/`, { position_title: positionTitle }),
-    onSuccess: () => qc.invalidateQueries(),
-    meta: { successMessage: 'toasts.prospectConverted' },
-  })
-}
 export const cvVariants = resource<CvVariant>('/cv-variants', 'cv-variants', feedback('toasts.cvVariantSaved', 'toasts.cvVariantDeleted'))
 export const experiences = resource<Experience>('/profile/experiences', 'experiences', ENTRY_FEEDBACK)
 export const education = resource<Education>('/profile/education', 'education', ENTRY_FEEDBACK)

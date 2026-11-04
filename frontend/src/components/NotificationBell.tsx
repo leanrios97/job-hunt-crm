@@ -8,7 +8,7 @@ import {
   useNotifications,
 } from '../api/hooks'
 import type { AppNotification } from '../api/types'
-import { nextActionLabel, prospectWho } from '../features/prospects/logic'
+import { prospectNextActionLabel, prospectWho } from '../modules/prospects'
 import { formatDate } from '../lib/format'
 
 const BADGE_MAX = 9
@@ -70,7 +70,7 @@ export function NotificationBell() {
   function message(n: AppNotification) {
     if (n.kind === 'prospect_follow_up_due') {
       const who = prospectWho(n.prospect.contact_name, n.prospect.company_name)
-      return t('notifications.prospectMessage', { action: nextActionLabel(n.prospect.next_action), who, when: when(n, n.prospect) })
+      return t('notifications.prospectMessage', { action: prospectNextActionLabel(n.prospect.next_action), who, when: when(n, n.prospect) })
     }
     const { position_title: position, company_name: company } = n.application
     if (n.kind === 'next_action_due') {

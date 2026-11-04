@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ALL, companies, prospects } from '../api/hooks'
-import { PROSPECT_CHANNELS, PROSPECT_SEGMENTS, PROSPECT_STATUSES } from '../api/types'
-import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
-import { FollowUpIndicator, ProspectStatusBadge } from '../features/prospects/ProspectBadges'
-import { isFollowUpDue } from '../features/prospects/logic'
-import { formatDate } from '../lib/format'
-import { toggleOrdering } from '../lib/query'
-import { useDebouncedFilter, useUrlFilters } from '../shared/lib'
+import { ALL } from '../../../../shared/api'
+import { formatDate, toggleOrdering, useDebouncedFilter, useUrlFilters } from '../../../../shared/lib'
+import { Empty, ErrorMessage, PageHeader, Pagination, SelectField, SortHeader, TableSkeleton, TextField } from '../../../../shared/ui'
+import { companies } from '../../../companies'
+import { useProspects } from '../../hooks'
+import { isFollowUpDue } from '../../model/followUp'
+import { PROSPECT_CHANNELS, PROSPECT_SEGMENTS, PROSPECT_STATUSES } from '../../model/types'
+import { FollowUpIndicator, ProspectStatusBadge } from '../badges/ProspectBadges'
 
 const FILTER_KEYS = ['search', 'status', 'segment', 'channel', 'company', 'overdue', 'ordering', 'page'] as const
 
@@ -17,7 +17,7 @@ export function ProspectsPage() {
   const { data: companyList } = companies.useList(ALL)
   const ordering = filters.ordering || '-created_at'
   const page = Number(filters.page) || 1
-  const { data, isLoading, error, isFetching } = prospects.useList({ ...filters, ordering, page })
+  const { data, isLoading, error, isFetching } = useProspects({ ...filters, ordering, page })
 
   const [searchText, setSearchText] = useDebouncedFilter(filters.search, (search) => update({ search }))
   const sort = (field: string) => update({ ordering: toggleOrdering(ordering, field) })

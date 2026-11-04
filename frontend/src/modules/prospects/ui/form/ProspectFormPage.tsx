@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { validationError } from '../shared/api/fieldErrors'
 import { useNavigate, useParams } from 'react-router'
-import { fieldErrors } from '../shared/api'
-import { ALL, companies, contacts, prospects } from '../api/hooks'
+import { ALL, fieldErrors, validationError } from '../../../../shared/api'
+import { NEXT_STEP_MAX_LENGTH } from '../../../../shared/lib'
+import { Card, DetailSkeleton, ErrorMessage, PageHeader, SelectField, TextAreaField, TextField } from '../../../../shared/ui'
+import { companies, QuickAddCompany } from '../../../companies'
+import { useProspect, useSaveProspect } from '../../hooks'
+import { contacts } from '../../legacy'
+import { EMPTY_PROSPECT_FORM, formLocks, fromProspect, toProspectPayload, type ProspectFormState } from '../../model/form'
 import {
   PROSPECT_CHANNELS,
   PROSPECT_LANGUAGES,
@@ -12,56 +16,13 @@ import {
   type ProspectChannel,
   type ProspectLanguage,
   type ProspectSegment,
-} from '../api/types'
-import { Card, ErrorMessage, DetailSkeleton, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
-import { ProspectContactField } from '../features/prospects/ProspectContactField'
-import { QuickAddCompany } from '../modules/companies'
-
-type FormState = {
-  company: string
-  contact: string
-  segment: ProspectSegment
-  channel: ProspectChannel
-  language: ProspectLanguage
-  hook: string
-  message: string
-  notes: string
-  next_action: string
-  next_action_due: string
-}
-
-const EMPTY: FormState = {
-  company: '',
-  contact: '',
-  segment: 'startup',
-  channel: 'email',
-  language: 'es',
-  hook: '',
-  message: '',
-  notes: '',
-  next_action: '',
-  next_action_due: '',
-}
-
-function fromProspect(p: Prospect): FormState {
-  return {
-    company: String(p.company),
-    contact: p.contact ? String(p.contact) : '',
-    segment: p.segment,
-    channel: p.channel,
-    language: p.language,
-    hook: p.hook,
-    message: p.message,
-    notes: p.notes,
-    next_action: p.next_action,
-    next_action_due: p.next_action_due ?? '',
-  }
-}
+} from '../../model/types'
+import { ProspectContactField } from './ProspectContactField'
 
 export function ProspectFormPage() {
   const params = useParams()
   const id = params.id ? Number(params.id) : undefined
-  const { data: existing, isLoading, error } = prospects.useDetail(id)
+  const { data: existing, isLoading, error } = useProspect(id)
 
   if (id && isLoading) return <DetailSkeleton />
   if (id && !existing) return <ErrorMessage error={error} />
@@ -74,34 +35,21 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
   const { t } = useTranslation()
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
-  const save = prospects.useSave()
-  const [form, setForm] = useState<FormState>(() => (existing ? fromProspect(existing) : EMPTY))
+  const save = useSaveProspect()
+  const [form, setForm] = useState<ProspectFormState>(() => (existing ? fromProspect(existing) : EMPTY_PROSPECT_FORM))
   const errors = fieldErrors(save.error)
-  // Same rules as the API: a converted prospect keeps its company (the application's), and
-  // a closed one takes no next step (the transitions clear it).
-  const companyLocked = existing?.application != null
-  const closed = existing?.status === 'closed'
+  const { companyLocked, closed } = formLocks(existing)
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }))
+  const set = <K extends keyof ProspectFormState>(key: K, value: ProspectFormState[K]) => setForm((f) => ({ ...f, [key]: value }))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const data = {
-      ...form,
-      company: Number(form.company),
-      contact: form.contact ? Number(form.contact) : null,
-      next_action: form.next_action.trim(),
-      next_action_due: form.next_action_due || null,
-    }
-    save.mutate({ id, data }, { onSuccess: (saved) => navigate(`/prospects/${saved.id}`) })
+    save.mutate({ id, data: toProspectPayload(form) }, { onSuccess: (saved) => navigate(`/prospects/${saved.id}`) })
   }
 
   const companyOptions = (companyList?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }))
   // The current contact stays selectable even before the full list loads.
-  const contactOptions = [
-    ...(contactList?.results ?? []),
-    ...(existing?.contact_detail ? [existing.contact_detail] : []),
-  ]
+  const contactOptions = [...(contactList?.results ?? []), ...(existing?.contact_detail ? [existing.contact_detail] : [])]
 
   return (
     <>
@@ -122,9 +70,7 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
               error={errors.company}
               onChange={(e) => set('company', e.target.value)}
             />
-            {!companyLocked && (
-              <QuickAddCompany onAdded={(company) => set('company', String(company))} />
-            )}
+            {!companyLocked && <QuickAddCompany onAdded={(company) => set('company', String(company))} />}
             <ProspectContactField
               value={form.contact}
               onChange={(v) => set('contact', v)}
@@ -180,26 +126,26 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
         </Card>
 
         {!closed && (
-        <Card title={t('nextAction.title')}>
-          <div className="grid gap-3 md:grid-cols-3">
-            <TextField
-              className="md:col-span-2"
-              label={t('nextAction.action')}
-              maxLength={200}
-              value={form.next_action}
-              error={errors.next_action}
-              onChange={(e) => set('next_action', e.target.value)}
-            />
-            <TextField
-              label={t('nextAction.due')}
-              type="date"
-              hint={t('nextAction.hint')}
-              value={form.next_action_due}
-              error={errors.next_action_due}
-              onChange={(e) => set('next_action_due', e.target.value)}
-            />
-          </div>
-        </Card>
+          <Card title={t('nextAction.title')}>
+            <div className="grid gap-3 md:grid-cols-3">
+              <TextField
+                className="md:col-span-2"
+                label={t('nextAction.action')}
+                maxLength={NEXT_STEP_MAX_LENGTH}
+                value={form.next_action}
+                error={errors.next_action}
+                onChange={(e) => set('next_action', e.target.value)}
+              />
+              <TextField
+                label={t('nextAction.due')}
+                type="date"
+                hint={t('nextAction.hint')}
+                value={form.next_action_due}
+                error={errors.next_action_due}
+                onChange={(e) => set('next_action_due', e.target.value)}
+              />
+            </div>
+          </Card>
         )}
 
         <div className="flex items-center gap-3">

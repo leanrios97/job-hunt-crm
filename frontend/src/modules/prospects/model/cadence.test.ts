@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import i18n from '../../i18n'
-import { makeProspect } from '../../test/fixtures'
-import { availableActions, isFollowUpDue, nextActionLabel, prospectWho } from './logic'
+import { makeProspect } from '../../../test/fixtures'
+import { availableActions, MANUAL_CLOSE_REASONS, needsDate, stepActions } from './cadence'
 
 describe('availableActions', () => {
   it('follows the outreach cadence', () => {
@@ -19,36 +18,23 @@ describe('availableActions', () => {
   })
 })
 
-describe('nextActionLabel', () => {
-  it('translates the steps the backend suggests', async () => {
-    expect(nextActionLabel('Follow up')).toBe('Follow up')
-    await i18n.changeLanguage('es')
-    expect(nextActionLabel('Follow up')).toBe('Hacer seguimiento')
-    expect(nextActionLabel('Close if no reply')).toBe('Cerrar si no responde')
-    expect(nextActionLabel('Answer the reply')).toBe('Responder el mensaje')
-  })
-
-  it('keeps a step the user typed as is', async () => {
-    await i18n.changeLanguage('es')
-    expect(nextActionLabel('Send the deck')).toBe('Send the deck')
+describe('needsDate', () => {
+  it('asks for a date on every transition but not on converting', () => {
+    expect(needsDate('markSent')).toBe(true)
+    expect(needsDate('close')).toBe(true)
+    expect(needsDate('convert')).toBe(false)
   })
 })
 
-describe('isFollowUpDue', () => {
-  it("uses the server's flags for open prospects only", () => {
-    expect(isFollowUpDue(makeProspect({ next_action: 'Follow up', next_action_overdue: true }))).toBe(true)
-    expect(isFollowUpDue(makeProspect({ next_action: 'Follow up', next_action_due_today: true }))).toBe(true)
-    expect(isFollowUpDue(makeProspect({ next_action: 'Follow up' }))).toBe(false)
-    expect(isFollowUpDue(makeProspect({ next_action: '', next_action_overdue: true }))).toBe(false)
-    expect(
-      isFollowUpDue(makeProspect({ status: 'closed', close_reason: 'no_reply', next_action: 'x', next_action_overdue: true })),
-    ).toBe(false)
+describe('stepActions', () => {
+  it('keeps the step buttons in cadence order, without close and convert', () => {
+    expect(stepActions(['logFollowUp', 'gotReply', 'call', 'close', 'convert'])).toEqual(['logFollowUp', 'gotReply', 'call'])
+    expect(stepActions(['convert'])).toEqual([])
   })
 })
 
-describe('prospectWho', () => {
-  it('names the contact at the company, or just the company', () => {
-    expect(prospectWho('Jane Doe', 'Initech Labs')).toBe('Jane Doe @ Initech Labs')
-    expect(prospectWho(null, 'Initech Labs')).toBe('Initech Labs')
+describe('MANUAL_CLOSE_REASONS', () => {
+  it('leaves out converted, which only the conversion sets', () => {
+    expect(MANUAL_CLOSE_REASONS).toEqual(['no_reply', 'not_now', 'not_interested'])
   })
 })

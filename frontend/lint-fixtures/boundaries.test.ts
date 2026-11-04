@@ -51,6 +51,7 @@ describe('import boundaries (oxlint)', () => {
         `../../catalogs/model/types -> ${DEEP}`,
         `../../applications/hooks -> ${DEEP}`,
         `../../companies/ui/QuickAddCompany -> ${DEEP}`,
+        `../../prospects/hooks -> ${DEEP}`,
         `../../../app/router -> ${APP}`,
         `../../../shared/api/client -> ${HTTP}`,
         `../../../api/hooks -> ${VIA_LEGACY_TS}`,

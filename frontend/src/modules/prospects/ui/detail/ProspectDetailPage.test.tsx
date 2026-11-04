@@ -3,9 +3,9 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Prospect, ProspectEvent } from '../api/types'
-import { todayIso } from '../lib/format'
-import { jsonResponse, makeApplication, makeProspect } from '../test/fixtures'
+import type { Prospect, ProspectEvent } from '../../model/types'
+import { todayIso } from '../../../../shared/lib'
+import { jsonResponse, makeApplication, makeProspect } from '../../../../test/fixtures'
 import { ProspectDetailPage } from './ProspectDetailPage'
 
 let prospect: Prospect
@@ -205,7 +205,7 @@ describe('ProspectDetailPage', () => {
   })
 
   it('is translated to Spanish', async () => {
-    const { default: i18n } = await import('../i18n')
+    const { default: i18n } = await import('../../../../shared/i18n')
     await i18n.changeLanguage('es')
     prospect = makeProspect({ status: 'sent', next_action: 'Follow up', next_action_due: '2026-10-22' })
     renderDetail()

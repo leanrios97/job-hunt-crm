@@ -3,8 +3,10 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Company, Contact, Prospect } from '../api/types'
-import { jsonResponse, makeProspect, paginated } from '../test/fixtures'
+import type { Company } from '../../../companies'
+import type { Contact } from '../../legacy'
+import type { Prospect } from '../../model/types'
+import { jsonResponse, makeProspect, paginated } from '../../../../test/fixtures'
 import { ProspectFormPage } from './ProspectFormPage'
 
 const company = (id: number, name: string): Company => ({
