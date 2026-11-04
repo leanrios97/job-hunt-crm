@@ -237,3 +237,15 @@ def test_a_refresh_racing_another_is_a_clear_409(api, monkeypatch):
     response = api.post("/api/usage/prices/refresh/")
     assert response.status_code == 409
     assert "another refresh" in response.json()["detail"].lower()
+
+
+def test_a_refresh_while_another_runs_is_a_409(api, monkeypatch):
+    from usage import api as usage_api
+
+    monkeypatch.setattr(prices, "refresh", lambda: pytest.fail("must not refresh twice at once"))
+    assert usage_api.REFRESH_LOCK.acquire(blocking=False)
+    try:
+        response = api.post("/api/usage/prices/refresh/")
+    finally:
+        usage_api.REFRESH_LOCK.release()
+    assert response.status_code == 409 and response.json()["detail"]

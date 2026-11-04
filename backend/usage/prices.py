@@ -12,7 +12,9 @@ never written over: rows are never edited.
 
 import datetime as dt
 import logging
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
@@ -25,8 +27,12 @@ from .pricing import PriceBook
 
 logger = logging.getLogger(__name__)
 
-FETCH_TIMEOUT_SECONDS = 10
+# Per socket operation, and for the whole download.
+FETCH_TIMEOUT_SECONDS = 5
+FETCH_DEADLINE_SECONDS = 15
 MAX_PAGE_BYTES = 2_000_000
+READ_CHUNK_BYTES = 64 * 1024
+PRICING_HOST = urllib.parse.urlsplit(pricing_page.PRICING_URL).hostname
 USER_AGENT = "job-hunt-crm/usage-price-refresh"
 PER_MTOK = "_per_mtok"
 # ParsedPrice attribute (the page's column) -> ModelPrice field: input -> input_per_mtok.
@@ -51,13 +57,38 @@ class PlannedVersion:
         return self.parsed.model
 
 
-def fetch_page(url=pricing_page.PRICING_URL):
+class PricingRedirects(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only to https on the pricing page's own host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urlsplit(newurl)
+        if target.scheme != "https" or target.hostname != PRICING_HOST:
+            raise RefreshError(f"The pricing page redirected outside https://{PRICING_HOST}: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def pricing_opener():
+    return urllib.request.build_opener(PricingRedirects)
+
+
+def fetch_page(url=pricing_page.PRICING_URL, opener=None, clock=time.monotonic):
+    """The page's text. Bounded: MAX_PAGE_BYTES, FETCH_DEADLINE_SECONDS in all (checked
+    between chunks; one read waits at most FETCH_TIMEOUT_SECONDS), same-host redirects."""
+    deadline = clock() + FETCH_DEADLINE_SECONDS
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/markdown, text/plain"})
+    chunks, size = [], 0
     try:
-        with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
-            return response.read(MAX_PAGE_BYTES).decode("utf-8", errors="replace")
+        with (opener or pricing_opener()).open(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
+            while chunk := response.read(READ_CHUNK_BYTES):
+                size += len(chunk)
+                if size > MAX_PAGE_BYTES:
+                    raise RefreshError(f"The pricing page is larger than {MAX_PAGE_BYTES} bytes.")
+                if clock() > deadline:
+                    raise RefreshError(f"The pricing page took longer than {FETCH_DEADLINE_SECONDS} seconds.")
+                chunks.append(chunk)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise RefreshError(f"Could not fetch the pricing page: {exc}") from exc
+    return b"".join(chunks).decode("utf-8", errors="replace")
 
 
 def _start_of_day(date):

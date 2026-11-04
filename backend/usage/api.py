@@ -1,6 +1,7 @@
 """/api/usage/: usage summary, price table and price versions."""
 
 import datetime as dt
+import threading
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -11,6 +12,10 @@ from rest_framework.response import Response
 from . import periods, prices, summary
 from .models import PRICE_DECIMALS, PRICE_DIGITS, PRICE_FIELDS, ModelPrice
 from .pricing import PriceBook
+
+# One price refresh at a time in this process; across processes the (model,
+# effective_from) uniqueness turns a collision into a 409 below.
+REFRESH_LOCK = threading.Lock()
 
 
 def _price_field():
@@ -104,6 +109,11 @@ def price_list(request):
 
 @api_view(["POST"])
 def price_refresh(request):
+    if not REFRESH_LOCK.acquire(blocking=False):
+        return Response(
+            {"detail": "A price refresh is already running. Try again in a moment."},
+            status=status.HTTP_409_CONFLICT,
+        )
     try:
         result = prices.refresh()
     except prices.RefreshError as exc:
@@ -114,4 +124,6 @@ def price_refresh(request):
             {"detail": "Another refresh or price change saved a version first. Reload the prices and try again."},
             status=status.HTTP_409_CONFLICT,
         )
+    finally:
+        REFRESH_LOCK.release()
     return Response(result)

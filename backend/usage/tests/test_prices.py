@@ -157,6 +157,92 @@ def test_a_fetch_failure_is_a_refresh_error(monkeypatch):
     def fail(*args, **kwargs):
         raise urllib.error.URLError("timed out")
 
-    monkeypatch.setattr(prices.urllib.request, "urlopen", fail)
+    monkeypatch.setattr(prices, "pricing_opener", lambda: type("Down", (), {"open": fail})())
     with pytest.raises(prices.RefreshError, match="Could not fetch"):
         prices.refresh(now=NOW)
+
+
+# --- Fetching (no network: a fake opener) -----------------------------------
+
+
+class FakeResponse:
+    def __init__(self, chunks):
+        self.chunks = list(chunks)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self, size=-1):
+        return self.chunks.pop(0) if self.chunks else b""
+
+
+class FakeOpener:
+    def __init__(self, chunks):
+        self.chunks = chunks
+        self.requests = []
+
+    def open(self, request, timeout=None):
+        self.requests.append((request, timeout))
+        return FakeResponse(self.chunks)
+
+
+def ticking(step):
+    """A clock advancing `step` seconds per reading."""
+    now = [0.0]
+
+    def clock():
+        now[0] += step
+        return now[0]
+
+    return clock
+
+
+def test_fetch_reads_the_page_in_chunks():
+    opener = FakeOpener([b"# Pricing\n", "caf\u00e9".encode()])
+    assert prices.fetch_page(opener=opener) == "# Pricing\ncaf\u00e9"
+    request, timeout = opener.requests[0]
+    assert request.full_url == pricing_page.PRICING_URL and timeout <= prices.FETCH_DEADLINE_SECONDS
+
+
+def test_fetch_refuses_a_page_over_the_size_cap(monkeypatch):
+    monkeypatch.setattr(prices, "MAX_PAGE_BYTES", 10)
+    with pytest.raises(prices.RefreshError, match="larger than"):
+        prices.fetch_page(opener=FakeOpener([b"x" * 6, b"x" * 6]))
+
+
+def test_fetch_gives_up_past_its_total_deadline():
+    chunks = [b"x"] * 100
+    with pytest.raises(prices.RefreshError, match="longer than"):
+        prices.fetch_page(opener=FakeOpener(chunks), clock=ticking(prices.FETCH_DEADLINE_SECONDS / 4))
+
+
+@pytest.mark.parametrize(
+    "target",
+    ["https://evil.example/pricing.md", "http://platform.claude.com/docs/en/about-claude/pricing.md",
+     "https://platform.claude.com.evil.example/x"],
+)
+def test_a_redirect_off_the_pricing_host_is_refused(target):
+    import urllib.request
+
+    request = urllib.request.Request(pricing_page.PRICING_URL)
+    with pytest.raises(prices.RefreshError, match="redirected"):
+        prices.PricingRedirects().redirect_request(request, None, 302, "Found", {}, target)
+
+
+def test_a_redirect_within_the_pricing_host_is_followed():
+    import urllib.request
+
+    request = urllib.request.Request(pricing_page.PRICING_URL)
+    target = "https://platform.claude.com/docs/en/pricing.md"
+    followed = prices.PricingRedirects().redirect_request(request, None, 301, "Moved", {}, target)
+    assert followed.full_url == target
+
+
+def test_the_default_opener_uses_the_redirect_guard(monkeypatch):
+    built = []
+    monkeypatch.setattr(prices.urllib.request, "build_opener", lambda *handlers: built.extend(handlers))
+    prices.pricing_opener()
+    assert built == [prices.PricingRedirects]
