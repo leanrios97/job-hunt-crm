@@ -5,8 +5,9 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from django.utils import timezone
 
-from usage import prices
+from usage import prices, pricing_page
 from usage.models import ModelPrice
 from usage.pricing import PriceBook
 
@@ -67,11 +68,75 @@ def test_a_published_effective_date_is_used():
     assert update["effective_from"].startswith("2026-10-15T00:00:00")
 
 
-def test_a_future_published_date_starts_now():
-    page = sonnet_input_at("2.50").replace(SONNET_ROW, "| Claude Sonnet 5.5<sup>9</sup> ").replace(
-        "* **MTok:**", "*<sup>9 New price effective December 1, 2026.</sup>*\n\n* **MTok:**"
+def announced(page, date_text):
+    """`page` with Claude Sonnet 5.5's price footnoted as effective on `date_text`."""
+    return page.replace(SONNET_ROW, "| Claude Sonnet 5.5<sup>9</sup> ").replace(
+        "* **MTok:**", f"*<sup>9 New price effective {date_text}.</sup>*\n\n* **MTok:**"
     )
-    assert prices.refresh(fetch=serve(page), now=NOW)["updated"][0]["effective_from"] == NOW.isoformat()
+
+
+def test_an_announced_price_is_stored_from_its_future_date_and_not_applied_now():
+    update = prices.refresh(fetch=serve(announced(sonnet_input_at("2.50"), "December 1, 2026")), now=NOW)
+    assert update["updated"][0]["effective_from"].startswith("2026-12-01T00:00:00")
+    assert update["updated"][0]["previous"]["input"] == 2.0
+    book = PriceBook()
+    assert book.resolve("claude-sonnet-5-5", NOW).input_per_mtok == Decimal("2")
+    december = book.history("claude-sonnet-5-5")[-1]
+    assert book.resolve("claude-sonnet-5-5", december.effective_from).input_per_mtok == Decimal("2.5")
+
+
+def test_an_announced_price_is_unchanged_on_the_next_refresh_and_once_in_effect():
+    page = announced(sonnet_input_at("2.50"), "December 1, 2026")
+    prices.refresh(fetch=serve(page), now=NOW)
+    assert prices.refresh(fetch=serve(page), now=NOW + dt.timedelta(minutes=5))["updated"] == []
+    # After the date the page drops the footnote: the stored version is already in effect.
+    later = dt.datetime(2026, 12, 2, tzinfo=dt.timezone.utc)
+    assert prices.refresh(fetch=serve(sonnet_input_at("2.50")), now=later)["updated"] == []
+    assert ModelPrice.objects.filter(model="claude-sonnet-5-5").count() == 2
+
+
+def test_a_changed_announcement_is_reported_not_overwritten():
+    prices.refresh(fetch=serve(announced(sonnet_input_at("2.50"), "December 1, 2026")), now=NOW)
+    again = prices.refresh(fetch=serve(announced(sonnet_input_at("2.75"), "December 1, 2026")), now=NOW)
+    assert again["updated"] == []
+    assert any("claude-sonnet-5-5" in error for error in again["errors"])
+    assert ModelPrice.objects.filter(model="claude-sonnet-5-5").count() == 2
+
+
+def parsed(model="m", effective_from=None, **values):
+    rates = {"input": Decimal("1"), "output": Decimal("5"), "cache_write_5m": Decimal("1.25"),
+             "cache_write_1h": Decimal("2"), "cache_read": Decimal("0.1"), **values}
+    return pricing_page.ParsedPrice(model=model, effective_from=effective_from, **rates)
+
+
+def stored(model="m", effective_from=NOW - dt.timedelta(days=30), **values):
+    page = parsed(model, **values)
+    return ModelPrice(
+        model=model, effective_from=effective_from,
+        **{field: getattr(page, key) for key, field in prices.PAGE_FIELDS.items()},
+    )
+
+
+def test_plan_changes_is_pure_and_dates_each_change():
+    book = PriceBook([stored("same"), stored("changed"), stored("future")])
+    before = ModelPrice.objects.count()
+    planned, unchanged, errors = prices.plan_changes(
+        [
+            parsed("same"),
+            parsed("changed", input=Decimal("2")),
+            parsed("future", effective_from=dt.date(2026, 12, 1), input=Decimal("3")),
+            parsed("new"),
+        ],
+        book,
+        NOW,
+    )
+    assert unchanged == ["same"] and errors == []
+    assert [p.model for p in planned] == ["changed", "future", "new"]
+    assert planned[0].effective_from == NOW and planned[2].effective_from == NOW
+    assert planned[1].effective_from > NOW
+    assert timezone.localtime(planned[1].effective_from).date() == dt.date(2026, 12, 1)
+    assert planned[0].previous.model == "changed" and planned[2].previous is None
+    assert ModelPrice.objects.count() == before
 
 
 def test_a_new_model_gets_its_first_version():

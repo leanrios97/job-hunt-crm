@@ -12,7 +12,9 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-PRICING_URL = "https://platform.claude.com/docs/en/about-claude/pricing.md"
+# The page people read, and its Markdown version that the refresh fetches.
+PRICING_PAGE_URL = "https://platform.claude.com/docs/en/about-claude/pricing"
+PRICING_URL = f"{PRICING_PAGE_URL}.md"
 
 SECTION = re.compile(r"^##\s+Model pricing\s*$", re.IGNORECASE | re.MULTILINE)
 NEXT_SECTION = re.compile(r"^##\s", re.MULTILINE)
