@@ -6,6 +6,7 @@ from assistant import api as assistant_api
 from assistant import views as assistant_views
 from resume import views as resume_views
 from tracker import views as tracker_views
+from usage import api as usage_api
 
 router = DefaultRouter()
 router.register("companies", tracker_views.CompanyViewSet)
@@ -42,5 +43,8 @@ urlpatterns = [
     path("api/choices/",tracker_views.choices, name="choices"),
     path("api/settings/", tracker_views.app_settings, name="app-settings"),
     path("api/assistant/chat/", assistant_views.chat, name="assistant-chat"),
+    path("api/usage/summary/", usage_api.usage_summary, name="usage-summary"),
+    path("api/usage/prices/", usage_api.price_list, name="usage-prices"),
+    path("api/usage/prices/refresh/", usage_api.price_refresh, name="usage-prices-refresh"),
     path("api/", include(router.urls)),
 ]
