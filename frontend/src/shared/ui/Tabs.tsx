@@ -49,11 +49,14 @@ export function Tabs({ label, tabs, param = 'tab' }: TabsProps) {
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const last = tabs.length - 1
+    // Move from the tab that has focus; fall back to the selected one.
+    const focused = tabRefs.current.findIndex((el) => el === event.target)
+    const origin = focused === -1 ? activeIndex : focused
     const target =
       event.key === 'ArrowRight'
-        ? (activeIndex + 1) % tabs.length
+        ? (origin + 1) % tabs.length
         : event.key === 'ArrowLeft'
-          ? (activeIndex - 1 + tabs.length) % tabs.length
+          ? (origin - 1 + tabs.length) % tabs.length
           : event.key === 'Home'
             ? 0
             : event.key === 'End'

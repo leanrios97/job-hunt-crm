@@ -98,6 +98,15 @@ describe('Tabs', () => {
     expect(screen.getByTestId('search')).toHaveTextContent('?tab=sources')
   })
 
+  it('moves from the focused tab, not only from the selected one', async () => {
+    const user = userEvent.setup()
+    renderTabs()
+    tab('Sources').focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(tab('Statuses')).toHaveFocus()
+    expect(tab('Statuses')).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('supports a custom URL parameter', async () => {
     const user = userEvent.setup()
     renderTabs('/profile', { param: 'section' })
