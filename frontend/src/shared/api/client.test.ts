@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse } from '../../test/fixtures'
-import { ApiError, http } from './client'
+import { ApiError, api, http } from './client'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('http.upload', () => {
   it('lets the browser set the multipart Content-Type and its boundary', async () => {
@@ -41,6 +44,33 @@ describe('api error mapping', () => {
     const abort = new DOMException('The operation was aborted.', 'AbortError')
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(abort)))
     await expect(http.get('/things/')).rejects.toBe(abort)
+  })
+
+  it('rejects with the signal reason when the caller aborts with a non-DOMException', async () => {
+    const controller = new AbortController()
+    const reason = new Error('navigated away')
+    controller.abort(reason)
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(reason)))
+    await expect(api('/things/', { signal: controller.signal })).rejects.toBe(reason)
+  })
+
+  it('maps a connection dropped while reading the body to the localized network error', async () => {
+    const res = new Response('{"a":1}', { status: 200 })
+    vi.spyOn(res, 'text').mockRejectedValue(new TypeError('network error'))
+    vi.stubGlobal('fetch', vi.fn(async () => res))
+    await expect(http.get('/things/')).rejects.toMatchObject({ status: 0, message: 'Could not reach the server. Check your connection and try again.' })
+  })
+
+  it('lets an abort while reading the body reject as an abort', async () => {
+    const controller = new AbortController()
+    const abort = new DOMException('The operation was aborted.', 'AbortError')
+    const res = new Response('{}', { status: 200 })
+    vi.spyOn(res, 'text').mockImplementation(async () => {
+      controller.abort(abort)
+      throw abort
+    })
+    vi.stubGlobal('fetch', vi.fn(async () => res))
+    await expect(api('/things/', { signal: controller.signal })).rejects.toBe(abort)
   })
 
   it('maps a non-JSON error page (e.g. a 502 from the proxy) to a localized ApiError', async () => {

@@ -36,13 +36,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { ...contentType, Accept: 'application/json', ...init.headers },
     })
   } catch (error) {
-    // A cancelled request is not a failure to report.
-    if (error instanceof DOMException && error.name === 'AbortError') throw error
-    // fetch rejects (TypeError) only when no response arrived: offline, DNS, refused.
-    throw new ApiError(0, null, i18n.t('errors.network'))
+    throw transportError(error, init.signal)
   }
   if (res.status === 204) return undefined as T
-  const text = await res.text()
+  let text: string
+  try {
+    text = await res.text()
+  } catch (error) {
+    // The connection can also drop (or the caller abort) while the body streams in.
+    throw transportError(error, init.signal)
+  }
   const body = parseJson(text)
   if (!res.ok) {
     // Proxy error pages (502/504 HTML) are not DRF payloads: keep the status, use a generic message.
@@ -50,6 +53,17 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (body === INVALID) throw new ApiError(res.status, null, i18n.t('errors.invalidResponse'))
   return body as T
+}
+
+/**
+ * What a failed transfer rejects with. A cancelled request is not a failure to report, so
+ * the abort is rethrown as is: fetch rejects with the signal's reason, which is a
+ * DOMException only when the caller did not pass one. Anything else means no complete
+ * response arrived (offline, DNS, refused, dropped): the localized network error.
+ */
+function transportError(error: unknown, signal: AbortSignal | null | undefined): unknown {
+  if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) return error
+  return new ApiError(0, null, i18n.t('errors.network'))
 }
 
 const INVALID = Symbol('invalid JSON')
