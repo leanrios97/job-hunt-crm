@@ -216,3 +216,12 @@ def test_refresh_failure_is_a_clear_502(api, monkeypatch):
     response = api.post("/api/usage/prices/refresh/")
     assert response.status_code == 502
     assert response.json()["detail"].startswith("Could not fetch")
+
+
+def test_amounts_are_summed_unrounded_and_rounded_once(api, test_price, today):
+    for thread in ("a", "b", "c"):
+        record(local(today), thread_id=thread, cache_read_input_tokens=1)  # $0.0000005 each
+    data = api.get("/api/usage/summary/", {"period": "today"}).json()
+    # Each row rounds to 0 at six decimals; the total is round(0.0000015), not a sum of zeros.
+    assert [c["cost_usd"] for c in data["top_conversations"]] == [0.0, 0.0, 0.0]
+    assert data["totals"]["cost_usd"] == 0.000002

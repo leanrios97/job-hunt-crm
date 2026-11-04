@@ -38,6 +38,8 @@ def _add(bucket, record, amount):
 
 def _out(bucket):
     data = dict(bucket)
+    # Money leaves as a JSON number rounded once, here, to six decimals: a float holds that
+    # exactly well below $1e9, and the frontend formats and charts numbers.
     data["cost_usd"] = float(round(bucket["cost_usd"], COST_DECIMALS))
     data["cache_creation_input_tokens"] = (
         bucket["cache_creation_5m_input_tokens"] + bucket["cache_creation_1h_input_tokens"]
