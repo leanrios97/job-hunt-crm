@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { ALL, companies, prospects } from '../api/hooks'
 import { PROSPECT_CHANNELS, PROSPECT_SEGMENTS, PROSPECT_STATUSES } from '../api/types'
 import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
@@ -8,40 +7,19 @@ import { FollowUpIndicator, ProspectStatusBadge } from '../features/prospects/Pr
 import { isFollowUpDue } from '../features/prospects/logic'
 import { formatDate } from '../lib/format'
 import { toggleOrdering } from '../lib/query'
+import { useDebouncedFilter, useUrlFilters } from '../shared/lib'
 
 const FILTER_KEYS = ['search', 'status', 'segment', 'channel', 'company', 'overdue', 'ordering', 'page'] as const
-type Filters = Record<(typeof FILTER_KEYS)[number], string>
-
-/** Filters live in the URL so a filtered view can be bookmarked, as on the applications list. */
-function useFilters() {
-  const [params, setParams] = useSearchParams()
-  const filters = Object.fromEntries(FILTER_KEYS.map((k) => [k, params.get(k) ?? ''])) as Filters
-  const update = (patch: Partial<Filters>) => {
-    const next = { ...filters, page: '', ...patch }
-    const out = new URLSearchParams()
-    for (const [k, v] of Object.entries(next)) if (v) out.set(k, v)
-    setParams(out, { replace: true })
-  }
-  return { filters, update }
-}
 
 export function ProspectsPage() {
   const { t } = useTranslation()
-  const { filters, update } = useFilters()
+  const { filters, update, reset, isFiltered } = useUrlFilters({ keys: FILTER_KEYS })
   const { data: companyList } = companies.useList(ALL)
   const ordering = filters.ordering || '-created_at'
   const page = Number(filters.page) || 1
   const { data, isLoading, error, isFetching } = prospects.useList({ ...filters, ordering, page })
 
-  // Debounce free-text search so typing does not fire a request per keystroke.
-  const [searchText, setSearchText] = useState(filters.search)
-  useEffect(() => {
-    const timer = setTimeout(() => searchText !== filters.search && update({ search: searchText }), 300)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText])
-
-  const hasFilters = FILTER_KEYS.some((k) => k !== 'ordering' && filters[k])
+  const [searchText, setSearchText] = useDebouncedFilter(filters.search, (search) => update({ search }))
   const sort = (field: string) => update({ ordering: toggleOrdering(ordering, field) })
 
   return (
@@ -100,13 +78,13 @@ export function ProspectsPage() {
           onChange={(e) => update({ overdue: e.target.value })}
         />
         <div className="flex items-end">
-          {hasFilters && (
+          {isFiltered(['ordering']) && (
             <button
               type="button"
               className="btn"
               onClick={() => {
                 setSearchText('')
-                update({ ...Object.fromEntries(FILTER_KEYS.map((k) => [k, ''])), ordering: filters.ordering })
+                reset(['ordering'])
               }}
             >
               {t('applications.clearFilters')}
