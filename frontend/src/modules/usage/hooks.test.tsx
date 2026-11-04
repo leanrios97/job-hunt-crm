@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals())
 const SUMMARY_KEY = usageKeys.summary({ period: '7d' })
 
 function setup(body: unknown = {}) {
-  const fetch = vi.fn(async () => jsonResponse(body))
+  const fetch = vi.fn(async (_input: RequestInfo | URL) => jsonResponse(body))
   vi.stubGlobal('fetch', fetch)
   const qc = createTestQueryClient()
   for (const key of [SUMMARY_KEY, usageKeys.prices(), ['unrelated']]) qc.setQueryData(key, {})
