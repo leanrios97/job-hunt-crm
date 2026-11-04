@@ -385,3 +385,16 @@ def test_a_turns_calls_are_recorded_once_after_the_turn():
     stream.worker.join(5)
     assert recorded == [("t-once", CALLS + CALLS)]
     assert streamed_before_recording == [2]
+
+
+def test_a_failed_calls_billed_usage_is_recorded():
+    recorded = []
+    failed = AssistantError(errors.UNAVAILABLE, "Could not reach the model service.")
+    failed.calls = CALLS
+    chat = service(Model(billed_tool_turn(), failed), {"list_catalog": ToolOutcome("[]")},
+                   record_usage=lambda thread, calls: recorded.append(calls))
+    stream = chat.stream("t-failed", "hi", CONTEXT)
+    events = events_of(stream)
+    stream.worker.join(5)
+    assert any(e["type"] == "error" for e in events)
+    assert recorded == [CALLS + CALLS]

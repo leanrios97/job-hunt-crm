@@ -306,3 +306,54 @@ def test_cache_writes_missing_from_the_ttl_split_count_as_five_minute_writes():
     })
     call = call_model_for(final).calls[0]
     assert (call["cache_creation_5m_input_tokens"], call["cache_creation_1h_input_tokens"]) == (400, 100)
+
+
+class BrokenStream(FakeStream):
+    """A stream that fails after message_start: the SDK's snapshot holds the usage so far."""
+
+    def __init__(self, snapshot, error, fail_on="iterate"):
+        super().__init__([FakeEvent("text", "Hel")], snapshot)
+        self.error = error
+        self.fail_on = fail_on
+
+    @property
+    def current_message_snapshot(self):
+        if self.final is None:
+            raise AssertionError("no message_start yet")
+        return self.final
+
+    def __iter__(self):
+        yield from self.events
+        if self.fail_on == "iterate":
+            raise self.error
+
+    def get_final_message(self):
+        raise self.error
+
+
+def snapshot_with_usage():
+    final = message([{"type": "text", "text": "Hel"}])
+    final.usage = final.usage.model_validate({"input_tokens": 900, "output_tokens": 12, "cache_read_input_tokens": 50})
+    return final
+
+
+@pytest.mark.parametrize("fail_on", ["iterate", "final"])
+def test_a_call_failing_mid_stream_reports_the_usage_billed_so_far(fail_on):
+    error = anthropic.APIConnectionError(request=REQUEST)
+    client = FakeClient(BrokenStream(snapshot_with_usage(), error, fail_on))
+    with pytest.raises(llm.AssistantError) as excinfo:
+        llm.make_call_model(client)([], lambda _: None)
+    [call] = excinfo.value.calls
+    assert (call["model"], call["input_tokens"], call["output_tokens"], call["cache_read_input_tokens"]) == (
+        llm.MODEL, 900, 12, 50,
+    )
+
+
+def test_a_call_failing_before_any_usage_reports_no_calls():
+    error = anthropic.APIConnectionError(request=REQUEST)
+    with pytest.raises(llm.AssistantError) as excinfo:
+        llm.make_call_model(FakeClient(BrokenStream(None, error)))([], lambda _: None)
+    assert excinfo.value.calls == []
+    with pytest.raises(llm.AssistantError) as excinfo:
+        llm.make_call_model(FakeClient(error=error))([], lambda _: None)
+    assert excinfo.value.calls == []

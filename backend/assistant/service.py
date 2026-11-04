@@ -16,8 +16,8 @@ lease: a turn turned away before that leaves no row, and a delete (which takes t
 lease) can never be followed by a late re-index of the thread it removed.
 
 It also hands every billed attempt of the turn's model calls to `record_usage`, once,
-after the turn (next to the last index check, before the lease is released). Never
-fatal for the turn. In production that is the recorder the usage app
+after the turn (next to the last index check, before the lease is released), plus what
+a call that failed mid-stream was billed before failing. Never fatal for the turn. In production that is the recorder the usage app
 registers with set_usage_recorder at startup: the assistant never imports usage.
 """
 
@@ -263,6 +263,7 @@ class ChatService:
             else:
                 outcome = "cancelled"
         except llm.AssistantError as exc:
+            billed.extend(exc.calls)
             fail(exc.code, str(exc))
         except Exception:
             logger.exception("Assistant turn failed (thread %s)", thread_id)

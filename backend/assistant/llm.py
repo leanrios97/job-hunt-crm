@@ -45,6 +45,8 @@ class AssistantError(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
+        # What the failed call was billed for before failing, as ModelTurn.calls.
+        self.calls = []
 
 
 USAGE_FIELDS = (
@@ -93,35 +95,59 @@ def request_params(messages, allow_tools=True):
 
 def make_call_model(client) -> Callable[..., ModelTurn]:
     def call_model(messages, on_text, allow_tools=True):
+        opened = []
         try:
-            params = request_params(attachments.expand(messages), allow_tools)
-            with client.beta.messages.stream(**params) as stream:
-                for event in stream:
-                    if event.type == "text":
-                        on_text(event.text)
-                final = stream.get_final_message()
-        except attachments.Unavailable as exc:
-            raise AssistantError(errors.ATTACHMENT_UNAVAILABLE, "A file of this thread is missing.") from exc
-        except attachments.Unreadable as exc:
-            logger.warning("Could not read an attachment: %s", exc)
-            raise AssistantError(errors.ATTACHMENT_UNREADABLE, "A file could not be read.") from exc
-        except anthropic.BadRequestError as exc:
-            # A file the API refuses (encrypted PDF, huge image) stays in the history, so
-            # the code tells the UI that only a new conversation gets past it.
-            if attachments.referenced(messages) and FILE_ERROR.search(str(exc)):
-                logger.warning("Anthropic API rejected a file: %s", exc)
-                raise AssistantError(errors.ATTACHMENT_REJECTED, "The model refused a file.") from exc
-            raise _to_assistant_error(exc) from exc
-        except anthropic.APIError as exc:
-            raise _to_assistant_error(exc) from exc
-        return ModelTurn(
-            echoable([_block_to_dict(b) for b in final.content]),
-            final.stop_reason,
-            _usage(final),
-            calls(final),
-        )
+            return _stream_once(client, messages, on_text, allow_tools, opened)
+        except AssistantError as exc:
+            # A stream that fails after it started was billed for its input (and any
+            # output so far): the SDK's snapshot holds message_start/message_delta usage.
+            exc.calls = _billed_so_far(opened)
+            raise
 
     return call_model
+
+
+def _billed_so_far(opened):
+    """The calls of the stream in `opened`, from its snapshot; [] before message_start."""
+    if not opened:
+        return []
+    try:
+        snapshot = opened[0].current_message_snapshot
+    except Exception:
+        return []
+    return calls(snapshot)
+
+
+def _stream_once(client, messages, on_text, allow_tools, opened):
+    """One streamed request; the stream is put in `opened` as soon as it starts."""
+    try:
+        params = request_params(attachments.expand(messages), allow_tools)
+        with client.beta.messages.stream(**params) as stream:
+            opened.append(stream)
+            for event in stream:
+                if event.type == "text":
+                    on_text(event.text)
+            final = stream.get_final_message()
+    except attachments.Unavailable as exc:
+        raise AssistantError(errors.ATTACHMENT_UNAVAILABLE, "A file of this thread is missing.") from exc
+    except attachments.Unreadable as exc:
+        logger.warning("Could not read an attachment: %s", exc)
+        raise AssistantError(errors.ATTACHMENT_UNREADABLE, "A file could not be read.") from exc
+    except anthropic.BadRequestError as exc:
+        # A file the API refuses (encrypted PDF, huge image) stays in the history, so
+        # the code tells the UI that only a new conversation gets past it.
+        if attachments.referenced(messages) and FILE_ERROR.search(str(exc)):
+            logger.warning("Anthropic API rejected a file: %s", exc)
+            raise AssistantError(errors.ATTACHMENT_REJECTED, "The model refused a file.") from exc
+        raise _to_assistant_error(exc) from exc
+    except anthropic.APIError as exc:
+        raise _to_assistant_error(exc) from exc
+    return ModelTurn(
+        echoable([_block_to_dict(b) for b in final.content]),
+        final.stop_reason,
+        _usage(final),
+        calls(final),
+    )
 
 
 def _usage(message):
