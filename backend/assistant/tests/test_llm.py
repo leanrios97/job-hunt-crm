@@ -239,3 +239,60 @@ def test_system_prompt_asks_for_human_labels_not_keys():
     text = SYSTEM_PROMPT.lower()
     assert "never show raw keys" in text
     assert "_label" in text
+
+
+# --- Billed calls (cost tracking) -------------------------------------------
+
+
+def call_model_for(final):
+    return llm.make_call_model(FakeClient(FakeStream([], final)))([], lambda _: None)
+
+
+def test_calls_report_one_attempt_with_cache_writes_by_ttl():
+    final = message([{"type": "text", "text": "ok"}])
+    final.usage = final.usage.model_validate({
+        "input_tokens": 120, "output_tokens": 30, "cache_read_input_tokens": 1000,
+        "cache_creation_input_tokens": 500,
+        "cache_creation": {"ephemeral_5m_input_tokens": 400, "ephemeral_1h_input_tokens": 100},
+    })
+    assert call_model_for(final).calls == [{
+        "model": "claude-sonnet-5-5", "kind": "message", "input_tokens": 120, "output_tokens": 30,
+        "cache_creation_5m_input_tokens": 400, "cache_creation_1h_input_tokens": 100,
+        "cache_read_input_tokens": 1000,
+    }]
+
+
+def test_unsplit_cache_writes_count_as_five_minute_writes():
+    final = message([{"type": "text", "text": "ok"}])
+    final.usage.cache_creation_input_tokens = 250
+    call = call_model_for(final).calls[0]
+    assert (call["cache_creation_5m_input_tokens"], call["cache_creation_1h_input_tokens"]) == (250, 0)
+
+
+def test_calls_report_every_iteration_of_a_fallback():
+    final = message([{"type": "text", "text": "ok"}])
+    final.model = "claude-opus-5-5"
+    final.usage = final.usage.model_validate({
+        "input_tokens": 50, "output_tokens": 20,
+        "iterations": [
+            {"type": "message", "model": "claude-sonnet-5-5", "input_tokens": 40, "output_tokens": 0,
+             "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0},
+            {"type": "fallback_message", "model": "claude-opus-5-5", "input_tokens": 50, "output_tokens": 20,
+             "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0},
+        ],
+    })
+    calls = call_model_for(final).calls
+    assert [(c["model"], c["kind"], c["input_tokens"]) for c in calls] == [
+        ("claude-sonnet-5-5", "message", 40), ("claude-opus-5-5", "fallback_message", 50),
+    ]
+
+
+def test_unreadable_usage_never_breaks_the_turn():
+    class Broken:
+        model = "claude-sonnet-5-5"
+
+        @property
+        def usage(self):
+            raise AttributeError("no usage")
+
+    assert llm.calls(Broken()) == []

@@ -247,3 +247,10 @@ def test_deadline_stops_the_turn_with_timeout(saver):
     with pytest.raises(TurnStopped) as excinfo:
         run(build_graph(ScriptedModel(), checkpointer=saver, run_tool=FakeTools({})), user("x"), control=control)
     assert excinfo.value.code == errors.TIMEOUT
+
+
+def test_usage_carries_the_billed_calls(saver):
+    calls = [{"model": "claude-sonnet-5-5", "kind": "message", "input_tokens": 10}]
+    model = ScriptedModel(ModelTurn([text("Hi")], "end_turn", {"input_tokens": 10}, calls))
+    events, _ = run(build_graph(model, checkpointer=saver, run_tool=FakeTools({})), user("x"), keep_usage=True)
+    assert {"type": "usage", "input_tokens": 10, "calls": calls} in events

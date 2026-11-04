@@ -7,7 +7,7 @@ turns are never edited, so thinking blocks and the prompt cache stay valid.
 
 Progress goes out through LangGraph's custom stream (`stream_mode="custom"`):
 {"type": "token", "text"}, {"type": "status", "tool"}, {"type": "error", "code",
-"message"}, {"type": "usage", ...token counts} after each model call, and
+"message"}, {"type": "usage", ...token counts, "calls"?} after each model call, and
 {"type": "mutated"} when a write tool succeeded.
 
 A TurnControl passed as the run context stops the turn when the client goes away or the
@@ -91,7 +91,10 @@ def build_graph(call_model, *, checkpointer, run_tool=tools.run_tool, max_steps=
             lambda delta: write({"type": "token", "text": delta}),
             allow_tools=steps < max_steps,
         )
-        write({"type": "usage", **turn.usage})
+        usage = {"type": "usage", **turn.usage}
+        if turn.calls:
+            usage["calls"] = turn.calls
+        write(usage)
         content = turn.content
         has_tool_use = bool(tool_uses({"content": content}))
         # Checked before any tool runs: a refusal or a truncation can cut a tool call

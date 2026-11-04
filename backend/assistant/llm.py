@@ -58,6 +58,8 @@ class ModelTurn:
     stop_reason: str | None
     # Token counts of this call (USAGE_FIELDS), for the per-turn log line.
     usage: dict = field(default_factory=dict)
+    # One entry per billed attempt ({"model", "kind", CALL_FIELDS}), for cost tracking.
+    calls: list[dict] = field(default_factory=list)
 
 
 def get_client():
@@ -113,7 +115,10 @@ def make_call_model(client) -> Callable[..., ModelTurn]:
         except anthropic.APIError as exc:
             raise _to_assistant_error(exc) from exc
         return ModelTurn(
-            echoable([_block_to_dict(b) for b in final.content]), final.stop_reason, _usage(final)
+            echoable([_block_to_dict(b) for b in final.content]),
+            final.stop_reason,
+            _usage(final),
+            calls(final),
         )
 
     return call_model
@@ -122,6 +127,50 @@ def make_call_model(client) -> Callable[..., ModelTurn]:
 def _usage(message):
     usage = message.usage
     return {name: getattr(usage, name, None) or 0 for name in USAGE_FIELDS}
+
+
+CALL_FIELDS = (
+    "input_tokens", "output_tokens", "cache_creation_5m_input_tokens",
+    "cache_creation_1h_input_tokens", "cache_read_input_tokens",
+)
+
+
+def _call(usage, model, kind):
+    """One attempt's tokens, cache writes split by TTL (all 5-minute when not split)."""
+    written = getattr(usage, "cache_creation_input_tokens", None) or 0
+    split = getattr(usage, "cache_creation", None)
+    write_1h = (getattr(split, "ephemeral_1h_input_tokens", None) or 0) if split else 0
+    write_5m = (getattr(split, "ephemeral_5m_input_tokens", None) or 0) if split else written
+    return {
+        "model": model,
+        "kind": kind,
+        "input_tokens": getattr(usage, "input_tokens", None) or 0,
+        "output_tokens": getattr(usage, "output_tokens", None) or 0,
+        "cache_creation_5m_input_tokens": write_5m,
+        "cache_creation_1h_input_tokens": write_1h,
+        "cache_read_input_tokens": getattr(usage, "cache_read_input_tokens", None) or 0,
+    }
+
+
+def calls(message):
+    """What each billed attempt of the request used.
+
+    With `usage.iterations` (a fallback, compaction or advisor ran) the top-level usage
+    covers only the attempt that produced the message, so every iteration is reported,
+    at the model that ran it. Never raises: cost tracking must not break a turn.
+    """
+    try:
+        usage = message.usage
+        iterations = getattr(usage, "iterations", None) or []
+        if iterations:
+            return [
+                _call(it, getattr(it, "model", None) or message.model, getattr(it, "type", None) or "message")
+                for it in iterations
+            ]
+        return [_call(usage, message.model, "message")]
+    except Exception:
+        logger.exception("Could not read the usage of a model response")
+        return []
 
 
 def _block_to_dict(block):

@@ -14,6 +14,9 @@ The worker also indexes the conversation (`index_turn`, conversations.record_tur
 production) once the turn's message is in a saved checkpoint, while it still holds the
 lease: a turn turned away before that leaves no row, and a delete (which takes the same
 lease) can never be followed by a late re-index of the thread it removed.
+
+It also hands what each model call used to `record_usage` (usage.recording.record_calls
+in production), after that call's text has streamed. Never fatal for the turn.
 """
 
 import logging
@@ -28,6 +31,7 @@ from django.db import connections
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from tracker.models import local_today
+from usage.recording import record_calls
 
 from . import attachments, conversations, errors, llm
 from .graph import TurnControl, TurnStopped, build_graph, tool_uses
@@ -149,8 +153,11 @@ class ChatService:
         deadline_seconds=TURN_DEADLINE_SECONDS,
         keepalive_seconds=KEEPALIVE_SECONDS,
         index_turn=None,
+        record_usage=None,
     ):
         self.graph = graph
+        # Called as record_usage(thread_id, calls) after every model call.
+        self.record_usage = record_usage
         # Called as index_turn(thread_id, text, context, references, history=, started_at=).
         self.index_turn = index_turn
         self.leases = leases or InMemoryLeases(ttl=LEASE_SECONDS)
@@ -240,6 +247,7 @@ class ChatService:
                     steps += 1
                     for name in tokens:
                         tokens[name] += event.get(name) or 0
+                    self._record(thread_id, event.get("calls"))
                 else:
                     if kind == "error":
                         outcome = f"error:{event['code']}"
@@ -288,6 +296,15 @@ class ChatService:
         except Exception:
             logger.exception("Could not index the assistant conversation (thread %s)", thread_id)
 
+    def _record(self, thread_id, calls):
+        """Stores what a model call used. Never fatal: cost tracking is a report."""
+        if self.record_usage is None or not calls:
+            return
+        try:
+            self.record_usage(thread_id, calls)
+        except Exception:
+            logger.exception("Could not record the assistant's usage (thread %s)", thread_id)
+
     def _release(self, thread_id, token):
         try:
             connections.close_all()
@@ -319,6 +336,7 @@ def get_service():
                 build_graph(llm.make_call_model(client), checkpointer=checkpointer),
                 leases=SqliteLeases(path, ttl=LEASE_SECONDS),
                 index_turn=conversations.record_turn,
+                record_usage=record_calls,
             )
         return _service
 

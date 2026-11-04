@@ -332,3 +332,35 @@ def test_get_service_builds_once(tmp_path, monkeypatch, settings):
         assert settings.ASSISTANT_DB_PATH.parent.is_dir()
     finally:
         service_module.reset_service()
+
+
+# --- Usage recording --------------------------------------------------------
+
+CALLS = [{"model": "claude-sonnet-5-5", "kind": "message", "input_tokens": 5}]
+
+
+def billed_answer():
+    return ModelTurn([{"type": "text", "text": "ok"}], "end_turn", {"input_tokens": 5}, CALLS)
+
+
+def test_each_model_call_is_recorded_with_its_thread():
+    recorded = []
+    chat = service(Model(billed_answer()), record_usage=lambda thread, calls: recorded.append((thread, calls)))
+    stream = chat.stream("t-usage", "hi", CONTEXT)
+    events = events_of(stream)
+    stream.worker.join(5)
+    assert recorded == [("t-usage", CALLS)]
+    assert all(e["type"] != "usage" for e in events)
+
+
+def test_a_recording_failure_does_not_fail_the_turn(caplog):
+    def broken(thread, calls):
+        raise RuntimeError("database is locked")
+
+    chat = service(Model(billed_answer()), record_usage=broken)
+    with caplog.at_level(logging.ERROR, logger="assistant.service"):
+        stream = chat.stream("t1", "hi", CONTEXT)
+        events = events_of(stream)
+        stream.worker.join(5)
+    assert [e["type"] for e in events] == ["token", "done"]
+    assert "Could not record the assistant's usage" in caplog.text
