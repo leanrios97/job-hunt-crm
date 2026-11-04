@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse } from '../../test/fixtures'
 import { sseResponse, sseStream } from '../../test/sse'
 import { CONVERSATIONS_KEY } from '../../api/hooks'
+// The real registrations of what a finished turn refreshes: the legacy reads and the usage module's.
+import '../../app/legacyInvalidation'
+import '../../modules/usage'
 import { STORAGE_KEY, useAssistantChat } from './useAssistantChat'
 import type { PageContext } from './usePageContext'
 
@@ -26,6 +29,17 @@ function mockFetch(...responses: (Response | Error)[]) {
   vi.stubGlobal('fetch', fn)
   return fn
 }
+
+// Usage keys are the module's internals: the shape is restated here, the registry test pins it.
+const USAGE_SUMMARY = ['usage', 'summary', { period: 'today' }]
+const CONVERSATION_LIST = [...CONVERSATIONS_KEY, 'list', {}]
+const UNRELATED = ['unrelated']
+
+function seedTurnDependents() {
+  for (const key of [USAGE_SUMMARY, CONVERSATION_LIST, UNRELATED]) qc.setQueryData(key, {})
+}
+
+const invalidated = (key: readonly unknown[]) => qc.getQueryState(key)?.isInvalidated
 
 beforeEach(() => {
   qc = new QueryClient()
@@ -145,13 +159,50 @@ describe('useAssistantChat', () => {
     expect(invalidate).toHaveBeenCalledWith()
   })
 
-  it('only refreshes the conversations list on a read-only turn', async () => {
+  it('refreshes the conversations list and the usage report on a read-only turn, nothing else', async () => {
     const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    seedTurnDependents()
     mockFetch(sseResponse({ type: 'done', mutated: false }))
     const { result } = renderChat()
     await act(() => result.current.send('How many?', CONTEXT))
-    expect(invalidate).toHaveBeenCalledTimes(1)
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: CONVERSATIONS_KEY })
+    await waitFor(() => expect(invalidated(USAGE_SUMMARY)).toBe(true))
+    expect(invalidated(CONVERSATION_LIST)).toBe(true)
+    expect(invalidated(UNRELATED)).toBe(false)
+    expect(invalidate).not.toHaveBeenCalledWith()
+  })
+
+  it('refreshes the usage report when the turn ended with an error', async () => {
+    seedTurnDependents()
+    mockFetch(sseResponse({ type: 'error', code: 'rate_limited', message: 'Slow down' }, { type: 'done', mutated: false }))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi', CONTEXT))
+    await waitFor(() => expect(invalidated(USAGE_SUMMARY)).toBe(true))
+  })
+
+  it('refreshes the usage report when a started turn is aborted', async () => {
+    seedTurnDependents()
+    const stream = sseStream()
+    mockFetch(stream.response)
+    const { result } = renderChat()
+    let sending!: Promise<void>
+    act(() => {
+      sending = result.current.send('Hi', CONTEXT)
+    })
+    act(() => stream.send({ type: 'token', text: 'Half' }))
+    await waitFor(() => expect(result.current.messages[1]?.text).toBe('Half'))
+    act(() => result.current.reset())
+    await act(() => sending)
+    // The calls billed before the abort are recorded server-side.
+    await waitFor(() => expect(invalidated(USAGE_SUMMARY)).toBe(true))
+    expect(invalidated(UNRELATED)).toBe(false)
+  })
+
+  it('refreshes nothing when the request never started', async () => {
+    seedTurnDependents()
+    mockFetch(new TypeError('Failed to fetch'))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi', CONTEXT))
+    expect(invalidated(USAGE_SUMMARY)).toBe(false)
   })
 
   it('loads a saved conversation and continues its thread', async () => {

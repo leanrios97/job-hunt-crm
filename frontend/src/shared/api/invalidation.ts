@@ -17,7 +17,8 @@ import type { Id } from './types'
  *    (`usePublish` does both). It never invalidates another module's keys directly, and
  *    never calls `invalidateQueries()` without a key.
  * 4. Reads of code that is not a module yet register in app/legacyInvalidation.ts until
- *    their area migrates.
+ *    their area migrates. A source published by such code is declared next to its producer
+ *    (`assistant:turn` in the assistant chat hook) and moves to the module's keys.ts later.
  *
  * Sources are declared by declaration merging, the way React Query's `Register` works, so
  * shared/ names no domain and a mistyped id fails to compile:

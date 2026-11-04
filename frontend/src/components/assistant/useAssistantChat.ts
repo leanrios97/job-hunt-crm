@@ -1,9 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CONVERSATIONS_KEY } from '../../api/hooks'
+import { invalidateFor } from '../../shared/api'
 import { errorCodeForResponse, type ErrorCode } from './errors'
 import { createSseParser, type AssistantEvent } from './sse'
 import type { PageContext } from './usePageContext'
+
+// The assistant is not a module yet, so the source it publishes is declared next to its only
+// producer; it moves to the assistant module's keys.ts when that area migrates.
+declare module '../../shared/api/invalidation' {
+  interface InvalidationSources {
+    /** A turn that reached the backend ended (done, error or abort): it saved the conversation and its billed calls. */
+    'assistant:turn': true
+  }
+}
 
 export const STORAGE_KEY = 'job-hunt-crm.assistant'
 const ENDPOINT = '/api/assistant/chat/'
@@ -90,7 +99,8 @@ async function readStream(body: ReadableStream<Uint8Array>, signal: AbortSignal,
 
 /**
  * One assistant conversation: sends a message with the page context, streams the reply
- * (SSE over fetch) and refetches every query when the turn changed CRM data.
+ * (SSE over fetch) and, when the turn ends, refreshes what depends on `assistant:turn`
+ * (every query when the turn changed CRM data).
  */
 export function useAssistantChat() {
   const qc = useQueryClient()
@@ -124,6 +134,15 @@ export function useAssistantChat() {
       setPending(true)
       setActiveTool(null)
 
+      // Once the backend took the turn, it saves the conversation and the billed calls however
+      // the turn ends, so every exit after that refreshes at least what a turn changes.
+      let started = false
+      let refreshed = false
+      const refresh = (everything: boolean) => {
+        refreshed = true
+        void (everything ? qc.invalidateQueries() : invalidateFor(qc, 'assistant:turn'))
+      }
+
       const onEvent = (event: AssistantEvent) => {
         if (event.type === 'token') {
           setActiveTool(null)
@@ -133,9 +152,8 @@ export function useAssistantChat() {
         } else if (event.type === 'error') {
           fail(event.code)
         } else if (event.type === 'done') {
-          // The assistant may have touched any list or detail: refetch everything.
-          if (event.mutated) void qc.invalidateQueries()
-          else void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY })
+          // A turn that wrote may have touched any list or detail: refetch everything.
+          refresh(event.mutated)
         }
       }
 
@@ -162,15 +180,18 @@ export function useAssistantChat() {
           fail(await errorCodeForResponse(response))
           return
         }
+        started = true
         const sawDone = await readStream(response.body, controller.signal, onEvent)
         if (!sawDone && !controller.signal.aborted) {
           // The connection broke mid-turn; writes may have been saved before that.
           fail('network')
-          void qc.invalidateQueries()
+          refresh(true)
         }
       } catch {
         if (!controller.signal.aborted) fail('network')
       } finally {
+        // An abort (reset, switching conversations, unmount) or a stream that threw.
+        if (started && !refreshed) refresh(false)
         finishTurn()
       }
     },

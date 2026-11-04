@@ -16,3 +16,6 @@ export const usageKeys = {
 
 // Costs are derived from the price versions, never stored.
 dependsOn('usage:prices', [usageKeys.summaries(), usageKeys.prices()])
+
+// Each assistant turn records its billed calls before it reports the turn as over.
+dependsOn('assistant:turn', [usageKeys.summaries()])

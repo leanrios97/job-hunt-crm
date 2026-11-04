@@ -8,4 +8,11 @@ describe('usage in the invalidation registry', () => {
     expect(dependents).toContainEqual(usageKeys.summaries())
     expect(dependents).toContainEqual(usageKeys.prices())
   })
+
+  it('refreshes every summary, not the price table, when an assistant turn ends', () => {
+    // The backend records the turn's billed calls before it reports the turn as done.
+    const dependents = dependentsOf('assistant:turn')
+    expect(dependents).toContainEqual(usageKeys.summaries())
+    expect(dependents).not.toContainEqual(usageKeys.prices())
+  })
 })

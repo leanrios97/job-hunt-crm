@@ -35,3 +35,6 @@ dependsOn('applications:any', [
 
 /** Due prospect follow-ups ring the bell; the outreach metrics count prospects. */
 dependsOn('prospects:any', [notificationKeys.all, metricsKeys.scope('prospects')])
+
+/** Every turn saves the conversation (its title and last message) in the list. */
+dependsOn('assistant:turn', [CONVERSATIONS_KEY])

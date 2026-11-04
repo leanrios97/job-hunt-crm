@@ -27,6 +27,10 @@ describe('legacy invalidation registrations', () => {
     }
   })
 
+  it('refreshes the conversations list when an assistant turn ends', () => {
+    expect(dependentsOf('assistant:turn')).toContainEqual(CONVERSATIONS_KEY)
+  })
+
   it('refreshes the bell and the outreach metrics on a prospect change, not the conversion funnel', () => {
     const keys = dependentsOf('prospects:any')
     expect(keys).toContainEqual(notificationKeys.all)
