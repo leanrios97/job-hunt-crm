@@ -67,4 +67,13 @@ describe('tryChunkReload', () => {
     expect(tryChunkReload({ storage, now: 1000, reload: () => reloads++ })).toBe(false)
     expect(reloads).toBe(0)
   })
+
+  it('does not reload while offline: the new chunk could not load either', () => {
+    const storage = memoryStorage()
+    let reloads = 0
+    expect(tryChunkReload({ storage, now: 1000, reload: () => reloads++, online: false })).toBe(false)
+    expect(reloads).toBe(0)
+    // The loop guard stays unused, so the first reload after reconnecting still happens.
+    expect(storage.getItem(CHUNK_RELOAD_KEY)).toBeNull()
+  })
 })

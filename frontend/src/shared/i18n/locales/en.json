@@ -453,7 +453,9 @@
       "title": "Something went wrong",
       "body": "This page could not be shown. Reload to try again.",
       "newVersion": "A new version of the app is available. Reload to use it.",
-      "reload": "Reload"
+      "offline": "You seem to be offline. Reconnect, then reload the page.",
+      "reload": "Reload",
+      "home": "Go home"
     }
   },
   "choices": {

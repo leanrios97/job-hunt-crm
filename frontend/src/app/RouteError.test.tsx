@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHUNK_RELOAD_KEY } from './chunkReload'
 import { RouteError } from './RouteError'
 
-function renderFailing(error: Error, reload = vi.fn()) {
+function renderFailing(error: Error, reload = vi.fn(), online = () => true) {
   const router = createMemoryRouter([
     {
       path: '/',
-      errorElement: <RouteError reload={reload} />,
+      errorElement: <RouteError reload={reload} online={online} />,
       lazy: async () => {
         throw error
       },
@@ -50,11 +50,25 @@ describe('RouteError', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('offers a way back to the dashboard', async () => {
+    renderFailing(new Error('boom'))
+    expect(await screen.findByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/')
+  })
+
+  it('does not reload by itself while offline, and says so', async () => {
+    const reload = renderFailing(new TypeError('Failed to fetch dynamically imported module: /assets/Page-1.js'), vi.fn(), () => false)
+    expect(await screen.findByText('You seem to be offline. Reconnect, then reload the page.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull()
+  })
+
   it('speaks Spanish too', async () => {
     const { default: i18n } = await import('../shared/i18n')
     await i18n.changeLanguage('es')
     renderFailing(new Error('boom'))
     expect(await screen.findByRole('heading', { name: 'Algo salió mal' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir al inicio' })).toBeInTheDocument()
   })
 })

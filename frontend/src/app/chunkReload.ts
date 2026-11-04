@@ -26,13 +26,16 @@ interface ReloadDeps {
   storage: Pick<Storage, 'getItem' | 'setItem'>
   now: number
   reload: () => void
+  /** `navigator.onLine`: offline, the reload would fail too, so the error page stays. */
+  online?: boolean
 }
 
 /**
  * Reloads the page to fetch the new build, at most once per window: if the reload did not
  * fix it, the caller shows the error instead of looping. Returns whether it reloaded.
  */
-export function tryChunkReload({ storage, now, reload }: ReloadDeps): boolean {
+export function tryChunkReload({ storage, now, reload, online = true }: ReloadDeps): boolean {
+  if (!online) return false
   try {
     const last = Number(storage.getItem(CHUNK_RELOAD_KEY))
     if (last && now - last < RETRY_WINDOW_MS) return false

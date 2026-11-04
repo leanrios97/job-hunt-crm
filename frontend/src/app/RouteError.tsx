@@ -1,36 +1,47 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useRouteError } from 'react-router'
+import { Link, useRouteError } from 'react-router'
 import { isChunkLoadError, tryChunkReload } from './chunkReload'
 
 const reloadPage = () => window.location.reload()
+const isOnline = () => navigator.onLine
 
 /**
  * Router error element: a friendly message instead of React Router's developer screen.
- * A missing page chunk (the tab predates a deploy) reloads once by itself to get the new build.
+ * A missing page chunk (the tab predates a deploy) reloads once by itself to get the new
+ * build, unless the browser is offline, where reloading would only fail again.
  */
-export function RouteError({ reload = reloadPage }: { reload?: () => void }) {
+export function RouteError({ reload = reloadPage, online = isOnline }: { reload?: () => void; online?: () => boolean }) {
   const { t } = useTranslation()
   const error = useRouteError()
   const outdated = isChunkLoadError(error)
+  const offline = !online()
 
   useEffect(() => {
     console.error(error)
     if (!outdated) return
     try {
-      tryChunkReload({ storage: sessionStorage, now: Date.now(), reload })
+      tryChunkReload({ storage: sessionStorage, now: Date.now(), reload, online: online() })
     } catch {
       // sessionStorage itself can throw on access; the button still works.
     }
-  }, [error, outdated, reload])
+  }, [error, outdated, reload, online])
+
+  const message = offline ? t('errors.boundary.offline') : outdated ? t('errors.boundary.newVersion') : t('errors.boundary.body')
 
   return (
-    <main className="mx-auto mt-24 max-w-md px-4 text-center">
+    // A div, not <main>: inside the Layout it renders in the page's own <main>.
+    <div className="mx-auto mt-16 max-w-md px-4 text-center">
       <h1 className="page-title">{t('errors.boundary.title')}</h1>
-      <p className="mt-2 text-slate-600">{outdated ? t('errors.boundary.newVersion') : t('errors.boundary.body')}</p>
-      <button type="button" className="btn btn-primary mt-4" onClick={reload}>
-        {t('errors.boundary.reload')}
-      </button>
-    </main>
+      <p className="mt-2 text-slate-600">{message}</p>
+      <div className="mt-4 flex justify-center gap-2">
+        <button type="button" className="btn btn-primary" onClick={reload}>
+          {t('errors.boundary.reload')}
+        </button>
+        <Link to="/" className="btn">
+          {t('errors.boundary.home')}
+        </Link>
+      </div>
+    </div>
   )
 }
