@@ -1,42 +1,27 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "react",
-    "typescript",
-    "oxc"
-  ],
+  "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": [
-      "warn",
-      {
-        "allowConstantExport": true
-      }
-    ]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
   },
+  // Import boundaries. Each glob also covers lint-fixtures/src, whose files break the rules on
+  // purpose: src/test/lintBoundaries.test.ts lints them and expects every violation.
+  //
+  // oxlint gives a file the options of the LAST override that sets a rule (they are not
+  // merged), so the UI overrides restate the boundary patterns next to the HTTP ban; the
+  // fixtures fail the test if the two copies drift apart.
   "overrides": [
     {
-      "files": [
-        "src/shared/**"
-      ],
+      "files": ["{src,lint-fixtures/src}/shared/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": [
-                  "**/modules/**",
-                  "**/app/**",
-                  "**/pages/**",
-                  "**/features/**",
-                  "**/components/**",
-                  "**/legacy/**",
-                  "../../api/*",
-                  "../../i18n",
-                  "../../i18n/*",
-                  "../../lib/*"
-                ],
+                // Legacy folders are listed while they exist: src/api, src/i18n, src/lib.
+                "group": ["**/modules/**", "**/app/**", "**/pages/**", "**/features/**", "**/components/**", "../../api/*", "../../i18n", "../../i18n/*", "../../lib/*"],
                 "message": "shared/ is domain-free: it must not import app/, modules or legacy domain folders."
               }
             ]
@@ -45,34 +30,18 @@
       }
     },
     {
-      "files": [
-        "src/shared/ui/**"
-      ],
+      "files": ["{src,lint-fixtures/src}/shared/ui/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": [
-                  "**/modules/**",
-                  "**/app/**",
-                  "**/pages/**",
-                  "**/features/**",
-                  "**/components/**",
-                  "**/legacy/**",
-                  "../../api/*",
-                  "../../i18n",
-                  "../../i18n/*",
-                  "../../lib/*"
-                ],
+                "group": ["**/modules/**", "**/app/**", "**/pages/**", "**/features/**", "**/components/**", "../../api/*", "../../i18n", "../../i18n/*", "../../lib/*"],
                 "message": "shared/ is domain-free: it must not import app/, modules or legacy domain folders."
               },
               {
-                "group": [
-                  "**/shared/api/client",
-                  "**/api/client"
-                ],
+                "group": ["**/api/client"],
                 "message": "UI must not call the HTTP client directly; go through a module's hooks."
               }
             ]
@@ -81,20 +50,20 @@
       }
     },
     {
-      "files": [
-        "src/modules/**"
-      ],
+      "files": ["{src,lint-fixtures/src}/modules/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "regex": "^(\\.\\./)+app(/|$)",
+                "group": ["**/app/**"],
                 "message": "Modules must not import app/: the app composes modules, not the other way round."
               },
               {
-                "regex": "^(\\.\\./)+(?:[\\w-]{1,5}|[\\w-]{7,}|[^s./][\\w-]{5}|s[^h./][\\w-]{4}|sh[^a./][\\w-]{3}|sha[^r./][\\w-]{2}|shar[^e./][\\w-]|share[^d./])/(model|ui|api|hooks)(/|$)",
+                // One entry per module. A deep import names the target module's folder, which a
+                // module's own relative imports never do. Add each new module here.
+                "group": ["**/applications/**", "**/catalogs/**", "**/settings/**", "!**/*/index"],
                 "message": "Import another module only through its public API (modules/<name>, i.e. its index)."
               }
             ]
@@ -103,27 +72,22 @@
       }
     },
     {
-      "files": [
-        "src/modules/*/ui/**"
-      ],
+      "files": ["{src,lint-fixtures/src}/modules/*/ui/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "regex": "^(\\.\\./)+app(/|$)",
+                "group": ["**/app/**"],
                 "message": "Modules must not import app/: the app composes modules, not the other way round."
               },
               {
-                "regex": "^(\\.\\./)+(?:[\\w-]{1,5}|[\\w-]{7,}|[^s./][\\w-]{5}|s[^h./][\\w-]{4}|sh[^a./][\\w-]{3}|sha[^r./][\\w-]{2}|shar[^e./][\\w-]|share[^d./])/(model|ui|api|hooks)(/|$)",
+                "group": ["**/applications/**", "**/catalogs/**", "**/settings/**", "!**/*/index"],
                 "message": "Import another module only through its public API (modules/<name>, i.e. its index)."
               },
               {
-                "group": [
-                  "**/shared/api/client",
-                  "**/api/client"
-                ],
+                "group": ["**/api/client"],
                 "message": "UI must not call the HTTP client directly; go through the module's hooks."
               }
             ]
@@ -133,13 +97,13 @@
     },
     {
       "files": [
-        "src/app/**",
-        "src/pages/**",
-        "src/features/**",
-        "src/components/**",
-        "src/api/**",
-        "src/lib/**",
-        "src/i18n/**"
+        "{src,lint-fixtures/src}/app/**",
+        "{src,lint-fixtures/src}/pages/**",
+        "{src,lint-fixtures/src}/features/**",
+        "{src,lint-fixtures/src}/components/**",
+        "{src,lint-fixtures/src}/api/**",
+        "{src,lint-fixtures/src}/lib/**",
+        "{src,lint-fixtures/src}/i18n/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -147,10 +111,7 @@
           {
             "patterns": [
               {
-                "group": [
-                  "**/modules/*/*",
-                  "!**/modules/*/index"
-                ],
+                "group": ["**/modules/*/**", "!**/modules/*/index"],
                 "message": "Import a module only through its public API (modules/<name> or modules/<name>/index)."
               }
             ]
