@@ -1,6 +1,7 @@
 """The pricing page parser, on a saved copy of the page (no network)."""
 
 import datetime as dt
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -94,3 +95,58 @@ def test_a_table_without_a_known_column_raises():
 
 def test_the_url_is_the_markdown_page():
     assert pricing_page.PRICING_URL == "https://platform.claude.com/docs/en/about-claude/pricing.md"
+
+
+# --- Hostile pages: bounded work, bounded numbers ----------------------------
+
+HEADER = (
+    "## Model pricing\n\n"
+    "| Model | Base Input Tokens | 5m Cache Writes | 1h Cache Writes | Cache Hits & Refreshes | Output Tokens |\n"
+    "|---|---|---|---|---|---|\n"
+)
+GOOD_ROW = "| Claude Test 1 | $1 / MTok | $1.25 / MTok | $2 / MTok | $0.10 / MTok | $5 / MTok |\n"
+
+
+def timed_parse(page):
+    started = time.monotonic()
+    try:
+        return parse(page)
+    finally:
+        assert time.monotonic() - started < 2
+
+
+def test_a_section_over_the_size_cap_is_refused_before_any_regex_work():
+    page = HEADER + GOOD_ROW + "x" * (pricing_page.MAX_SECTION_CHARS + 1)
+    with pytest.raises(PricingPageError, match="too large"):
+        timed_parse(page)
+
+
+@pytest.mark.parametrize(
+    "junk",
+    [
+        "<" * 150_000,
+        "<sup>1 " * 20_000,
+        "[" * 150_000,
+        "(" * 150_000,
+    ],
+    ids=["angles", "unterminated-sup", "brackets", "parentheses"],
+)
+def test_pathological_markup_is_parsed_in_bounded_time(junk):
+    page = HEADER + GOOD_ROW + f"| Claude Test 2 {junk} | $1 / MTok | $1 / MTok | $1 / MTok | $1 / MTok | $1 / MTok |\n"
+    result = timed_parse(page)
+    assert "claude-test-1" in {p.model for p in result.prices}
+
+
+@pytest.mark.parametrize("price", ["$1001", "$99999999", "$1.1234567", "$123456.5"])
+def test_out_of_range_prices_are_row_errors(price):
+    row = f"| Claude Test 2 | {price} / MTok | $1 / MTok | $1 / MTok | $1 / MTok | $1 / MTok |\n"
+    result = timed_parse(HEADER + GOOD_ROW + row)
+    assert [p.model for p in result.prices] == ["claude-test-1"]
+    assert len(result.errors) == 1 and result.errors[0].startswith("Claude Test 2")
+
+
+def test_the_largest_sane_price_is_read():
+    row = "| Claude Test 2 | $1000 / MTok | $0.000001 / MTok | $1 / MTok | $1 / MTok | $1 / MTok |\n"
+    prices = {p.model: p for p in timed_parse(HEADER + GOOD_ROW + row).prices}
+    assert prices["claude-test-2"].input == Decimal("1000")
+    assert prices["claude-test-2"].cache_write_5m == Decimal("0.000001")

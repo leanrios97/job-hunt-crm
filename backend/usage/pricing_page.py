@@ -16,14 +16,23 @@ from decimal import Decimal
 PRICING_PAGE_URL = "https://platform.claude.com/docs/en/about-claude/pricing"
 PRICING_URL = f"{PRICING_PAGE_URL}.md"
 
-SECTION = re.compile(r"^##\s+Model pricing\s*$", re.IGNORECASE | re.MULTILINE)
+# The page is fetched from the network: every pattern below is bounded (no unbounded
+# repetition that can rescan the rest of the text), and the section they run on is capped,
+# so a hostile page costs linear time.
+MAX_SECTION_CHARS = 200_000
+# A price above this is a misread, not a price.
+MAX_PRICE_PER_MTOK = Decimal(1000)
+
+SECTION = re.compile(r"^##[ \t]+Model pricing[ \t]*$", re.IGNORECASE | re.MULTILINE)
 NEXT_SECTION = re.compile(r"^##\s", re.MULTILINE)
-LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-PARENTHESES = re.compile(r"\([^)]*\)")
-TAG = re.compile(r"<[^>]+>")
-SUP = re.compile(r"<sup>\s*(\d+)\s*</sup>")
-PRICE = re.compile(r"\$\s*([\d,]+(?:\.\d+)?)")
-FOOTNOTE = re.compile(r"<sup>\s*(\d+)\s+(.+?)</sup>", re.DOTALL)
+LINK = re.compile(r"\[([^\[\]]{0,300})\]\([^()]{0,500}\)")
+PARENTHESES = re.compile(r"\([^()]{0,300}\)")
+TAG = re.compile(r"<[^<>]{1,200}>")
+SUP = re.compile(r"<sup>\s{0,5}(\d{1,3})\s{0,5}</sup>")
+# Up to five integer digits and six decimals, not followed by more of a number.
+PRICE = re.compile(r"\$\s{0,3}(\d{1,5}(?:\.\d{1,6})?)(?![\d,.])")
+# A footnote ends at its </sup>, never past the next <sup>.
+FOOTNOTE = re.compile(r"<sup>\s{0,5}(\d{1,3})\s{1,5}((?:(?!<sup>).){1,2000}?)</sup>", re.DOTALL)
 DATE_PHRASE = re.compile(
     r"\b(?:effective|starting|beginning|as of)\s+(?:on\s+|from\s+)?"
     r"((?:January|February|March|April|May|June|July|August|September|October|November|December)"
@@ -77,9 +86,13 @@ def _section(markdown):
     match = SECTION.search(markdown)
     if not match:
         raise PricingPageError("The page has no 'Model pricing' section.")
-    rest = markdown[match.end():]
+    # One character past the cap is enough to tell a section that is too large.
+    rest = markdown[match.end(): match.end() + MAX_SECTION_CHARS + 1]
     end = NEXT_SECTION.search(rest)
-    return rest[: end.start()] if end else rest
+    section = rest[: end.start()] if end else rest
+    if len(section) > MAX_SECTION_CHARS:
+        raise PricingPageError(f"The 'Model pricing' section is too large (over {MAX_SECTION_CHARS} characters).")
+    return section
 
 
 def _footnotes(section):
@@ -110,7 +123,7 @@ def _columns(header):
 def _skip(name_cell):
     lowered = name_cell.lower()
     # Retired models; Haiku 5.5's higher tier for long prompts (the base row is kept).
-    return "retired" in lowered or re.search(r"\bover [\d,]+ tokens\b", lowered) is not None
+    return "retired" in lowered or re.search(r"\bover [\d,]{1,15} tokens\b", lowered) is not None
 
 
 def parse(markdown):
@@ -135,7 +148,10 @@ def parse(markdown):
                 found = PRICE.search(cells[index])
                 if not found:
                     raise ValueError(f"no price in '{cells[index]}'")
-                values[key] = Decimal(found.group(1).replace(",", ""))
+                value = Decimal(found.group(1))
+                if value > MAX_PRICE_PER_MTOK:
+                    raise ValueError(f"price {value} is above ${MAX_PRICE_PER_MTOK} / MTok")
+                values[key] = value
         except (IndexError, ValueError) as exc:
             result.errors.append(f"{name}: {exc}")
             continue
