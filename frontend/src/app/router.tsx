@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { Layout, LayoutFallback } from './layout/Layout'
 import { Loading } from '../shared/ui'
+import { RouteError } from './RouteError'
 
 // Pages are code-split per route: each `lazy` import becomes its own chunk, so
 // page-only dependencies (e.g. @dnd-kit for the board) stay out of the entry bundle.
@@ -10,12 +11,15 @@ export const routes: RouteObject[] = [
   // The print view renders outside the app chrome so only the CV reaches the PDF.
   {
     path: '/cv/:id/print',
+    errorElement: <RouteError />,
     HydrateFallback: Loading,
     lazy: () => import('../pages/CvPrintPage').then((m) => ({ Component: m.CvPrintPage })),
   },
   {
     path: '/',
     element: <Layout />,
+    // A render or chunk-load error anywhere below shows a friendly page instead of a blank one.
+    errorElement: <RouteError />,
     // Shown on first load while the matched page chunk is fetched.
     HydrateFallback: LayoutFallback,
     children: [

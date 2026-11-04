@@ -448,7 +448,13 @@
     "generic": "Algo salió mal.",
     "requestFailed": "El servidor no pudo completar la solicitud (error {{status}}). Inténtalo de nuevo en un momento.",
     "network": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
-    "invalidResponse": "El servidor envió una respuesta inesperada. Recarga la página e inténtalo de nuevo."
+    "invalidResponse": "El servidor envió una respuesta inesperada. Recarga la página e inténtalo de nuevo.",
+    "boundary": {
+      "title": "Algo salió mal",
+      "body": "No se pudo mostrar esta página. Recarga para intentarlo de nuevo.",
+      "newVersion": "Hay una nueva versión de la aplicación. Recarga para usarla.",
+      "reload": "Recargar"
+    }
   },
   "choices": {
     "status": {

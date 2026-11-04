@@ -448,7 +448,13 @@
     "generic": "Something went wrong.",
     "requestFailed": "The server could not complete the request (error {{status}}). Try again in a moment.",
     "network": "Could not reach the server. Check your connection and try again.",
-    "invalidResponse": "The server sent an unexpected response. Reload the page and try again."
+    "invalidResponse": "The server sent an unexpected response. Reload the page and try again.",
+    "boundary": {
+      "title": "Something went wrong",
+      "body": "This page could not be shown. Reload to try again.",
+      "newVersion": "A new version of the app is available. Reload to use it.",
+      "reload": "Reload"
+    }
   },
   "choices": {
     "status": {
