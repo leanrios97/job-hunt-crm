@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { JobApplication } from '../../api/types'
-import { makeChoices, makeStatusChoice } from '../../test/fixtures'
-import { boardColumns, canDropOn, groupByStatus } from './columns'
+import type { JobApplication } from './types'
+import { makeChoices, makeStatusChoice } from '../../../test/fixtures'
+import { boardColumns, canDropOn, groupByStatus } from './board'
 
 const app = (id: number, status: string) => ({ id, status }) as JobApplication
 const statuses = makeChoices().status

@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { makeChoices, makeStatusChoice } from '../test/fixtures'
-import { renderWithChoices } from '../test/render'
+import { makeChoices, makeStatusChoice } from '../../../../test/fixtures'
+import { renderWithChoices } from '../../../../test/render'
 import { NextActionIndicator, StaleIndicator, StatusBadge } from './StatusBadge'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -64,7 +64,7 @@ describe('NextActionIndicator', () => {
 
 describe('StatusBadge translations', () => {
   it('translates the status label into Spanish', async () => {
-    const { default: i18n } = await import('../i18n')
+    const { default: i18n } = await import('../../../../shared/i18n')
     await i18n.changeLanguage('es')
     renderWithChoices(<StatusBadge status="in_review" />)
     expect(await screen.findByText('En revisión')).toBeInTheDocument()

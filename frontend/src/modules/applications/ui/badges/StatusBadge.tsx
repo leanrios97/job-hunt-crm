@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import type { ApplicationStatus, JobApplication } from '../api/types'
-import { choiceLabel, useLocalizedChoices } from '../i18n/choices'
-import { statusTone } from '../modules/catalogs'
-import { formatDate } from '../lib/format'
+import { choiceLabel, useLocalizedChoices } from '../../../../i18n/choices'
+import { formatDate } from '../../../../shared/lib'
+import { statusTone } from '../../../catalogs'
+import { nextActionUrgency } from '../../model/nextAction'
+import type { ApplicationStatus, JobApplication } from '../../model/types'
 
 /** Status pill; label and color come from the status catalog (`/api/choices/`). */
 export function StatusBadge({ status }: { status: ApplicationStatus }) {
@@ -39,11 +40,12 @@ export function StaleIndicator({ isStale, days }: { isStale: boolean; days: numb
 
 type NextActionFields = Pick<JobApplication, 'next_action' | 'next_action_due' | 'next_action_overdue' | 'next_action_due_today'>
 
-/** Flags a next step that is due today or overdue; renders nothing otherwise. */
+/** Flags a next step that is due today or overdue; renders nothing otherwise. Prospects use it too. */
 export function NextActionIndicator({ application: a }: { application: NextActionFields }) {
   const { t } = useTranslation()
-  if (!a.next_action || !(a.next_action_overdue || a.next_action_due_today)) return null
-  const overdue = a.next_action_overdue
+  const urgency = nextActionUrgency(a)
+  if (!urgency) return null
+  const overdue = urgency === 'overdue'
   const text = overdue
     ? t('nextAction.overdueLabel', { action: a.next_action, date: formatDate(a.next_action_due) })
     : t('nextAction.dueTodayLabel', { action: a.next_action })

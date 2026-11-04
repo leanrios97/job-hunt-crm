@@ -6,7 +6,7 @@ import {
   type KeyboardCoordinateGetter,
   type UniqueIdentifier,
 } from '@dnd-kit/core'
-import i18n from '../../i18n'
+import i18n from '../../../../shared/i18n'
 
 /** Screen-reader messages for drag and drop, in the active UI language. */
 export function buildAnnouncements(

@@ -1,4 +1,4 @@
-import { applications, choicesKeys, contacts, dashboardKeys, metricsKeys, notificationKeys } from '../api/hooks'
+import { choicesKeys, CONVERSATIONS_KEY, contacts, cvVariants, dashboardKeys, metricsKeys, notificationKeys, prospects } from '../api/hooks'
 import { dependsOn } from '../shared/api'
 
 /**
@@ -14,7 +14,6 @@ dependsOn(['catalogs:statuses', 'catalogs:sources', 'catalogs:stages'], [choices
 dependsOn(
   ['catalogs:statuses', 'settings:staleDays'],
   [
-    applications.keys.all,
     dashboardKeys.all,
     notificationKeys.all,
     // A contact's activity lists their applications with status and is_stale.
@@ -24,3 +23,17 @@ dependsOn(
 
 /** The funnel groups by source and stage and counts by status. */
 dependsOn(['catalogs:statuses', 'catalogs:sources', 'catalogs:stages'], [metricsKeys.all])
+
+/** Everything that shows applications, their counts or their timeline. */
+dependsOn('applications', [
+  dashboardKeys.all,
+  notificationKeys.all,
+  metricsKeys.all,
+  contacts.keys.scope('activity'),
+  // Linked application (title) and the conversion it came from.
+  prospects.keys.all,
+  // Applications sent with each CV variant.
+  cvVariants.keys.all,
+  // A conversation's linked application label.
+  CONVERSATIONS_KEY,
+])

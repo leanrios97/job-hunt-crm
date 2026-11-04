@@ -1,11 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Toaster } from '../shared/feedback/Toaster'
-import { createTestQueryClient } from '../test/render'
+import { Toaster } from '../../../../shared/feedback/Toaster'
+import { createTestQueryClient } from '../../../../test/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Attachment } from '../api/types'
-import { jsonResponse, makeAttachment, paginated } from '../test/fixtures'
+import { jsonResponse, makeAttachment, paginated } from '../../../../test/fixtures'
+import type { Attachment } from '../../model/types'
 import { AttachmentsCard } from './AttachmentsCard'
 
 let files: Attachment[]

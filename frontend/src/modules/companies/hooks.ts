@@ -1,4 +1,4 @@
-import { resource } from '../../shared/api'
+import { dependsOn, resource } from '../../shared/api'
 import { mutationMeta } from '../../shared/feedback'
 import type { Company } from './model/types'
 
@@ -12,3 +12,6 @@ export const companies = resource<Company>('/companies', 'companies', {
     delete: mutationMeta('toasts.companyDeleted'),
   },
 })
+
+// The list counts applications per company; a company page lists them.
+dependsOn('applications', [companies.keys.all])

@@ -1,20 +1,17 @@
 import type { ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { attachments, useUploadAttachments } from '../api/hooks'
-import type { Attachment, Id } from '../api/types'
-import { formatFileSize } from '../lib/format'
-import { useConfirm } from '../shared/ui/useConfirm'
-import { Card, Empty } from './ui'
-
-// The list is not paginated: far more than one application will ever hold.
-const MAX_LISTED = 200
+import type { Id } from '../../../../shared/api'
+import { formatFileSize } from '../../../../shared/lib'
+import { Card, Empty, useConfirm } from '../../../../shared/ui'
+import { useAttachments, useDeleteAttachment, useUploadAttachments } from '../../hooks'
+import type { Attachment } from '../../model/types'
 
 /** The files of an application: upload, download and delete. */
 export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
   const { t } = useTranslation()
-  const { data } = attachments.useList({ application: applicationId, page_size: MAX_LISTED })
+  const { data } = useAttachments(applicationId)
   const upload = useUploadAttachments(applicationId)
-  const remove = attachments.useDelete()
+  const remove = useDeleteAttachment()
   const { confirm, confirmDialog } = useConfirm()
 
   function onPick(event: ChangeEvent<HTMLInputElement>) {

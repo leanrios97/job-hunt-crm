@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { useConfirm } from '../shared/ui/useConfirm'
 import { Link, useNavigate, useParams } from 'react-router'
-import { applications, companies, contacts } from '../api/hooks'
-import { ApplicationsTable } from '../components/ApplicationsTable'
+import { companies, contacts } from '../api/hooks'
+import { ApplicationsTable, useApplications } from '../modules/applications'
 import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../components/ui'
 import { LinkedConversations } from '../features/conversations/LinkedConversations'
 import { CompanyForm } from './CompanyForm'
@@ -12,7 +12,7 @@ export function CompanyDetailPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { data: company, isLoading, error } = companies.useDetail(id)
-  const { data: apps } = applications.useList({ company: id, page_size: 200 })
+  const { data: apps } = useApplications({ company: id, page_size: 200 })
   const { data: people } = contacts.useList({ company: id, page_size: 200 })
   const remove = companies.useDelete()
   const { confirm, confirmDialog } = useConfirm()

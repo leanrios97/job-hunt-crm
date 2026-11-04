@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Prospect, ProspectStatus } from '../../api/types'
-import { NextActionIndicator } from '../../components/StatusBadge'
+import { NextActionIndicator } from '../../modules/applications'
 import { PROSPECT_STATUS_TONES, nextActionLabel } from './logic'
 
 /** Pipeline status pill of a prospect (fixed statuses, translated in the UI). */

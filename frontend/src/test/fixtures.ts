@@ -1,16 +1,15 @@
 import type {
   AppNotification,
   ApplicationNotification,
-  Attachment,
   CatalogChoice,
   Choices,
-  JobApplication,
   NotificationList,
   Paginated,
   Prospect,
   ProspectNotification,
   StatusChoice,
 } from '../api/types'
+import type { Attachment, JobApplication } from '../modules/applications'
 
 const status = (value: string, color: StatusChoice['color'], flags: Partial<StatusChoice> = {}): StatusChoice => ({
   value,

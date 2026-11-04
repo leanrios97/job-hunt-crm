@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { validationError } from '../shared/api/fieldErrors'
-import { useConfirm } from '../shared/ui/useConfirm'
 import { Link } from 'react-router'
-import { events as eventsApi } from '../api/hooks'
-import type { ApplicationEvent, Contact, Id } from '../api/types'
-import { choiceLabel, useLocalizedChoices } from '../i18n/choices'
-import { formatDate } from '../lib/format'
-import { useTodayDefault } from '../lib/useTodayDefault'
-import { ErrorMessage, SelectField, TextAreaField, TextField } from './ui'
+import { choiceLabel, useLocalizedChoices } from '../../../../i18n/choices'
+import { validationError, type Id } from '../../../../shared/api'
+import { formatDate, useTodayDefault } from '../../../../shared/lib'
+import { ErrorMessage, SelectField, TextAreaField, TextField, useConfirm } from '../../../../shared/ui'
+import { useAddEvent, useDeleteEvent } from '../../hooks'
+import type { ApplicationContact, ApplicationEvent } from '../../model/types'
 
 const EVENT_TONE: Record<string, string> = {
   cv_sent: 'bg-sky-600',
@@ -22,7 +20,7 @@ const EVENT_TONE: Record<string, string> = {
 export function EventList({ events, showApplication = false }: { events: ApplicationEvent[]; showApplication?: boolean }) {
   const { t } = useTranslation()
   const { data: choices } = useLocalizedChoices()
-  const remove = eventsApi.useDelete()
+  const remove = useDeleteEvent()
   const { confirm, confirmDialog } = useConfirm()
   return (
     <ol className="relative space-y-3 border-l border-slate-200 pl-4">
@@ -76,10 +74,10 @@ export function EventList({ events, showApplication = false }: { events: Applica
   )
 }
 
-export function AddEventForm({ applicationId, contacts }: { applicationId: Id; contacts: Pick<Contact, 'id' | 'full_name'>[] }) {
+export function AddEventForm({ applicationId, contacts }: { applicationId: Id; contacts: Pick<ApplicationContact, 'id' | 'full_name'>[] }) {
   const { t } = useTranslation()
   const { data: choices } = useLocalizedChoices()
-  const save = eventsApi.useSave()
+  const save = useAddEvent()
   const date = useTodayDefault()
   const [form, setForm] = useState({ event_type: 'email', contact: '', description: '' })
 
@@ -87,13 +85,11 @@ export function AddEventForm({ applicationId, contacts }: { applicationId: Id; c
     e.preventDefault()
     save.mutate(
       {
-        data: {
-          application: applicationId,
-          date: date.resolve(),
-          event_type: form.event_type,
-          contact: form.contact ? Number(form.contact) : null,
-          description: form.description,
-        },
+        application: applicationId,
+        date: date.resolve(),
+        event_type: form.event_type,
+        contact: form.contact ? Number(form.contact) : null,
+        description: form.description,
       },
       {
         onSuccess: () => {

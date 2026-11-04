@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import { readStorage, writeStorage } from '../../lib/storage'
+import { readStorage, writeStorage } from '../../../../shared/lib'
 
 export const VIEW_STORAGE_KEY = 'job-hunt-crm.applications.view'
 export const VIEW_PARAM = 'view'

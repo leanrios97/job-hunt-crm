@@ -4,9 +4,8 @@ import { resource, type ResourceOptions } from '../shared/api/resource'
 import { mutationMeta } from '../shared/feedback'
 import { buildQuery, type QueryValue } from '../shared/lib'
 import type { TranslationKey } from '../shared/i18n'
+import type { Attachment, JobApplication } from '../modules/applications'
 import type {
-  ApplicationEvent,
-  Attachment,
   Choices,
   Contact,
   ContactActivity,
@@ -19,7 +18,6 @@ import type {
   Education,
   Experience,
   Id,
-  JobApplication,
   MetricsGroupBy,
   MetricsPeriod,
   NotificationList,
@@ -64,47 +62,18 @@ export { companies } from '../modules/companies'
 export { ALL } from '../shared/api'
 
 export const contacts = resource<Contact>('/contacts', 'contacts', feedback('toasts.contactSaved', 'toasts.contactDeleted'))
-export const applications = resource<JobApplication>('/applications', 'applications', feedback('toasts.applicationSaved', 'toasts.applicationDeleted'))
-
 /**
- * Logs the next step as done on the timeline and clears it. Refreshes everything: the
- * detail, its timeline, lists, the dashboard and the bell all show the next step.
+ * A file sent in an assistant chat: stored without an application, so it only belongs to
+ * the conversation. (An application's own files go through modules/applications.)
  */
-export function useCompleteNextAction() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: Id) => http.post<JobApplication>(`/applications/${id}/complete-next-action/`, {}),
-    onSuccess: () => qc.invalidateQueries(),
-    meta: { successMessage: 'toasts.nextActionCompleted' },
-  })
-}
-export const events = resource<ApplicationEvent>('/events', 'events', feedback('toasts.eventSaved', 'toasts.eventDeleted'))
-export const attachments = resource<Attachment>('/attachments', 'attachments', feedback('toasts.saved', 'toasts.fileDeleted'))
-
-/** Uploads a file; without an application it only belongs to a chat conversation. */
-export function uploadAttachment(file: File, application?: Id) {
+export function uploadAttachment(file: File) {
   const form = new FormData()
   form.append('file', file)
-  if (application !== undefined) form.append('application', String(application))
   return http.upload<Attachment>('/attachments/', form)
 }
 
 export function deleteAttachment(id: Id) {
   return http.delete(`/attachments/${id}/`)
-}
-
-/** Uploads every file. One failing does not stop the others; the mutation fails after all ended. */
-export function useUploadAttachments(application: Id) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (files: File[]) => {
-      const results = await Promise.allSettled(files.map((file) => uploadAttachment(file, application)))
-      const failure = results.find((result) => result.status === 'rejected')
-      if (failure) throw failure.reason
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['attachments'] }),
-    meta: { successMessage: 'toasts.filesUploaded' },
-  })
 }
 
 export const prospects = resource<Prospect>('/prospects', 'prospects', feedback('toasts.prospectSaved', 'toasts.prospectDeleted'))
@@ -223,8 +192,8 @@ export function useRenderedCv(id: Id | undefined) {
 
 /**
  * Notifications for the navbar bell. Listing also generates the due ones on the backend.
- * Application and event mutations call `invalidateQueries()` with no key, which refreshes
- * this too, so registering contact clears the bell without waiting for the next poll.
+ * Application and event writes refresh it through the invalidation registry, so registering
+ * contact clears the bell without waiting for the next poll.
  */
 export function useNotifications() {
   return useQuery({

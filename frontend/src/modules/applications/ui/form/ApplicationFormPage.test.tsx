@@ -3,9 +3,10 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Company, Contact } from '../api/types'
-import { jsonResponse, makeApplication, makeChoices, makeStatusChoice, paginated } from '../test/fixtures'
-import { addDaysIso } from '../lib/format'
+import type { Contact } from '../../../../api/types'
+import { addDaysIso } from '../../../../shared/lib'
+import { jsonResponse, makeApplication, makeChoices, makeStatusChoice, paginated } from '../../../../test/fixtures'
+import type { Company } from '../../../companies'
 import { ApplicationFormPage } from './ApplicationFormPage'
 
 let choices = makeChoices()

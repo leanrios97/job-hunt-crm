@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
-import { ALL, applications, companies, contacts } from '../api/hooks'
-import { MultiSelect } from '../components/MultiSelect'
-import { ApplicationsBoard } from '../features/board/ApplicationsBoard'
-import { VIEW_PARAM, useViewMode, type ViewMode } from '../features/board/useViewMode'
-import { NextActionIndicator, StaleIndicator, StatusBadge } from '../components/StatusBadge'
-import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, SortHeader, TextField } from '../components/ui'
-import { choiceLabel, useLocalizedChoices } from '../i18n/choices'
-import { formatDate } from '../lib/format'
-import { toggleOrdering } from '../lib/query'
+import { Link } from 'react-router'
+import { contacts } from '../../../../api/hooks'
+import { useLocalizedChoices } from '../../../../i18n/choices'
+import { ALL } from '../../../../shared/api'
+import { useDebouncedFilter, useUrlFilters, type UrlFilters } from '../../../../shared/lib'
+import { CardSkeleton, Empty, ErrorMessage, MultiSelect, PageHeader, Pagination, SelectField, TableSkeleton, TextField } from '../../../../shared/ui'
+import { companies } from '../../../companies'
+import { useApplications } from '../../hooks'
+import { VIEW_PARAM, useViewMode, type ViewMode } from '../board/useViewMode'
+import { ApplicationsTable } from './ApplicationsTable'
 
-const SINGLE_KEYS = [
+// The board (and @dnd-kit) loads only when it is shown, so pages that embed this module's
+// table or badges (the dashboard, company and contact pages) do not download it.
+const ApplicationsBoard = lazy(() => import('../board/ApplicationsBoard').then((m) => ({ default: m.ApplicationsBoard })))
+
+const FILTER_KEYS = [
   'search',
   'company',
   'contact',
@@ -25,49 +29,19 @@ const SINGLE_KEYS = [
   'page',
 ] as const
 
-/** Filters live in the URL so a filtered view can be bookmarked or linked from the dashboard. */
-function useFilters() {
-  const [params, setParams] = useSearchParams()
-  const filters = {
-    ...Object.fromEntries(SINGLE_KEYS.map((k) => [k, params.get(k) ?? ''])),
-    status: params.getAll('status').flatMap((s) => s.split(',')).filter(Boolean),
-  } as Record<(typeof SINGLE_KEYS)[number], string> & { status: string[] }
-
-  const update = (patch: Partial<typeof filters>) => {
-    const next = { ...filters, page: '', ...patch }
-    const out = new URLSearchParams()
-    for (const [k, v] of Object.entries(next)) {
-      if (Array.isArray(v)) v.forEach((x) => out.append(k, x))
-      else if (v) out.set(k, v)
-    }
-    // The table/board choice is not a filter: keep it when filters change or are cleared.
-    const view = params.get(VIEW_PARAM)
-    if (view) out.set(VIEW_PARAM, view)
-    setParams(out, { replace: true })
-  }
-  return { filters, update }
-}
+type Filters = UrlFilters<(typeof FILTER_KEYS)[number], 'status'>
 
 export function ApplicationsPage() {
-  const { filters, update } = useFilters()
+  // The table/board choice is not a filter: it survives filter changes and clearing.
+  const { filters, update, reset, isFiltered } = useUrlFilters({ keys: FILTER_KEYS, lists: ['status'], keep: [VIEW_PARAM] })
   const { t } = useTranslation()
   const { data: choices } = useLocalizedChoices()
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
   const ordering = filters.ordering || '-applied_at'
   const page = Number(filters.page) || 1
-
-  // Debounce free-text search so typing does not fire a request per keystroke.
-  const [searchText, setSearchText] = useState(filters.search)
-  useEffect(() => {
-    const t = setTimeout(() => searchText !== filters.search && update({ search: searchText }), 300)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText])
-
+  const [searchText, setSearchText] = useDebouncedFilter(filters.search, (search) => update({ search }))
   const [view, setView] = useViewMode()
-
-  const hasFilters = Object.entries(filters).some(([k, v]) => k !== 'ordering' && (Array.isArray(v) ? v.length : v))
 
   return (
     <>
@@ -134,13 +108,13 @@ export function ApplicationsPage() {
         <TextField label={t('applications.appliedFrom')} type="date" value={filters.applied_at_after} onChange={(e) => update({ applied_at_after: e.target.value })} />
         <TextField label={t('applications.appliedTo')} type="date" value={filters.applied_at_before} onChange={(e) => update({ applied_at_before: e.target.value })} />
         <div className="flex items-end">
-          {hasFilters && (
+          {isFiltered(['ordering']) && (
             <button
               type="button"
               className="btn"
               onClick={() => {
                 setSearchText('')
-                update(Object.fromEntries([...SINGLE_KEYS.map((k) => [k, '']), ['status', []], ['ordering', filters.ordering]]))
+                reset(['ordering'])
               }}
             >
               {t('applications.clearFilters')}
@@ -150,7 +124,9 @@ export function ApplicationsPage() {
       </form>
 
       {view === 'board' ? (
-        <ApplicationsBoard filters={filters} />
+        <Suspense fallback={<CardSkeleton count={4} />}>
+          <ApplicationsBoard filters={filters} />
+        </Suspense>
       ) : (
         <ApplicationsTableView filters={filters} ordering={ordering} page={page} update={update} />
       )}
@@ -183,8 +159,6 @@ function ViewToggle({ value, onChange }: { value: ViewMode; onChange: (view: Vie
   )
 }
 
-type Filters = ReturnType<typeof useFilters>['filters']
-
 function ApplicationsTableView({
   filters,
   ordering,
@@ -194,11 +168,10 @@ function ApplicationsTableView({
   filters: Filters
   ordering: string
   page: number
-  update: ReturnType<typeof useFilters>['update']
+  update: (patch: Partial<Filters>) => void
 }) {
   const { t } = useTranslation()
-  const { data: choices } = useLocalizedChoices()
-  const { data, isLoading, error, isFetching } = applications.useList({ ...filters, ordering, page })
+  const { data, isLoading, error, isFetching } = useApplications({ ...filters, ordering, page })
 
   return (
     <>
@@ -210,46 +183,7 @@ function ApplicationsTableView({
           <Empty>{t('applications.noMatches')}</Empty>
         ) : (
           <>
-            <table className="table">
-              <thead>
-                <tr>
-                  <SortHeader label={t('common.position')} field="position_title" ordering={ordering} onSort={(f) => update({ ordering: toggleOrdering(ordering, f) })} />
-                  <SortHeader label={t('common.company')} field="company__name" ordering={ordering} onSort={(f) => update({ ordering: toggleOrdering(ordering, f) })} />
-                  <SortHeader label={t('common.status')} field="status" ordering={ordering} onSort={(f) => update({ ordering: toggleOrdering(ordering, f) })} />
-                  <th>{t('common.stage')}</th>
-                  <th>{t('common.source')}</th>
-                  <th>{t('common.contacts')}</th>
-                  <SortHeader label={t('common.applied')} field="applied_at" ordering={ordering} onSort={(f) => update({ ordering: toggleOrdering(ordering, f) })} />
-                  <SortHeader label={t('common.lastContact')} field="last_contact_at" ordering={ordering} onSort={(f) => update({ ordering: toggleOrdering(ordering, f) })} />
-                </tr>
-              </thead>
-              <tbody>
-                {data.results.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <Link className="btn-link" to={`/applications/${a.id}`}>
-                        {a.position_title}
-                      </Link> <NextActionIndicator application={a} />
-                    </td>
-                    <td>
-                      <Link className="hover:underline" to={`/companies/${a.company}`}>
-                        {a.company_name}
-                      </Link>
-                    </td>
-                    <td>
-                      <StatusBadge status={a.status} />
-                    </td>
-                    <td className="whitespace-nowrap">{choiceLabel('stage_reached', a.stage_reached, choices?.stage_reached)}</td>
-                    <td>{choiceLabel('source', a.source, choices?.source)}</td>
-                    <td>{a.contacts_detail.map((c) => c.full_name).join(', ') || '—'}</td>
-                    <td className="whitespace-nowrap">{formatDate(a.applied_at)}</td>
-                    <td className="whitespace-nowrap">
-                      {formatDate(a.last_contact_at)} <StaleIndicator isStale={a.is_stale} days={a.days_since_last_contact} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ApplicationsTable items={data.results} detailed sort={{ ordering, onSort: (next) => update({ ordering: next }) }} />
             <Pagination page={page} count={data.count} onPage={(p) => update({ page: String(p) })} />
           </>
         )}

@@ -1,4 +1,5 @@
-import { ALL, applications, companies, contacts } from '../../api/hooks'
+import { ALL, companies, contacts } from '../../api/hooks'
+import { useApplications } from '../../modules/applications'
 import type { Choice } from '../../api/types'
 import type { LinkField } from './constants'
 
@@ -11,7 +12,7 @@ export interface LinkOptions {
 
 /** Link options from the application, company and contact list endpoints. */
 export function useLinkOptions(): LinkOptions {
-  const { data: applicationList } = applications.useList(ALL)
+  const { data: applicationList } = useApplications(ALL)
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
   const applicationRows = applicationList?.results ?? []

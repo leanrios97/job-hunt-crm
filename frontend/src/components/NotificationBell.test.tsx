@@ -11,7 +11,7 @@ import {
   makeProspectNotification,
   notificationList,
 } from '../test/fixtures'
-import { NextActionIndicator } from './StatusBadge'
+import { NextActionIndicator } from '../modules/applications'
 import { NotificationBell } from './NotificationBell'
 
 let list: NotificationList

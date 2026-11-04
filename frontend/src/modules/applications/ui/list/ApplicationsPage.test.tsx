@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { VIEW_STORAGE_KEY } from '../features/board/useViewMode'
-import { jsonResponse, makeApplication, makeChoices, paginated } from '../test/fixtures'
+import { jsonResponse, makeApplication, makeChoices, paginated } from '../../../../test/fixtures'
+import { VIEW_STORAGE_KEY } from '../board/useViewMode'
 import { ApplicationsPage } from './ApplicationsPage'
 
 const choices = makeChoices()

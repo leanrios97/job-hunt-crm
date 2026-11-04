@@ -14,16 +14,17 @@ import {
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { applications } from '../../api/hooks'
-import type { ApplicationStatus, JobApplication, StatusChoice } from '../../api/types'
-import { NextActionIndicator, StaleIndicator } from '../../components/StatusBadge'
-import { Empty, ErrorMessage, CardSkeleton } from '../../components/ui'
-import { choiceLabel, useLocalizedChoices } from '../../i18n/choices'
-import type { QueryValue } from '../../lib/query'
-import { readStorage, writeStorage } from '../../lib/storage'
-import { COLLAPSED_STORAGE_KEY, boardColumns, canDropOn, groupByStatus } from './columns'
+import type { StatusChoice } from '../../../../api/types'
+import { choiceLabel, useLocalizedChoices } from '../../../../i18n/choices'
+import { readStorage, writeStorage, type QueryValue } from '../../../../shared/lib'
+import { CardSkeleton, Empty, ErrorMessage } from '../../../../shared/ui'
+import { useApplications, useMoveApplication, type MoveVariables } from '../../hooks'
+import { boardColumns, canDropOn, groupByStatus } from '../../model/board'
+import type { ApplicationStatus, JobApplication } from '../../model/types'
+import { NextActionIndicator, StaleIndicator } from '../badges/StatusBadge'
 import { buildAnnouncements, collisionDetection, makeColumnKeyboardCoordinates } from './dnd'
-import { useMoveApplication, type MoveVariables } from './useMoveApplication'
+
+export const COLLAPSED_STORAGE_KEY = 'job-hunt-crm.board.collapsed'
 
 /** The board shows every match at once; this is the API's max page size. */
 const BOARD_PAGE_SIZE = 500
@@ -33,7 +34,7 @@ type StageLabel = (stage: string) => string
 export function ApplicationsBoard({ filters }: { filters: Record<string, QueryValue> }) {
   const { t } = useTranslation()
   const params = { ...filters, page: undefined, ordering: filters.ordering || '-applied_at', page_size: BOARD_PAGE_SIZE }
-  const { data, isLoading, error, isFetching } = applications.useList(params)
+  const { data, isLoading, error, isFetching } = useApplications(params)
   const { data: choices, isLoading: choicesLoading, error: choicesError } = useLocalizedChoices()
   const move = useMoveApplication({ silentError: true })
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null)
