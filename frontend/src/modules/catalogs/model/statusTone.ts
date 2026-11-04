@@ -1,4 +1,4 @@
-import type { StatusColor } from '../api/types'
+import type { StatusColor } from './types'
 
 // Full class strings (not built from the color name) so Tailwind keeps them in the build.
 export const STATUS_TONES: Record<StatusColor, string> = {

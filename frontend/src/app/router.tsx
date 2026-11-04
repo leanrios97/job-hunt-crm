@@ -38,7 +38,7 @@ export const routes: RouteObject[] = [
       { path: 'cv-variants', lazy: () => import('../pages/CvVariantsPage').then((m) => ({ Component: m.CvVariantsPage })) },
       { path: 'cv-variants/new', lazy: () => import('../pages/CvVariantEditorPage').then((m) => ({ Component: m.CvVariantEditorPage })) },
       { path: 'cv-variants/:id', lazy: () => import('../pages/CvVariantEditorPage').then((m) => ({ Component: m.CvVariantEditorPage })) },
-      { path: 'settings', lazy: () => import('../pages/SettingsPage').then((m) => ({ Component: m.SettingsPage })) },
+      { path: 'settings', lazy: () => import('../modules/settings').then((m) => ({ Component: m.SettingsPage })) },
       { path: '*', lazy: () => import('../pages/NotFoundPage').then((m) => ({ Component: m.NotFoundPage })) },
     ],
   },

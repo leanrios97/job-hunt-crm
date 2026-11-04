@@ -4,10 +4,8 @@ import { resource, type ResourceOptions } from '../shared/api/resource'
 import { buildQuery, type QueryValue } from '../shared/lib/query'
 import type { TranslationKey } from '../shared/i18n/keys'
 import type {
-  AppSettings,
   ApplicationEvent,
   Attachment,
-  CatalogItem,
   Choices,
   Company,
   Contact,
@@ -150,66 +148,14 @@ export const projects = resource<Project>('/profile/projects', 'projects', ENTRY
 
 /**
  * Option catalogs (statuses, sources, stages, event types) for every form, filter, badge
- * and the board. They only change from Settings, whose mutations invalidate every query,
- * so the cache never goes stale on its own.
+ * and the board. They only change from Settings, whose catalog mutations invalidate this
+ * key, so the cache never goes stale on its own.
  */
 export function useChoices() {
   return useQuery({
     queryKey: ['choices'],
     queryFn: () => http.get<Choices>('/choices/'),
     staleTime: Infinity,
-  })
-}
-
-export type CatalogKind = 'statuses' | 'sources' | 'stages'
-
-/**
- * Settings CRUD for one catalog. Every change invalidates all queries: labels, colors and
- * flags show up in choices, badges, the board, the dashboard and the stale rule.
- */
-export function catalogResource<T extends CatalogItem>(kind: CatalogKind) {
-  const path = `/settings/${kind}`
-  // The editor shows every failure next to the affected row, so errors are not toasted.
-  const useInvalidatingMutation = <V, R>(mutationFn: (vars: V) => Promise<R>, successMessage: TranslationKey) => {
-    const qc = useQueryClient()
-    // Settled, not only on success: a failed reorder or a 409 means the list on screen is
-    // out of date, so reload it either way.
-    return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries(), meta: { successMessage, silentError: true } })
-  }
-  return {
-    useList() {
-      return useQuery({ queryKey: ['settings', kind], queryFn: () => http.get<T[]>(`${path}/`) })
-    },
-    useCreate() {
-      return useInvalidatingMutation((data: Partial<T>) => http.post<T>(`${path}/`, data), 'toasts.catalogItemCreated')
-    },
-    useUpdate() {
-      return useInvalidatingMutation(
-        ({ id, data }: { id: Id; data: Partial<T> }) => http.patch<T>(`${path}/${id}/`, data),
-        'toasts.catalogItemUpdated',
-      )
-    },
-    useDelete() {
-      return useInvalidatingMutation((id: Id) => http.delete(`${path}/${id}/`), 'toasts.catalogItemDeleted')
-    },
-    useReorder() {
-      return useInvalidatingMutation((ids: Id[]) => http.post<T[]>(`${path}/reorder/`, { ids }), 'toasts.catalogReordered')
-    },
-  }
-}
-
-
-export function useAppSettings() {
-  return useQuery({ queryKey: ['settings', 'app'], queryFn: () => http.get<AppSettings>('/settings/') })
-}
-
-/** The stale threshold drives is_stale, filters, the dashboard and notifications: refresh all. */
-export function useSaveAppSettings() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (data: AppSettings) => http.patch<AppSettings>('/settings/', data),
-    onSuccess: () => qc.invalidateQueries(),
-    meta: { successMessage: 'toasts.settingsSaved', inlineFieldErrors: true },
   })
 }
 

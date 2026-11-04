@@ -5,22 +5,9 @@ export type { Id, Paginated } from '../shared/api/types'
 
 export type Choice = Option
 
-/** Badge palette for statuses; mirrors ApplicationStatus.Color on the backend. */
-export const STATUS_COLORS = [
-  'slate',
-  'zinc',
-  'sky',
-  'indigo',
-  'violet',
-  'teal',
-  'emerald',
-  'emerald_solid',
-  'amber',
-  'orange',
-  'red',
-  'rose',
-] as const
-export type StatusColor = (typeof STATUS_COLORS)[number]
+// Catalog types moved to the catalogs module; re-exported for legacy code.
+import type { StatusColor } from '../modules/catalogs'
+export type { CatalogItem, StatusColor, StatusItem } from '../modules/catalogs'
 
 /**
  * A catalog entry from `/api/choices/`. `label` is blank for built-ins, meaning
@@ -42,27 +29,6 @@ export interface Choices {
   stage_reached: CatalogChoice[]
   source: CatalogChoice[]
   event_type: Choice[]
-}
-
-/** Editable catalog item from `/api/settings/{statuses,sources,stages}/`. */
-export interface CatalogItem {
-  id: Id
-  key: string
-  label: string
-  order: number
-  is_active: boolean
-  is_default: boolean
-  usage_count: number
-}
-
-export interface StatusItem extends CatalogItem {
-  color: StatusColor
-  counts_as_active: boolean
-  is_closed: boolean
-}
-
-export interface AppSettings {
-  stale_after_days: number
 }
 
 export interface Company {

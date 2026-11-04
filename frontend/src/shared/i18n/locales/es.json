@@ -497,13 +497,14 @@
     "followUp": {
       "title": "Recordatorios de seguimiento",
       "staleDays": "Días sin contacto",
-      "hint": "Una postulación en un estado que cuenta como activo se marca como sin seguimiento tras esta cantidad de días sin contacto y aparece en la campana de notificaciones. De 1 a 365.",
+      "hint": "Se aplica a los estados que generan recordatorios. De 1 a 365.",
       "invalid": "Ingresa un número entero entre 1 y 365.",
-      "save": "Guardar días"
+      "save": "Guardar días",
+      "help": "Cuánto tiempo puede pasar una postulación sin contacto antes de marcarse para hacer seguimiento."
     },
     "statuses": {
       "title": "Estados de postulación",
-      "help": "Los estados que cuentan como activos generan recordatorios de seguimiento cuando no hay contacto. Los estados cerrados marcan el fin del proceso; sus columnas del tablero se pueden contraer. Los elementos predefinidos con el nombre vacío muestran la traducción de la aplicación; si escribes un nombre, lo reemplaza en todos los idiomas.",
+      "help": "Los pasos por los que pasa una postulación. Los estados que generan recordatorios te avisan cuando no hay contacto; los cerrados marcan el fin del proceso.",
       "newLabel": "Nombre del nuevo estado",
       "newColor": "Color del nuevo estado",
       "add": "Agregar estado"
@@ -511,40 +512,49 @@
     "sources": {
       "title": "Fuentes de postulación",
       "newLabel": "Nombre de la nueva fuente",
-      "add": "Agregar fuente"
+      "add": "Agregar fuente",
+      "help": "Dónde encontraste cada oferta. Una fuente no disponible se conserva en las postulaciones existentes, pero no se ofrece para nuevas."
     },
     "stages": {
       "title": "Etapas",
       "newLabel": "Nombre de la nueva etapa",
-      "add": "Agregar etapa"
+      "add": "Agregar etapa",
+      "help": "Hasta dónde llegó un proceso. Una etapa no disponible se conserva en las postulaciones existentes, pero no se ofrece para nuevas."
     },
     "catalog": {
-      "help": "Los elementos predefinidos con el nombre vacío muestran la traducción de la aplicación; si escribes un nombre, lo reemplaza en todos los idiomas. Los elementos inactivos se conservan en las postulaciones existentes, pero no se ofrecen para nuevas.",
       "columns": {
         "order": "Orden",
         "name": "Nombre",
-        "key": "Clave",
         "color": "Color",
-        "countsAsActive": "Cuenta como activo",
+        "countsAsActive": "Genera recordatorios",
         "closed": "Cerrado",
-        "active": "Activo",
+        "active": "Disponible",
         "default": "Predeterminado",
         "usage": "En uso"
       },
       "nameFor": "Nombre de {{name}}",
       "colorFor": "Color de {{name}}",
-      "countsAsActiveFor": "{{name}} cuenta como activo",
+      "countsAsActiveFor": "{{name}} genera recordatorios",
       "closedFor": "{{name}} está cerrado",
-      "activeFor": "{{name}} está activo",
+      "activeFor": "{{name}} está disponible",
       "defaultFor": "{{name}} es el predeterminado",
       "moveUp": "Subir {{name}}",
       "moveDown": "Bajar {{name}}",
-      "deleteItem": "Eliminar {{name}}",
       "deleteConfirm": "¿Eliminar \"{{name}}\"? Esta acción no se puede deshacer.",
       "cannotDeleteDefault": "Es el valor predeterminado para nuevas postulaciones. Marca otro elemento como predeterminado antes de eliminarlo.",
-      "cannotDeleteInUse_one": "Lo usa {{count}} postulación: desactívalo en lugar de eliminarlo.",
-      "cannotDeleteInUse_other": "Lo usan {{count}} postulaciones: desactívalo en lugar de eliminarlo.",
-      "inactive": "inactivo"
+      "cannotDeleteInUse_one": "Lo usa {{count}} postulación: márcalo como no disponible en lugar de eliminarlo.",
+      "cannotDeleteInUse_other": "Lo usan {{count}} postulaciones: márcalo como no disponible en lugar de eliminarlo.",
+      "delete": "Eliminar",
+      "defaultName": "Nombre por defecto, se traduce automáticamente",
+      "customName": "Por defecto: {{name}}. Vacía el campo para restaurarlo.",
+      "keyTooltip": "Clave interna: {{key}}",
+      "blocked": {
+        "closed": "Un estado cerrado no puede generar recordatorios.",
+        "countsAsActive": "Un estado que genera recordatorios no puede estar cerrado.",
+        "deactivateDefault": "El predeterminado debe seguir disponible. Marca otro elemento como predeterminado primero.",
+        "inactiveDefault": "Solo un elemento disponible puede ser el predeterminado."
+      },
+      "deleteFor": "Eliminar {{name}}"
     },
     "colors": {
       "slate": "Pizarra",
@@ -559,6 +569,13 @@
       "orange": "Naranja",
       "red": "Rojo",
       "rose": "Rosa"
+    },
+    "tabs": {
+      "label": "Secciones de configuración",
+      "general": "General",
+      "statuses": "Estados",
+      "sources": "Fuentes",
+      "stages": "Etapas"
     }
   },
   "prospects": {

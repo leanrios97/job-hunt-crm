@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { ApplicationStatus, JobApplication } from '../api/types'
 import { choiceLabel, useLocalizedChoices } from '../i18n/choices'
-import { statusTone } from '../lib/catalog'
+import { statusTone } from '../modules/catalogs'
 import { formatDate } from '../lib/format'
 
 /** Status pill; label and color come from the status catalog (`/api/choices/`). */

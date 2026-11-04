@@ -497,13 +497,14 @@
     "followUp": {
       "title": "Follow-up reminders",
       "staleDays": "Days without contact",
-      "hint": "An application in a status that counts as active is marked stale after this many days without contact, and shows up in the notification bell. From 1 to 365.",
+      "hint": "Applies to statuses that trigger follow-ups. From 1 to 365.",
       "invalid": "Enter a whole number between 1 and 365.",
-      "save": "Save days"
+      "save": "Save days",
+      "help": "How long an application can go without contact before it shows up as needing follow-up."
     },
     "statuses": {
       "title": "Application statuses",
-      "help": "Statuses that count as active get follow-up reminders when there is no contact. Closed statuses mark the end of the process; their board columns can be collapsed. Built-in items with an empty name show the app translation; typing a name replaces it in every language.",
+      "help": "The steps an application goes through. Statuses that trigger follow-ups remind you when there is no contact; closed statuses end the process.",
       "newLabel": "New status name",
       "newColor": "New status color",
       "add": "Add status"
@@ -511,40 +512,49 @@
     "sources": {
       "title": "Application sources",
       "newLabel": "New source name",
-      "add": "Add source"
+      "add": "Add source",
+      "help": "Where you found each offer. A source that is not available stays on existing applications but is not offered for new ones."
     },
     "stages": {
       "title": "Stages",
       "newLabel": "New stage name",
-      "add": "Add stage"
+      "add": "Add stage",
+      "help": "How far a process got. A stage that is not available stays on existing applications but is not offered for new ones."
     },
     "catalog": {
-      "help": "Built-in items with an empty name show the app translation; typing a name replaces it in every language. Inactive items stay on existing applications but are not offered for new ones.",
       "columns": {
         "order": "Order",
         "name": "Name",
-        "key": "Key",
         "color": "Color",
-        "countsAsActive": "Counts as active",
+        "countsAsActive": "Triggers follow-ups",
         "closed": "Closed",
-        "active": "Active",
+        "active": "Available",
         "default": "Default",
         "usage": "In use"
       },
       "nameFor": "Name of {{name}}",
       "colorFor": "Color of {{name}}",
-      "countsAsActiveFor": "{{name}} counts as active",
+      "countsAsActiveFor": "{{name}} triggers follow-ups",
       "closedFor": "{{name}} is closed",
-      "activeFor": "{{name}} is active",
+      "activeFor": "{{name}} is available",
       "defaultFor": "{{name}} is the default",
       "moveUp": "Move {{name}} up",
       "moveDown": "Move {{name}} down",
-      "deleteItem": "Delete {{name}}",
       "deleteConfirm": "Delete \"{{name}}\"? This cannot be undone.",
       "cannotDeleteDefault": "This is the default for new applications. Make another item the default before deleting it.",
-      "cannotDeleteInUse_one": "Used by {{count}} application: deactivate it instead of deleting it.",
-      "cannotDeleteInUse_other": "Used by {{count}} applications: deactivate it instead of deleting it.",
-      "inactive": "inactive"
+      "cannotDeleteInUse_one": "Used by {{count}} application: make it unavailable instead of deleting it.",
+      "cannotDeleteInUse_other": "Used by {{count}} applications: make it unavailable instead of deleting it.",
+      "delete": "Delete",
+      "defaultName": "Default name, translated automatically",
+      "customName": "Default: {{name}}. Clear the field to restore it.",
+      "keyTooltip": "Internal key: {{key}}",
+      "blocked": {
+        "closed": "A closed status cannot trigger follow-ups.",
+        "countsAsActive": "A status that triggers follow-ups cannot be closed.",
+        "deactivateDefault": "The default must stay available. Make another item the default first.",
+        "inactiveDefault": "Only an available item can be the default."
+      },
+      "deleteFor": "Delete {{name}}"
     },
     "colors": {
       "slate": "Slate",
@@ -559,6 +569,13 @@
       "orange": "Orange",
       "red": "Red",
       "rose": "Pink"
+    },
+    "tabs": {
+      "label": "Settings sections",
+      "general": "General",
+      "statuses": "Statuses",
+      "sources": "Sources",
+      "stages": "Stages"
     }
   },
   "prospects": {

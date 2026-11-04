@@ -2,12 +2,12 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { Toaster } from '../shared/feedback/Toaster'
-import { createTestQueryClient } from '../test/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CatalogItem, StatusItem } from '../api/types'
-import i18n from '../i18n'
-import { jsonResponse } from '../test/fixtures'
+import i18n from '../../../shared/i18n'
+import { Toaster } from '../../../shared/feedback/Toaster'
+import { jsonResponse } from '../../../test/fixtures'
+import { createTestQueryClient } from '../../../test/render'
+import type { CatalogItem, StatusItem } from '../../catalogs'
 import { SettingsPage } from './SettingsPage'
 
 const statusItem = (id: number, key: string, extra: Partial<StatusItem> = {}): StatusItem => ({
@@ -42,11 +42,11 @@ let respond: (call: Call) => Response | undefined
 
 const STATUSES = '/api/settings/statuses/'
 
-function renderPage() {
+function renderPage(tab?: string) {
   const qc = createTestQueryClient()
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[tab ? `/settings?tab=${tab}` : '/settings']}>
         <SettingsPage />
       </MemoryRouter>
       <Toaster />
@@ -56,7 +56,7 @@ function renderPage() {
 }
 
 const writes = (url: string) => calls.filter((c) => c.method !== 'GET' && c.url === url)
-const section = (name: string) => screen.getByRole('region', { name })
+const panel = () => screen.getByRole('tabpanel')
 
 beforeEach(() => {
   calls = []
@@ -91,50 +91,106 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('SettingsPage catalogs', () => {
-  it('lists each catalog with translated built-in names, flags and usage', async () => {
+describe('SettingsPage tabs', () => {
+  it('splits the page into General, Statuses, Sources and Stages tabs', async () => {
     renderPage()
-    const statusSection = section('Application statuses')
-    const name = await within(statusSection).findByRole('textbox', { name: 'Name of Applied' })
-    expect(name).toHaveValue('')
-    expect(name).toHaveAttribute('placeholder', 'Applied')
-    expect(within(statusSection).getByRole('checkbox', { name: 'Applied counts as active' })).toBeChecked()
-    expect(within(statusSection).getByRole('checkbox', { name: 'Rejected is closed' })).toBeChecked()
-    expect(within(statusSection).getByRole('radio', { name: 'Applied is the default' })).toBeChecked()
-    expect(await within(section('Application sources')).findByRole('textbox', { name: 'Name of LinkedIn' })).toBeInTheDocument()
-    expect(await within(section('Stages')).findByRole('textbox', { name: 'Name of None' })).toBeInTheDocument()
+    const tablist = screen.getByRole('tablist', { name: 'Settings sections' })
+    expect(within(tablist).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['General', 'Statuses', 'Sources', 'Stages'])
+    expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
+    expect(await within(panel()).findByRole('spinbutton', { name: 'Days without contact' })).toBeInTheDocument()
   })
 
-  it('shows Spanish translations for built-in names', async () => {
+  it('opens the tab named in ?tab=', async () => {
+    renderPage('sources')
+    expect(screen.getByRole('tab', { name: 'Sources' })).toHaveAttribute('aria-selected', 'true')
+    expect(await within(panel()).findByRole('textbox', { name: 'Name of LinkedIn' })).toBeInTheDocument()
+    expect(within(panel()).getByText(/Where you found each offer/)).toBeInTheDocument()
+  })
+
+  it('switches tabs and keeps one short help text per tab', async () => {
+    const user = renderPage()
+    await user.click(screen.getByRole('tab', { name: 'Stages' }))
+    expect(await within(panel()).findByRole('textbox', { name: 'Name of None' })).toBeInTheDocument()
+    expect(within(panel()).getByText(/How far a process got/)).toBeInTheDocument()
+    expect(within(panel()).queryByText(/Where you found each offer/)).not.toBeInTheDocument()
+  })
+})
+
+describe('SettingsPage catalogs', () => {
+  it('shows the translated default name as the value, with a hint, and no key column', async () => {
+    renderPage('statuses')
+    const name = await screen.findByRole('textbox', { name: 'Name of Applied' })
+    expect(name).toHaveValue('Applied')
+    expect(name).toHaveAccessibleDescription(/Default name, translated automatically/)
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent)
+    expect(headers).not.toContain('Key')
+    expect(screen.queryByText('applied')).not.toBeInTheDocument()
+  })
+
+  it('names the two "active" columns by what they do', async () => {
+    renderPage('statuses')
+    await screen.findByRole('textbox', { name: 'Name of Applied' })
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent)
+    expect(headers).toEqual(expect.arrayContaining(['Triggers follow-ups', 'Closed', 'Available', 'Default', 'In use']))
+    expect(screen.getByRole('checkbox', { name: 'Applied triggers follow-ups' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Rejected is closed' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Draft is available' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Applied is the default' })).toBeChecked()
+  })
+
+  it('uses the Spanish names and column labels', async () => {
     await i18n.changeLanguage('es')
-    renderPage()
-    expect(await screen.findByRole('textbox', { name: 'Nombre de Postulado' })).toHaveAttribute('placeholder', 'Postulado')
+    renderPage('statuses')
+    expect(await screen.findByRole('textbox', { name: 'Nombre de Postulado' })).toHaveValue('Postulado')
+    expect(screen.getByRole('tab', { name: 'Estados' })).toHaveAttribute('aria-selected', 'true')
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent)
+    expect(headers).toEqual(expect.arrayContaining(['Genera recordatorios', 'Disponible']))
+    expect(headers).not.toContain('Clave')
+    expect(screen.getByRole('button', { name: 'Eliminar Borrador' })).toHaveTextContent(/^Eliminar$/)
   })
 
   it('adds a status with a name and a color', async () => {
-    const user = renderPage()
-    const statusSection = section('Application statuses')
-    await within(statusSection).findByRole('textbox', { name: 'Name of Applied' })
-    await user.type(within(statusSection).getByRole('textbox', { name: 'New status name' }), 'On hold')
-    await user.selectOptions(within(statusSection).getByRole('combobox', { name: 'New status color' }), 'orange')
-    await user.click(within(statusSection).getByRole('button', { name: 'Add status' }))
+    const user = renderPage('statuses')
+    await screen.findByRole('textbox', { name: 'Name of Applied' })
+    await user.type(screen.getByRole('textbox', { name: 'New status name' }), 'On hold')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'New status color' }), 'orange')
+    await user.click(screen.getByRole('button', { name: 'Add status' }))
     await waitFor(() => expect(writes(STATUSES)).toHaveLength(1))
     expect(writes(STATUSES)[0]).toMatchObject({ method: 'POST', body: { label: 'On hold', color: 'orange' } })
   })
 
   it('renames an item when the name field loses focus', async () => {
-    const user = renderPage()
+    const user = renderPage('statuses')
     const name = await screen.findByRole('textbox', { name: 'Name of Draft' })
+    await user.clear(name)
     await user.type(name, 'Idea')
     await user.tab()
     await waitFor(() => expect(writes(`${STATUSES}1/`)).toHaveLength(1))
     expect(writes(`${STATUSES}1/`)[0]).toMatchObject({ method: 'PATCH', body: { label: 'Idea' } })
   })
 
+  it('does not save when the default name is left untouched', async () => {
+    const user = renderPage('statuses')
+    await user.click(await screen.findByRole('textbox', { name: 'Name of Draft' }))
+    await user.tab()
+    expect(writes(`${STATUSES}1/`)).toHaveLength(0)
+  })
+
+  it('restores the default name when a custom name is cleared', async () => {
+    statuses[0].label = 'Idea'
+    const user = renderPage('statuses')
+    const name = await screen.findByRole('textbox', { name: 'Name of Idea' })
+    expect(name).toHaveAccessibleDescription(/Default: Draft/)
+    await user.clear(name)
+    await user.tab()
+    await waitFor(() => expect(writes(`${STATUSES}1/`)).toHaveLength(1))
+    expect(writes(`${STATUSES}1/`)[0].body).toEqual({ label: '' })
+  })
+
   it('saves flag changes right away', async () => {
-    const user = renderPage()
-    await user.click(await screen.findByRole('checkbox', { name: 'Draft is active' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Draft counts as active' }))
+    const user = renderPage('statuses')
+    await user.click(await screen.findByRole('checkbox', { name: 'Draft is available' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Draft triggers follow-ups' }))
     await user.click(screen.getByRole('radio', { name: 'Draft is the default' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Color of Draft' }), 'teal')
     await waitFor(() => expect(writes(`${STATUSES}1/`)).toHaveLength(4))
@@ -147,18 +203,25 @@ describe('SettingsPage catalogs', () => {
   })
 
   it('moves an item down by sending the full new order', async () => {
-    const user = renderPage()
+    const user = renderPage('statuses')
     await user.click(await screen.findByRole('button', { name: 'Move Draft down' }))
     await waitFor(() => expect(writes(`${STATUSES}reorder/`)).toHaveLength(1))
     expect(writes(`${STATUSES}reorder/`)[0].body).toEqual({ ids: [2, 1, 3] })
   })
 
+  it('labels delete buttons "Delete", naming the item only for assistive tech', async () => {
+    renderPage('statuses')
+    const button = await screen.findByRole('button', { name: 'Delete Rejected' })
+    expect(button).toHaveTextContent(/^Delete$/)
+  })
+
   it('blocks deleting an item in use or the default, explaining why', async () => {
     statuses[0].usage_count = 2
-    const user = renderPage()
+    const user = renderPage('statuses')
     const inUse = await screen.findByRole('button', { name: 'Delete Draft' })
     expect(inUse).toHaveAttribute('aria-disabled', 'true')
     expect(inUse).toHaveAccessibleDescription(/used by 2 applications/i)
+    expect(inUse).toHaveAttribute('title', expect.stringMatching(/used by 2 applications/i))
     const isDefault = screen.getByRole('button', { name: 'Delete Applied' })
     expect(isDefault).toHaveAccessibleDescription(/default for new applications/i)
     await user.click(inUse)
@@ -168,7 +231,7 @@ describe('SettingsPage catalogs', () => {
   })
 
   it('deletes an unused item after confirmation', async () => {
-    const user = renderPage()
+    const user = renderPage('statuses')
     await user.click(await screen.findByRole('button', { name: 'Delete Rejected' }))
     const dialog = screen.getByRole('alertdialog', { name: /Delete "Rejected"/ })
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
@@ -178,18 +241,41 @@ describe('SettingsPage catalogs', () => {
 
   it('shows an API error next to the row that caused it', async () => {
     respond = (c) => (c.method === 'PATCH' ? jsonResponse({ counts_as_active: ['A closed status cannot count as active.'] }, 400) : undefined)
-    const user = renderPage()
-    await user.click(await screen.findByRole('checkbox', { name: 'Draft counts as active' }))
+    const user = renderPage('statuses')
+    await user.click(await screen.findByRole('checkbox', { name: 'Draft triggers follow-ups' }))
     const row = screen.getByRole('textbox', { name: 'Name of Draft' }).closest('tr')!
     expect(await within(row).findByRole('alert')).toHaveTextContent('A closed status cannot count as active.')
     expect(within(row).getByRole('textbox')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('keeps the default active and stops conflicting status flags', async () => {
-    renderPage()
-    expect(await screen.findByRole('checkbox', { name: 'Applied is active' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: 'Rejected counts as active' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: 'Applied is closed' })).toBeDisabled()
+  it('disables conflicting controls and says why', async () => {
+    renderPage('statuses')
+    const defaultAvailable = await screen.findByRole('checkbox', { name: 'Applied is available' })
+    expect(defaultAvailable).toBeDisabled()
+    expect(defaultAvailable).toHaveAccessibleDescription(/default must stay available/i)
+    expect(defaultAvailable.closest('[title]')).toHaveAttribute('title', expect.stringMatching(/default must stay available/i))
+
+    const closedFollowUps = screen.getByRole('checkbox', { name: 'Rejected triggers follow-ups' })
+    expect(closedFollowUps).toBeDisabled()
+    expect(closedFollowUps).toHaveAccessibleDescription(/closed status cannot trigger follow-ups/i)
+
+    const activeClosed = screen.getByRole('checkbox', { name: 'Applied is closed' })
+    expect(activeClosed).toBeDisabled()
+    expect(activeClosed).toHaveAccessibleDescription(/triggers follow-ups cannot be closed/i)
+  })
+
+  it('only offers available items as the default', async () => {
+    statuses[0].is_active = false
+    renderPage('statuses')
+    const radio = await screen.findByRole('radio', { name: 'Draft is the default' })
+    expect(radio).toBeDisabled()
+    expect(radio).toHaveAccessibleDescription(/only an available item/i)
+  })
+
+  it('keeps the internal key reachable as a tooltip', async () => {
+    renderPage('statuses')
+    const name = await screen.findByRole('textbox', { name: 'Name of Applied' })
+    expect(name).toHaveAttribute('title', 'Internal key: applied')
   })
 })
 
@@ -222,7 +308,7 @@ describe('SettingsPage follow-up days', () => {
 describe('SettingsPage reorder failures', () => {
   it('reloads the list after a failed reorder so it never stays stale', async () => {
     respond = (c) => (c.url.endsWith('/reorder/') ? jsonResponse({ ids: ['Send every item id exactly once.'] }, 400) : undefined)
-    const user = renderPage()
+    const user = renderPage('statuses')
     const moveDown = await screen.findByRole('button', { name: 'Move Draft down' })
     const listLoads = () => calls.filter((c) => c.method === 'GET' && c.url === STATUSES).length
     const before = listLoads()
