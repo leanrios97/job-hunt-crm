@@ -13,6 +13,9 @@ export function useUsageSummary(params: Record<string, string> | null) {
     enabled: params !== null,
     // Switching periods keeps the previous numbers on screen instead of flashing skeletons.
     placeholderData: keepPreviousData,
+    // Spend also comes from other tabs (and turns aborted mid-reply that record late), so
+    // coming back to the window always asks again; the report is one cheap aggregate.
+    refetchOnWindowFocus: 'always',
   })
 }
 

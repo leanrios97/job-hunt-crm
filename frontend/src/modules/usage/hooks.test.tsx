@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -61,5 +61,18 @@ describe('usage hooks', () => {
     renderHook(() => useUsageSummary({ period: '30d' }), { wrapper })
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(String(fetch.mock.calls[0][0])).toContain('/usage/summary/?period=30d')
+  })
+
+  it('refetches the summary when the window regains focus, even while it is fresh', async () => {
+    const { fetch, wrapper } = setup({ totals: {} })
+    renderHook(() => useUsageSummary({ period: 'today' }), { wrapper })
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    try {
+      act(() => focusManager.setFocused(false))
+      act(() => focusManager.setFocused(true))
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    } finally {
+      focusManager.setFocused(undefined)
+    }
   })
 })
