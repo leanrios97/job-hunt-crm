@@ -1,2 +1,2 @@
-# Lint fixtures break the import rules on purpose; src/test/lintBoundaries.test.ts lints them explicitly.
+# Lint fixtures break the import rules on purpose; lint-fixtures/boundaries.test.ts lints them explicitly.
 lint-fixtures/
