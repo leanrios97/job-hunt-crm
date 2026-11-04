@@ -1,17 +1,22 @@
 """Price resolution and cost math.
 
 A record's price is the version of its model with the greatest effective_from <= the
-record's created_at. A model matches a price row with the same id, else the longest
-price id it starts with (dated snapshots such as claude-haiku-4-5-20251001).
+record's created_at. A model matches a price row with the same id, or that id followed by a
+snapshot date or an alias only (claude-haiku-4-5-20251001, claude-haiku-4-5-latest). A
+sibling version (claude-opus-5-6 against a claude-opus-5 row) never matches: it stays
+unpriced until it has its own row.
 """
 
 import bisect
+import re
 from collections import defaultdict
 from decimal import Decimal
 
 from .models import TOKEN_PRICE_FIELDS, ModelPrice
 
 MILLION = Decimal(1_000_000)
+# What may follow a priced model id in the id the API reports.
+SNAPSHOT_SUFFIX = re.compile(r"-(?:\d{8}|latest)")
 
 
 def cost(tokens, price):
@@ -45,8 +50,10 @@ class PriceBook:
             if model in self._versions:
                 self._match[model] = model
             else:
-                prefixes = [m for m in self._versions if model.startswith(m + "-")]
-                self._match[model] = max(prefixes, key=len) if prefixes else None
+                self._match[model] = next(
+                    (m for m in self._versions if model.startswith(m) and SNAPSHOT_SUFFIX.fullmatch(model[len(m):])),
+                    None,
+                )
         return self._match[model]
 
     def resolve(self, model, at):

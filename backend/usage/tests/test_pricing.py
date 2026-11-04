@@ -61,12 +61,34 @@ def test_unknown_model_has_no_price():
     assert PriceBook([price()]).resolve("other-model", JUN) is None
 
 
-def test_dated_snapshot_uses_the_longest_matching_model():
-    base, longer = price(model="claude-haiku"), price(model="claude-haiku-4-5")
-    book = PriceBook([base, longer])
-    assert book.resolve("claude-haiku-4-5-20251001", JUN) is longer
-    # A prefix only matches at a word boundary.
-    assert book.resolve("claude-haiku-4-55", JUN) is base
+
+
+def test_dated_snapshot_and_alias_resolve_to_their_model():
+    haiku = price(model="claude-haiku-4-5")
+    book = PriceBook([haiku])
+    assert book.resolve("claude-haiku-4-5-20251001", JUN) is haiku
+    assert book.resolve("claude-haiku-4-5-latest", JUN) is haiku
+
+
+def test_a_sibling_version_is_never_priced_with_its_family_row():
+    book = PriceBook([price(model="claude-opus-5"), price(model="claude-sonnet-5")])
+    assert book.resolve("claude-opus-5-6", JUN) is None
+    assert book.resolve("claude-sonnet-5-6-20261201", JUN) is None
+    assert book.resolve("claude-opus-5-55", JUN) is None
+
+
+@pytest.mark.django_db
+def test_an_unpriced_sibling_version_is_reported_as_unpriced():
+    from django.utils import timezone
+
+    from usage.models import UsageRecord
+    from usage.summary import summarize
+
+    UsageRecord.objects.create(created_at=JUN, model="claude-opus-5-6", input_tokens=1000)
+    day = timezone.localtime(JUN).date()
+    report = summarize(day, day)
+    assert report["unpriced_models"] == ["claude-opus-5-6"]
+    assert report["totals"]["cost_usd"] == 0
 
 
 def test_current_is_the_version_in_effect_per_model():
