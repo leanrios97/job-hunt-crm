@@ -15,8 +15,9 @@ production) once the turn's message is in a saved checkpoint, while it still hol
 lease: a turn turned away before that leaves no row, and a delete (which takes the same
 lease) can never be followed by a late re-index of the thread it removed.
 
-It also hands what each model call used to `record_usage` (usage.recording.record_calls
-in production), after that call's text has streamed. Never fatal for the turn.
+It also hands what each model call used to `record_usage`, after that call's text has
+streamed. Never fatal for the turn. In production that is the recorder the usage app
+registers with set_usage_recorder at startup: the assistant never imports usage.
 """
 
 import logging
@@ -31,7 +32,6 @@ from django.db import connections
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from tracker.models import local_today
-from usage.recording import record_calls
 
 from . import attachments, conversations, errors, llm
 from .graph import TurnControl, TurnStopped, build_graph, tool_uses
@@ -317,6 +317,19 @@ class ChatService:
 
 _service = None
 _service_lock = threading.Lock()
+# Stores what a turn's model calls used. The usage app registers it at startup
+# (usage.apps.UsageConfig.ready), so the assistant never imports the app reporting on it.
+_usage_recorder = None
+
+
+def set_usage_recorder(recorder):
+    """Called as recorder(thread_id, calls) by every service built after this."""
+    global _usage_recorder
+    _usage_recorder = recorder
+
+
+def usage_recorder():
+    return _usage_recorder
 
 
 def get_service():
@@ -336,7 +349,7 @@ def get_service():
                 build_graph(llm.make_call_model(client), checkpointer=checkpointer),
                 leases=SqliteLeases(path, ttl=LEASE_SECONDS),
                 index_turn=conversations.record_turn,
-                record_usage=record_calls,
+                record_usage=_usage_recorder,
             )
         return _service
 

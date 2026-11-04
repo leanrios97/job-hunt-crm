@@ -36,15 +36,10 @@ class UsageRecord(models.Model):
     cache_creation_5m_input_tokens = models.PositiveBigIntegerField(default=0)
     cache_creation_1h_input_tokens = models.PositiveBigIntegerField(default=0)
     cache_read_input_tokens = models.PositiveBigIntegerField(default=0)
-    # The assistant thread; kept when its conversation is deleted.
+    # The assistant thread, the key reports join conversations on. Not a foreign key: a
+    # turn's calls can be recorded before its conversation row exists, and the usage must
+    # outlive the conversation's deletion.
     thread_id = models.CharField(max_length=THREAD_ID_MAX_LENGTH, blank=True, db_index=True)
-    conversation = models.ForeignKey(
-        "assistant.Conversation",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="usage_records",
-    )
 
     class Meta:
         ordering = ["-created_at", "-id"]
