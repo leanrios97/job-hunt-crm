@@ -1,10 +1,20 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useRouteError } from 'react-router'
 import { isChunkLoadError, tryChunkReload } from './chunkReload'
 
 const reloadPage = () => window.location.reload()
 const isOnline = () => navigator.onLine
+
+/** Re-renders on connectivity changes, so the offline message goes away once back online. */
+function subscribeToConnectivity(onChange: () => void) {
+  window.addEventListener('online', onChange)
+  window.addEventListener('offline', onChange)
+  return () => {
+    window.removeEventListener('online', onChange)
+    window.removeEventListener('offline', onChange)
+  }
+}
 
 /**
  * Router error element: a friendly message instead of React Router's developer screen.
@@ -15,7 +25,7 @@ export function RouteError({ reload = reloadPage, online = isOnline }: { reload?
   const { t } = useTranslation()
   const error = useRouteError()
   const outdated = isChunkLoadError(error)
-  const offline = !online()
+  const offline = !useSyncExternalStore(subscribeToConnectivity, online)
 
   useEffect(() => {
     console.error(error)

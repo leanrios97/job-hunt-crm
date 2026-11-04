@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -61,6 +61,17 @@ describe('RouteError', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
     expect(reload).not.toHaveBeenCalled()
     expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull()
+  })
+
+  it('drops the offline message once the connection is back', async () => {
+    let connected = false
+    renderFailing(new TypeError('Failed to fetch dynamically imported module: /assets/Page-1.js'), vi.fn(), () => connected)
+    expect(await screen.findByText('You seem to be offline. Reconnect, then reload the page.')).toBeInTheDocument()
+    connected = true
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(screen.getByText('A new version of the app is available. Reload to use it.')).toBeInTheDocument()
   })
 
   it('speaks Spanish too', async () => {
