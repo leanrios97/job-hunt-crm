@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse } from '../../test/fixtures'
-import { http } from './client'
+import { ApiError, http } from './client'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -26,5 +26,49 @@ describe('http.upload', () => {
     await http.post('/things/', { a: 1 })
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(init.headers).toEqual({ 'Content-Type': 'application/json', Accept: 'application/json' })
+  })
+})
+
+describe('api error mapping', () => {
+  it('turns a network failure into a localized ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    const error = await http.get('/things/').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 0, message: 'Could not reach the server. Check your connection and try again.' })
+  })
+
+  it('lets an aborted request reject as an abort, not a network error', async () => {
+    const abort = new DOMException('The operation was aborted.', 'AbortError')
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(abort)))
+    await expect(http.get('/things/')).rejects.toBe(abort)
+  })
+
+  it('maps a non-JSON error page (e.g. a 502 from the proxy) to a localized ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html><body>Bad Gateway</body></html>', { status: 502, headers: { 'Content-Type': 'text/html' } })))
+    const error = await http.get('/things/').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 502, body: null, message: 'The server could not complete the request (error 502). Try again in a moment.' })
+  })
+
+  it('uses the same message for an empty error body', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
+    await expect(http.get('/things/')).rejects.toMatchObject({ status: 500, message: expect.stringContaining('error 500') })
+  })
+
+  it('reports a successful response that is not JSON as an invalid response', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<!doctype html>', { status: 200 })))
+    await expect(http.get('/things/')).rejects.toMatchObject({ status: 200, message: 'The server sent an unexpected response. Reload the page and try again.' })
+  })
+
+  it('keeps describing DRF validation errors', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ name: ['Required.'] }, 400)))
+    await expect(http.post('/things/', {})).rejects.toMatchObject({ status: 400, message: 'name: Required.' })
+  })
+
+  it('translates the messages to Spanish', async () => {
+    const { default: i18n } = await import('../i18n')
+    await i18n.changeLanguage('es')
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    await expect(http.get('/things/')).rejects.toMatchObject({ message: 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.' })
   })
 })

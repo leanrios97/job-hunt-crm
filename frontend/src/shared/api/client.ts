@@ -4,8 +4,9 @@ export class ApiError extends Error {
   readonly status: number
   readonly body: unknown
 
-  constructor(status: number, body: unknown) {
-    super(ApiError.describe(status, body))
+  /** `status` is 0 when the server could not be reached; `message` overrides the derived one. */
+  constructor(status: number, body: unknown, message?: string) {
+    super(message ?? ApiError.describe(status, body))
     this.status = status
     this.body = body
   }
@@ -28,15 +29,38 @@ const BASE = '/api'
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   // A FormData body gets its Content-Type from the browser, with the multipart boundary.
   const contentType: HeadersInit = init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { ...contentType, Accept: 'application/json', ...init.headers },
-  })
+  let res: Response
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers: { ...contentType, Accept: 'application/json', ...init.headers },
+    })
+  } catch (error) {
+    // A cancelled request is not a failure to report.
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    // fetch rejects (TypeError) only when no response arrived: offline, DNS, refused.
+    throw new ApiError(0, null, i18n.t('errors.network'))
+  }
   if (res.status === 204) return undefined as T
   const text = await res.text()
-  const body: unknown = text ? JSON.parse(text) : null
-  if (!res.ok) throw new ApiError(res.status, body)
+  const body = parseJson(text)
+  if (!res.ok) {
+    // Proxy error pages (502/504 HTML) are not DRF payloads: keep the status, use a generic message.
+    throw new ApiError(res.status, body === INVALID ? null : body)
+  }
+  if (body === INVALID) throw new ApiError(res.status, null, i18n.t('errors.invalidResponse'))
   return body as T
+}
+
+const INVALID = Symbol('invalid JSON')
+
+function parseJson(text: string): unknown {
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return INVALID
+  }
 }
 
 export const http = {

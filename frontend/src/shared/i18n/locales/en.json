@@ -445,7 +445,9 @@
   },
   "errors": {
     "generic": "Something went wrong.",
-    "requestFailed": "Request failed with status {{status}}"
+    "requestFailed": "The server could not complete the request (error {{status}}). Try again in a moment.",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "invalidResponse": "The server sent an unexpected response. Reload the page and try again."
   },
   "choices": {
     "status": {

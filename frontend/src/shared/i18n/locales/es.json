@@ -445,7 +445,9 @@
   },
   "errors": {
     "generic": "Algo salió mal.",
-    "requestFailed": "La solicitud falló con el código {{status}}"
+    "requestFailed": "El servidor no pudo completar la solicitud (error {{status}}). Inténtalo de nuevo en un momento.",
+    "network": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+    "invalidResponse": "El servidor envió una respuesta inesperada. Recarga la página e inténtalo de nuevo."
   },
   "choices": {
     "status": {
