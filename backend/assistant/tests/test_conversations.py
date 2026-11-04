@@ -20,7 +20,7 @@ from assistant.leases import InMemoryLeases, SqliteLeases
 from assistant.llm import ModelTurn
 from assistant.models import TITLE_MAX_LENGTH, Conversation
 from assistant.service import KEEPALIVE, ChatService, TurnRejected, build_user_message
-from assistant.tests.test_errors import LOCALES
+from assistant.tests.test_errors import FRONTEND_SRC
 from assistant.tools import ToolOutcome
 
 pytestmark = pytest.mark.django_db
@@ -299,7 +299,7 @@ def test_get_service_indexes_its_turns(tmp_path, monkeypatch, settings):
 
 
 def test_the_title_length_matches_the_frontend():
-    source = (LOCALES.parents[1] / "features/conversations/constants.ts").read_text(encoding="utf-8")
+    source = (FRONTEND_SRC / "features/conversations/constants.ts").read_text(encoding="utf-8")
     assert f"TITLE_MAX_LENGTH = {TITLE_MAX_LENGTH}\n" in source
 
 

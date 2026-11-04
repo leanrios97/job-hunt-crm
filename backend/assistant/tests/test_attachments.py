@@ -21,7 +21,7 @@ from assistant.graph import build_graph
 from assistant.leases import InMemoryLeases
 from assistant.llm import ModelTurn
 from assistant.service import KEEPALIVE, ChatService, TurnRejected, build_user_message, user_turns
-from assistant.tests.test_errors import LOCALES
+from assistant.tests.test_errors import FRONTEND_SRC, LOCALES
 from assistant.tests.test_llm import REQUEST, FakeClient, FakeStream, message
 from tracker.models import Attachment
 
@@ -184,7 +184,7 @@ def test_a_file_read_twice_counts_twice():
 
 
 def test_limits_match_the_frontend():
-    source = (LOCALES.parents[1] / "components/assistant/attachments.ts").read_text(encoding="utf-8")
+    source = (FRONTEND_SRC / "components/assistant/attachments.ts").read_text(encoding="utf-8")
 
     def constant(name):
         return int(re.search(rf"{name} = ([\d_]+)", source)[1].replace("_", ""))
@@ -195,7 +195,7 @@ def test_limits_match_the_frontend():
 
 
 def test_the_message_length_matches_the_frontend():
-    bubble = LOCALES.parents[1] / "components/assistant/AssistantBubble.tsx"
+    bubble = FRONTEND_SRC / "components/assistant/AssistantBubble.tsx"
     source = bubble.read_text(encoding="utf-8")
     assert f"MAX_MESSAGE_LENGTH = {views.MAX_MESSAGE_LENGTH}\n" in source
 

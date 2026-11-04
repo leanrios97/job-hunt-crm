@@ -7,7 +7,8 @@ import pytest
 
 from assistant import errors
 
-LOCALES = Path(__file__).resolve().parents[3] / "frontend" / "src" / "i18n" / "locales"
+FRONTEND_SRC = Path(__file__).resolve().parents[3] / "frontend" / "src"
+LOCALES = FRONTEND_SRC / "shared" / "i18n" / "locales"
 
 
 def test_codes_are_unique_snake_case():
