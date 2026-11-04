@@ -8,7 +8,6 @@ import type {
   ApplicationEvent,
   Attachment,
   Choices,
-  Company,
   Contact,
   ContactActivity,
   Conversation,
@@ -58,7 +57,12 @@ function feedback(saved: TranslationKey, deleted: TranslationKey): ResourceOptio
 
 const ENTRY_FEEDBACK = feedback('toasts.entrySaved', 'toasts.entryDeleted')
 
-export const companies = resource<Company>('/companies', 'companies', feedback('toasts.companySaved', 'toasts.companyDeleted'))
+/** @deprecated Import from modules/companies; this re-export goes when the companies pages move there. */
+export { companies } from '../modules/companies'
+
+/** @deprecated Import from shared/api; this re-export goes as the modules that use it migrate. */
+export { ALL } from '../shared/api'
+
 export const contacts = resource<Contact>('/contacts', 'contacts', feedback('toasts.contactSaved', 'toasts.contactDeleted'))
 export const applications = resource<JobApplication>('/applications', 'applications', feedback('toasts.applicationSaved', 'toasts.applicationDeleted'))
 
@@ -216,9 +220,6 @@ export function useRenderedCv(id: Id | undefined) {
     enabled: id !== undefined,
   })
 }
-
-/** Fetches every option for small lookup selects (companies, contacts). */
-export const ALL = { page_size: 500 } as const
 
 /**
  * Notifications for the navbar bell. Listing also generates the due ones on the backend.

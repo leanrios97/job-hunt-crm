@@ -46,6 +46,8 @@ describe('import boundaries (oxlint)', () => {
       [
         `../../catalogs/hooks -> ${DEEP}`,
         `../../catalogs/model/types -> ${DEEP}`,
+        `../../applications/hooks -> ${DEEP}`,
+        `../../companies/ui/QuickAddCompany -> ${DEEP}`,
         `../../../app/router -> ${APP}`,
         `../../../shared/api/client -> ${HTTP}`,
       ].sort(),

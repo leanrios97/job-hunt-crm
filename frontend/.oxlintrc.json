@@ -63,7 +63,7 @@
               {
                 // One entry per module. A deep import names the target module's folder, which a
                 // module's own relative imports never do. Add each new module here.
-                "group": ["**/applications/**", "**/catalogs/**", "**/settings/**", "!**/*/index"],
+                "group": ["**/applications/**", "**/catalogs/**", "**/companies/**", "**/settings/**", "!**/*/index"],
                 "message": "Import another module only through its public API (modules/<name>, i.e. its index)."
               }
             ]
@@ -83,7 +83,7 @@
                 "message": "Modules must not import app/: the app composes modules, not the other way round."
               },
               {
-                "group": ["**/applications/**", "**/catalogs/**", "**/settings/**", "!**/*/index"],
+                "group": ["**/applications/**", "**/catalogs/**", "**/companies/**", "**/settings/**", "!**/*/index"],
                 "message": "Import another module only through its public API (modules/<name>, i.e. its index)."
               },
               {

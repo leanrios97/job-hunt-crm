@@ -15,6 +15,7 @@ import {
 } from '../api/types'
 import { Card, ErrorMessage, DetailSkeleton, PageHeader, SelectField, TextAreaField, TextField } from '../components/ui'
 import { ProspectContactField } from '../features/prospects/ProspectContactField'
+import { QuickAddCompany } from '../modules/companies'
 
 type FormState = {
   company: string
@@ -74,10 +75,7 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
   const save = prospects.useSave()
-  // The quick-add field shows every error inline, so it opts out of the error toast.
-  const saveCompany = companies.useSave({ meta: { silentError: true } })
   const [form, setForm] = useState<FormState>(() => (existing ? fromProspect(existing) : EMPTY))
-  const [newCompany, setNewCompany] = useState('')
   const errors = fieldErrors(save.error)
   // Same rules as the API: a converted prospect keeps its company (the application's), and
   // a closed one takes no next step (the transitions clear it).
@@ -96,19 +94,6 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
       next_action_due: form.next_action_due || null,
     }
     save.mutate({ id, data }, { onSuccess: (saved) => navigate(`/prospects/${saved.id}`) })
-  }
-
-  const addCompany = () => {
-    if (!newCompany.trim()) return
-    saveCompany.mutate(
-      { data: { name: newCompany.trim() } },
-      {
-        onSuccess: (c) => {
-          set('company', String(c.id))
-          setNewCompany('')
-        },
-      },
-    )
   }
 
   const companyOptions = (companyList?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }))
@@ -138,17 +123,7 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
               onChange={(e) => set('company', e.target.value)}
             />
             {!companyLocked && (
-            <div>
-              <TextField
-                label={t('applications.newCompany')}
-                value={newCompany}
-                error={saveCompany.error?.message}
-                onChange={(e) => setNewCompany(e.target.value)}
-              />
-              <button type="button" className="btn mt-1" onClick={addCompany} disabled={!newCompany.trim() || saveCompany.isPending}>
-                {t('applications.addCompany')}
-              </button>
-            </div>
+              <QuickAddCompany onAdded={(company) => set('company', String(company))} />
             )}
             <ProspectContactField
               value={form.contact}

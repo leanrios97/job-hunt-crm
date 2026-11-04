@@ -9,5 +9,5 @@ export {
   type InvalidationSources,
 } from './invalidation'
 export { createQueryKeys, type QueryKeys } from './queryKeys'
-export { resource, type ListParams, type MutationOptions, type ResourceOptions } from './resource'
+export { ALL, resource, type ListParams, type MutationOptions, type ResourceOptions } from './resource'
 export type { Id, Paginated } from './types'

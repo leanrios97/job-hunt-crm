@@ -28,17 +28,8 @@ export interface Choices {
   event_type: Choice[]
 }
 
-export interface Company {
-  id: Id
-  name: string
-  website: string
-  industry: string
-  location: string
-  notes: string
-  application_count?: number
-  created_at: string
-  updated_at: string
-}
+/** @deprecated Import from modules/companies; this re-export goes when the companies pages move there. */
+export type { Company } from '../modules/companies'
 
 export interface Contact {
   id: Id

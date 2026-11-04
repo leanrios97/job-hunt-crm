@@ -7,6 +7,9 @@ import type { Id, Paginated } from './types'
 
 export type ListParams = Record<string, QueryValue>
 
+/** List params that fetch every option for a small lookup select (the API's max page size). */
+export const ALL = { page_size: 500 } as const
+
 export interface ResourceOptions {
   /** Toast meta applied to every save/delete of this resource (callers can override it). */
   meta?: { save?: MutationMeta; delete?: MutationMeta }
