@@ -104,9 +104,9 @@ Periods use the app's local time zone (`settings.TIME_ZONE`); `custom` takes inc
 ## UI
 
 Sidebar "Assistant" groups two tabs: **Conversations** (`/conversations`) and **Usage**
-(`/assistant/usage`). The Usage page has a period selector, KPI cards (cost, input and
+(`/usage`; URLs stay flat, the module groups routes). The Usage page has a period selector, KPI cards (cost, input and
 output tokens, cache hit share), a cost-by-day bar chart, a table by model, the top
-conversations by cost (linked) and a Prices section (current table, history, "Update
+conversations by cost (linked to the conversation list, prefiltered with `?search=`) and a Prices section (current table, history, "Update
 prices", "Add price manually").
 
 ## Limitations
