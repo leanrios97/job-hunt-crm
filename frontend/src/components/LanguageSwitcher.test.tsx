@@ -31,18 +31,18 @@ describe('LanguageSwitcher', () => {
     const user = userEvent.setup()
     renderLayout()
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(nav).toHaveTextContent('Applications')
+    expect(nav).toHaveTextContent('Job search')
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
 
     await user.click(screen.getByRole('button', { name: 'Español' }))
-    expect(await screen.findByRole('link', { name: 'Postulaciones' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Variantes de CV' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Búsqueda' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mi CV' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true')
     expect(localStorage.getItem(STORAGE_KEY)).toBe('es')
     expect(document.documentElement.lang).toBe('es-AR')
 
     await user.click(screen.getByRole('button', { name: 'English' }))
-    expect(await screen.findByRole('link', { name: 'Applications' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Job search' })).toBeInTheDocument()
     expect(localStorage.getItem(STORAGE_KEY)).toBe('en')
   })
 

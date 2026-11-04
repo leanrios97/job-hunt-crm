@@ -60,8 +60,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "settings": "Settings",
-    "sections": {
-      "general": "General",
+    "modules": {
+      "home": "Home",
       "jobSearch": "Job search",
       "network": "Network",
       "assistant": "Assistant",

@@ -6,6 +6,7 @@ import { LanguageSwitcher } from '../../components/LanguageSwitcher'
 import { NotificationBell } from '../../components/NotificationBell'
 import { Loading } from '../../shared/ui'
 import { Icon } from './Icon'
+import { ModuleNavigation } from './ModuleNavigation'
 import { Sidebar } from './Sidebar'
 
 // `children` replaces the outlet, e.g. for the loading fallback on first load.
@@ -102,6 +103,7 @@ export function Layout({ children }: { children?: ReactNode }) {
           </div>
         </header>
         <main id="main" className="mx-auto max-w-7xl px-4 py-5">
+          <ModuleNavigation />
           {children ?? <Outlet />}
         </main>
         <AssistantBubble />
