@@ -4,6 +4,8 @@ export interface Toast {
   id: number
   kind: ToastKind
   message: string
+  /** How many times this same toast was raised while visible (shown as ×N above 1). */
+  count: number
 }
 
 export interface ToastStoreOptions {
@@ -46,14 +48,26 @@ export function createToastStore({ durations = DEFAULT_DURATIONS, max = 5 }: Toa
     if (toasts.some((t) => t.id === id)) emit(toasts.filter((t) => t.id !== id))
   }
 
+  function startTimer(id: number, duration: number) {
+    clearTimer(id)
+    if (duration > 0) timers.set(id, setTimeout(() => dismiss(id), duration))
+  }
+
+  /** Raises a toast. The same kind and message already on screen is refreshed (timer and count), not stacked. */
   function show(kind: ToastKind, message: string, options: ShowOptions = {}): number {
+    const duration = options.duration ?? durations[kind]
+    const existing = toasts.find((t) => t.kind === kind && t.message === message)
+    if (existing) {
+      emit(toasts.map((t) => (t.id === existing.id ? { ...t, count: t.count + 1 } : t)))
+      startTimer(existing.id, duration)
+      return existing.id
+    }
     const id = nextId++
-    const next = [...toasts, { id, kind, message }]
+    const next = [...toasts, { id, kind, message, count: 1 }]
     const dropped = next.slice(0, Math.max(0, next.length - max))
     dropped.forEach((t) => clearTimer(t.id))
     emit(next.slice(dropped.length))
-    const duration = options.duration ?? durations[kind]
-    if (duration > 0) timers.set(id, setTimeout(() => dismiss(id), duration))
+    startTimer(id, duration)
     return id
   }
 

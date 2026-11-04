@@ -65,4 +65,31 @@ describe('toast store', () => {
     store.show('success', 'Saved')
     expect(store.getSnapshot()).toBe(store.getSnapshot())
   })
+
+  it('refreshes an identical visible toast instead of stacking a copy', () => {
+    const store = createToastStore({ durations: { success: 1000, error: 3000, info: 1000 } })
+    const first = store.show('error', 'Offline')
+    vi.advanceTimersByTime(2000)
+    const second = store.show('error', 'Offline')
+    expect(second).toBe(first)
+    expect(store.getSnapshot()).toHaveLength(1)
+    expect(store.getSnapshot()[0].count).toBe(2)
+    // The timer restarted: 2s later it is still there, 3s after the repeat it is gone.
+    vi.advanceTimersByTime(2000)
+    expect(store.getSnapshot()).toHaveLength(1)
+    vi.advanceTimersByTime(1000)
+    expect(store.getSnapshot()).toEqual([])
+  })
+
+  it('stacks toasts that differ in kind or message', () => {
+    const store = createToastStore()
+    store.show('error', 'Offline')
+    store.show('success', 'Offline')
+    store.show('error', 'Other')
+    expect(store.getSnapshot().map((t) => [t.kind, t.message, t.count])).toEqual([
+      ['error', 'Offline', 1],
+      ['success', 'Offline', 1],
+      ['error', 'Other', 1],
+    ])
+  })
 })

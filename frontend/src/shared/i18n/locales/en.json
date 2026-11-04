@@ -441,7 +441,8 @@
     "notificationDismissed": "Notification dismissed.",
     "allNotificationsRead": "All notifications marked as read.",
     "conversationUpdated": "Conversation updated.",
-    "conversationDeleted": "Conversation deleted."
+    "conversationDeleted": "Conversation deleted.",
+    "repeated": "(shown {{count}} times)"
   },
   "errors": {
     "generic": "Something went wrong.",

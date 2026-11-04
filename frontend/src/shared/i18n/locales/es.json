@@ -441,7 +441,8 @@
     "notificationDismissed": "Notificación descartada.",
     "allNotificationsRead": "Todas las notificaciones marcadas como leídas.",
     "conversationUpdated": "Conversación actualizada.",
-    "conversationDeleted": "Conversación eliminada."
+    "conversationDeleted": "Conversación eliminada.",
+    "repeated": "(mostrado {{count}} veces)"
   },
   "errors": {
     "generic": "Algo salió mal.",

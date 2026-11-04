@@ -16,7 +16,15 @@ function ToastItem({ toast }: { toast: Toast }) {
       // Motion only when the user allows it (prefers-reduced-motion disables it).
       className={`pointer-events-auto flex items-start gap-3 rounded-md border px-3 py-2 text-sm shadow-lg motion-safe:animate-[toast-in_150ms_ease-out] ${TONES[toast.kind]}`}
     >
-      <p className="min-w-0 flex-1 break-words">{toast.message}</p>
+      <p className="min-w-0 flex-1 break-words">
+        {toast.message}
+        {toast.count > 1 && (
+          <span className="ml-1.5 rounded bg-white/60 px-1 text-xs font-semibold tabular-nums">
+            <span aria-hidden="true">×{toast.count}</span>
+            <span className="sr-only">{t('toasts.repeated', { count: toast.count })}</span>
+          </span>
+        )}
+      </p>
       <button
         type="button"
         aria-label={t('toasts.dismiss')}

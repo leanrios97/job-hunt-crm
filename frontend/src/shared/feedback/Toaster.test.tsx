@@ -11,6 +11,17 @@ afterEach(() => {
 })
 
 describe('Toaster', () => {
+  it('shows a repeated toast once with its count', () => {
+    render(<Toaster />)
+    act(() => {
+      toastStore.show('error', 'Offline')
+      toastStore.show('error', 'Offline')
+    })
+    const alert = screen.getByRole('alert')
+    expect(within(alert).getAllByRole('listitem')).toHaveLength(1)
+    expect(alert).toHaveTextContent('Offline×2(shown 2 times)')
+  })
+
   it('announces successes politely and errors assertively', () => {
     render(<Toaster />)
     act(() => {
