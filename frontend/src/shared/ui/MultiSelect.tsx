@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Option as Choice } from '../lib/option'
+import type { Option as Choice } from '../lib'
 
 interface MultiSelectProps {
   label: string

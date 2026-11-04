@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { http } from '../shared/api/client'
+import { http } from '../shared/api'
 import { resource, type ResourceOptions } from '../shared/api/resource'
-import { buildQuery, type QueryValue } from '../shared/lib/query'
+import { buildQuery, type QueryValue } from '../shared/lib'
 import type { TranslationKey } from '../shared/i18n/keys'
 import type {
   ApplicationEvent,

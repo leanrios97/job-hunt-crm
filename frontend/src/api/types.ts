@@ -1,5 +1,5 @@
 import type { Id } from '../shared/api/types'
-import type { Option } from '../shared/lib/option'
+import type { Option } from '../shared/lib'
 
 export type { Id, Paginated } from '../shared/api/types'
 

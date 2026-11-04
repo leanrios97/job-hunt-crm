@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../api/client'
+import { ApiError } from '../../shared/api'
 import { useDeleteConversation } from '../../api/hooks'
 import type { Conversation } from '../../api/types'
 import { conversationDeleted } from '../../components/assistant/assistantEvents'

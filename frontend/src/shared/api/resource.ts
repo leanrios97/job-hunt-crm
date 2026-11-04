@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type MutationMeta, type QueryKey } from '@tanstack/react-query'
-import { buildQuery, type QueryValue } from '../lib/query'
+import { buildQuery, type QueryValue } from '../lib'
 import { http } from './client'
 import { createQueryKeys } from './queryKeys'
 import type { Id, Paginated } from './types'

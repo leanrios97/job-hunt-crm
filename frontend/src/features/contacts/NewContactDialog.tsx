@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { fieldErrors } from '../../api/client'
+import { fieldErrors } from '../../shared/api'
 import { contacts } from '../../api/hooks'
 import type { Company, Contact } from '../../api/types'
 import { Modal } from '../../components/Modal'

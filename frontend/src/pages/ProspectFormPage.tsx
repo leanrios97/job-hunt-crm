@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { validationError } from '../shared/api/fieldErrors'
 import { useNavigate, useParams } from 'react-router'
-import { fieldErrors } from '../api/client'
+import { fieldErrors } from '../shared/api'
 import { ALL, companies, contacts, prospects } from '../api/hooks'
 import {
   PROSPECT_CHANNELS,

@@ -1,6 +1,5 @@
 import { MutationCache, QueryClient, type QueryClientConfig } from '@tanstack/react-query'
-import { createMutationFeedback } from '../shared/feedback/mutationFeedback'
-import { toast } from '../shared/feedback/toastStore'
+import { createMutationFeedback, toast } from '../shared/feedback'
 import i18n from '../shared/i18n'
 
 // Keys come from mutation meta at runtime, so they bypass the typed key union.

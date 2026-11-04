@@ -1,6 +1,6 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Toaster } from '../shared/feedback/Toaster'
+import { Toaster } from '../shared/feedback'
 import '../shared/i18n'
 import { createQueryClient } from './queryClient'
 

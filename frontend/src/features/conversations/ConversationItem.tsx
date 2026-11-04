@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { fieldErrors } from '../../api/client'
+import { fieldErrors } from '../../shared/api'
 import { useUpdateConversation } from '../../api/hooks'
 import type { Conversation } from '../../api/types'
 import { SelectField, TextField } from '../../components/ui'

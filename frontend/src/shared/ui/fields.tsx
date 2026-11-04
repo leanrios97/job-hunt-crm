@@ -1,5 +1,5 @@
 import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
-import type { Option } from '../lib/option'
+import type { Option } from '../lib'
 
 interface FieldProps {
   label: string
