@@ -123,7 +123,8 @@ describe('UsagePage', () => {
     expect(kpis.getByText('US$1.23')).toBeInTheDocument()
     expect(kpis.getByText('3 calls')).toBeInTheDocument()
     expect(kpis.getByText('66.7%')).toBeInTheDocument()
-    expect(screen.getAllByTestId('cost-bar')).toHaveLength(3)
+    expect(screen.getByRole('img', { name: 'Cost per day' })).toBeInTheDocument()
+    expect(screen.getAllByTestId('cost-point')).toHaveLength(3)
     const models = screen.getByRole('heading', { name: 'By model' }).closest('section')!
     expect(within(models).getByRole('rowheader', { name: 'claude-sonnet-5-5' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Prep for Acme' })).toHaveAttribute('href', '/conversations?search=Prep%20for%20Acme')
@@ -131,10 +132,49 @@ describe('UsagePage', () => {
     expect(summaryCalls()).toEqual([`${SUMMARY}?period=30d`])
   })
 
-  it('shows a day when its bar is hovered', async () => {
+  it('draws the cost as a line with one vertex per day, zero-cost days on the baseline', async () => {
+    renderPage()
+    const line = await screen.findByTestId('cost-line')
+    expect(line.getAttribute('d')!.match(/[ML]/g)).toHaveLength(3)
+    // 2026-11-01 cost nothing: its point sits on the zero baseline.
+    expect(screen.getAllByTestId('cost-point')[0]).toHaveAttribute('cy', '100%')
+  })
+
+  it('shows a single day as a visible point', async () => {
+    currentSummary = summary({ by_day: [{ date: '2026-11-03', ...bucket({ cost_usd: 1, calls: 2 }) }] })
+    renderPage()
+    expect(await screen.findAllByTestId('cost-point')).toHaveLength(1)
+  })
+
+  it('moves between days with the keyboard and announces the active one', async () => {
     const user = renderPage()
-    const bars = await screen.findAllByRole('listitem', { name: /US\$/ })
-    await user.hover(bars[2])
+    const plot = await screen.findByRole('group', { name: 'Cost per day' })
+    plot.focus()
+    // Focus starts on the latest day.
+    expect(await screen.findByTestId('chart-tooltip')).toHaveTextContent('03/11/2026')
+    await user.keyboard('{ArrowLeft}')
+    const tooltip = screen.getByTestId('chart-tooltip')
+    expect(tooltip).toHaveTextContent('02/11/2026')
+    expect(tooltip).toHaveTextContent('US$0.23')
+    expect(within(plot.parentElement!).getByRole('status')).toHaveTextContent('02/11/2026: US$0.23')
+    await user.keyboard('{Home}')
+    expect(screen.getByTestId('chart-tooltip')).toHaveTextContent('01/11/2026')
+    await user.keyboard('{End}')
+    expect(screen.getByTestId('chart-tooltip')).toHaveTextContent('03/11/2026')
+  })
+
+  it('offers the days as a table', async () => {
+    const user = renderPage()
+    await user.click(await screen.findByText('Show as a table'))
+    const table = screen.getByRole('table', { name: 'Cost per day' })
+    expect(within(table).getAllByRole('row')).toHaveLength(4)
+    expect(within(table).getByRole('row', { name: /02\/11\/2026/ })).toHaveTextContent('US$0.23')
+  })
+
+  it('shows a day when the pointer is over it', async () => {
+    const user = renderPage()
+    const days = await screen.findAllByTestId('chart-hit-area')
+    await user.hover(days[2])
     const tooltip = await screen.findByTestId('chart-tooltip')
     expect(tooltip).toHaveTextContent('03/11/2026')
     expect(tooltip).toHaveTextContent('US$1.00')

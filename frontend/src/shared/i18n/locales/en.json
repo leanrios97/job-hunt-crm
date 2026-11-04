@@ -843,7 +843,8 @@
     },
     "chart": {
       "title": "Cost per day",
-      "label": "Cost per day, one bar per day",
+      "description": "Line chart of the cost per day from {{from}} to {{to}}. Highest: {{max}} on {{date}}.",
+      "keyboardHint": "Use the left and right arrow keys, Home and End to move between days.",
       "outputTokens": "output tokens",
       "showTable": "Show as a table"
     },
