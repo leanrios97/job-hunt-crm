@@ -3,9 +3,11 @@
 import logging
 
 import pytest
+from django.db import OperationalError, connection
 
 from assistant.models import Conversation
-from usage.models import UsageRecord
+from usage import recording
+from usage.models import THREAD_ID_MAX_LENGTH, UsageRecord
 from usage.recording import record_calls
 
 pytestmark = pytest.mark.django_db
@@ -53,3 +55,42 @@ def test_recording_failure_is_logged_not_raised(monkeypatch, caplog):
 def test_nothing_to_record():
     assert record_calls("t1", []) == []
     assert not UsageRecord.objects.exists()
+
+
+def busy_timeout():
+    with connection.cursor() as cursor:
+        cursor.execute("PRAGMA busy_timeout")
+        return cursor.fetchone()[0]
+
+
+def test_the_write_waits_for_the_database_lock_briefly_then_restores_the_wait(monkeypatch):
+    before = busy_timeout()
+    seen = []
+    original = UsageRecord.objects.bulk_create
+
+    def spy(records):
+        seen.append(busy_timeout())
+        return original(records)
+
+    monkeypatch.setattr(UsageRecord.objects, "bulk_create", spy)
+    record_calls("t1", [CALL])
+    assert seen == [int(recording.LOCK_WAIT_SECONDS * 1000)] and recording.LOCK_WAIT_SECONDS <= 2
+    assert busy_timeout() == before
+
+
+def test_a_lost_write_logs_what_it_held_so_it_can_be_rebuilt(monkeypatch, caplog):
+    def locked(*args, **kwargs):
+        raise OperationalError("database is locked")
+
+    monkeypatch.setattr(UsageRecord.objects, "bulk_create", locked)
+    with caplog.at_level(logging.WARNING, logger="usage.recording"):
+        record_calls("thread-42", [CALL])
+    [entry] = [r for r in caplog.records if r.name == "usage.recording"]
+    assert entry.levelno == logging.WARNING
+    message = entry.getMessage()
+    assert "thread-42" in message and "claude-sonnet-5-5" in message and "'input_tokens': 120" in message
+
+
+def test_an_overlong_thread_id_is_cut_to_the_column():
+    record_calls("x" * 100, [CALL])
+    assert UsageRecord.objects.get().thread_id == "x" * THREAD_ID_MAX_LENGTH

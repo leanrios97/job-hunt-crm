@@ -15,8 +15,9 @@ production) once the turn's message is in a saved checkpoint, while it still hol
 lease: a turn turned away before that leaves no row, and a delete (which takes the same
 lease) can never be followed by a late re-index of the thread it removed.
 
-It also hands what each model call used to `record_usage`, after that call's text has
-streamed. Never fatal for the turn. In production that is the recorder the usage app
+It also hands every billed attempt of the turn's model calls to `record_usage`, once,
+after the turn (next to the last index check, before the lease is released). Never
+fatal for the turn. In production that is the recorder the usage app
 registers with set_usage_recorder at startup: the assistant never imports usage.
 """
 
@@ -156,7 +157,8 @@ class ChatService:
         record_usage=None,
     ):
         self.graph = graph
-        # Called as record_usage(thread_id, calls) after every model call.
+        # Called once per turn, after it, as record_usage(thread_id, calls): every billed
+        # attempt of the turn's model calls.
         self.record_usage = record_usage
         # Called as index_turn(thread_id, text, context, references, history=, started_at=).
         self.index_turn = index_turn
@@ -202,6 +204,7 @@ class ChatService:
         config = {"configurable": {"thread_id": thread_id}}
         history = None
         indexed = False
+        billed = []  # every billed attempt of the turn, recorded once after it
 
         def fail(code, message):
             nonlocal outcome
@@ -247,7 +250,7 @@ class ChatService:
                     steps += 1
                     for name in tokens:
                         tokens[name] += event.get(name) or 0
-                    self._record(thread_id, event.get("calls"))
+                    billed.extend(event.get("calls") or [])
                 else:
                     if kind == "error":
                         outcome = f"error:{event['code']}"
@@ -269,6 +272,9 @@ class ChatService:
             # while it was being saved): look once more while the lease is still held.
             if history is not None:
                 index_once_saved()
+            # One write per turn, never inside the stream loop: the recorder waits only
+            # briefly for the database lock, so `done` is delayed by seconds at most.
+            self._record(thread_id, billed)
             # Release before announcing `done`, so the client's next message finds the
             # thread free.
             self._release(thread_id, token)
@@ -297,7 +303,7 @@ class ChatService:
             logger.exception("Could not index the assistant conversation (thread %s)", thread_id)
 
     def _record(self, thread_id, calls):
-        """Stores what a model call used. Never fatal: cost tracking is a report."""
+        """Stores what the turn's model calls used. Never fatal: cost tracking is a report."""
         if self.record_usage is None or not calls:
             return
         try:

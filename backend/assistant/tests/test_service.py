@@ -364,3 +364,24 @@ def test_a_recording_failure_does_not_fail_the_turn(caplog):
         stream.worker.join(5)
     assert [e["type"] for e in events] == ["token", "done"]
     assert "Could not record the assistant's usage" in caplog.text
+
+
+def billed_tool_turn():
+    return ModelTurn([{"type": "tool_use", "id": "a", "name": "list_catalog", "input": {}}], "tool_use", {}, CALLS)
+
+
+def test_a_turns_calls_are_recorded_once_after_the_turn():
+    recorded = []
+    streamed_before_recording = []
+
+    def recorder(thread, calls):
+        streamed_before_recording.append(len(model.calls))
+        recorded.append((thread, calls))
+
+    model = Model(billed_tool_turn(), billed_answer())
+    chat = service(model, {"list_catalog": ToolOutcome("[]")}, record_usage=recorder)
+    stream = chat.stream("t-once", "hi", CONTEXT)
+    events_of(stream)
+    stream.worker.join(5)
+    assert recorded == [("t-once", CALLS + CALLS)]
+    assert streamed_before_recording == [2]
