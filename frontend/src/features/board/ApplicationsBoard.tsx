@@ -35,7 +35,7 @@ export function ApplicationsBoard({ filters }: { filters: Record<string, QueryVa
   const params = { ...filters, page: undefined, ordering: filters.ordering || '-applied_at', page_size: BOARD_PAGE_SIZE }
   const { data, isLoading, error, isFetching } = applications.useList(params)
   const { data: choices, isLoading: choicesLoading, error: choicesError } = useLocalizedChoices()
-  const move = useMoveApplication({ errorMessage: false })
+  const move = useMoveApplication({ silentError: true })
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null)
   const [collapsed, setCollapsed] = useState<ApplicationStatus[]>(() => {
     const stored = readStorage<unknown>(COLLAPSED_STORAGE_KEY, [])

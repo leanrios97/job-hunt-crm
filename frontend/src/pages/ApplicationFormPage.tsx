@@ -109,7 +109,7 @@ function ApplicationForm({ id, existing, choices }: { id?: number; existing?: Jo
   const { data: variantList } = cvVariants.useList(ALL)
   const save = applications.useSave()
   // The quick-add field shows every error inline, so it opts out of the error toast.
-  const saveCompany = companies.useSave({ meta: { errorMessage: false } })
+  const saveCompany = companies.useSave({ meta: { silentError: true } })
   const [form, setForm] = useState<FormState>(() => (existing ? fromApplication(existing) : emptyForm(choices)))
   // Inactive catalog items are not offered, except the value this application already has.
   const options = {

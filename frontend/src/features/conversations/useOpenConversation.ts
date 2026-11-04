@@ -30,7 +30,7 @@ export function useOpenConversation() {
       return detail
     },
     // The button explains failures inline (e.g. a conversation without history).
-    meta: { errorMessage: false },
+    meta: { silentError: true },
     onSuccess: (detail) => openConversation({ threadId: detail.thread_id, messages: toChatMessages(detail.messages) }),
   })
 }

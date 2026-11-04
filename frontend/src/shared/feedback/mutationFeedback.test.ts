@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../api/client'
+import { ApiError } from '../api'
 import { createMutationFeedback } from './mutationFeedback'
 
 function setup() {
@@ -36,13 +36,13 @@ describe('mutation feedback', () => {
 
   it('prefixes the specific error with the meta error message', () => {
     const { toast, onError } = setup()
-    onError(new ApiError(409, { detail: 'In use' }), { errorMessage: 'toasts.deleteFailed' })
-    expect(toast.error).toHaveBeenCalledWith('t(toasts.deleteFailed) In use')
+    onError(new ApiError(409, { detail: 'In use' }), { errorMessage: 'errors.generic' })
+    expect(toast.error).toHaveBeenCalledWith('t(errors.generic) In use')
   })
 
   it('stays silent when the caller reports errors itself', () => {
     const { toast, onError } = setup()
-    onError(new ApiError(500, { detail: 'x' }), { errorMessage: false })
+    onError(new ApiError(500, { detail: 'x' }), { silentError: true })
     expect(toast.error).not.toHaveBeenCalled()
   })
 

@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { http } from '../shared/api/client'
 import { resource, type ResourceOptions } from '../shared/api/resource'
 import { buildQuery, type QueryValue } from '../shared/lib/query'
+import type { TranslationKey } from '../shared/i18n/keys'
 import type {
   AppSettings,
   ApplicationEvent,
@@ -41,7 +42,7 @@ type Params = Record<string, QueryValue>
  * Toasts for a resource's save and delete. Saves come from forms that render field
  * errors inline, so only general errors are toasted for them.
  */
-function feedback(saved: string, deleted: string): ResourceOptions {
+function feedback(saved: TranslationKey, deleted: TranslationKey): ResourceOptions {
   return {
     meta: {
       save: { successMessage: saved, inlineFieldErrors: true },
@@ -169,11 +170,11 @@ export type CatalogKind = 'statuses' | 'sources' | 'stages'
 export function catalogResource<T extends CatalogItem>(kind: CatalogKind) {
   const path = `/settings/${kind}`
   // The editor shows every failure next to the affected row, so errors are not toasted.
-  const useInvalidatingMutation = <V, R>(mutationFn: (vars: V) => Promise<R>, successMessage: string) => {
+  const useInvalidatingMutation = <V, R>(mutationFn: (vars: V) => Promise<R>, successMessage: TranslationKey) => {
     const qc = useQueryClient()
     // Settled, not only on success: a failed reorder or a 409 means the list on screen is
     // out of date, so reload it either way.
-    return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries(), meta: { successMessage, errorMessage: false } })
+    return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries(), meta: { successMessage, silentError: true } })
   }
   return {
     useList() {
@@ -281,7 +282,7 @@ export function useNotifications() {
   })
 }
 
-function useNotificationAction<V>(mutationFn: (vars: V) => Promise<unknown>, successMessage?: string) {
+function useNotificationAction<V>(mutationFn: (vars: V) => Promise<unknown>, successMessage?: TranslationKey) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn,
@@ -342,6 +343,6 @@ export function useDeleteConversation(onDeleted?: () => void) {
       return qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY })
     },
     // The confirmation dialog explains failures itself (e.g. a reply still streaming).
-    meta: { successMessage: 'toasts.conversationDeleted', errorMessage: false },
+    meta: { successMessage: 'toasts.conversationDeleted', silentError: true },
   })
 }

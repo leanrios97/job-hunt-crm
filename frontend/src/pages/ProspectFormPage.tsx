@@ -75,7 +75,7 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
   const { data: contactList } = contacts.useList(ALL)
   const save = prospects.useSave()
   // The quick-add field shows every error inline, so it opts out of the error toast.
-  const saveCompany = companies.useSave({ meta: { errorMessage: false } })
+  const saveCompany = companies.useSave({ meta: { silentError: true } })
   const [form, setForm] = useState<FormState>(() => (existing ? fromProspect(existing) : EMPTY))
   const [newCompany, setNewCompany] = useState('')
   const errors = fieldErrors(save.error)

@@ -23,7 +23,7 @@ interface NewContactDialogProps {
 export function NewContactDialog({ companies, defaultCompany, onCreated, onClose }: NewContactDialogProps) {
   const { t } = useTranslation()
   // The dialog shows every error inline, so it opts out of the error toast.
-  const save = contacts.useSave({ meta: { errorMessage: false } })
+  const save = contacts.useSave({ meta: { silentError: true } })
   const [form, setForm] = useState<Form>({ full_name: '', email: '', phone: '', role: '', company: defaultCompany })
   const [clientErrors, setClientErrors] = useState<Partial<Record<keyof Form, string>>>({})
 

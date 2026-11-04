@@ -1,15 +1,19 @@
 import type { MutationMeta } from '@tanstack/react-query'
-import { hasFieldErrors } from '../api/fieldErrors'
+import { hasFieldErrors } from '../api'
+import type { TranslationKey } from '../i18n/keys'
 
-/** Feedback a mutation asks for through `meta`; the QueryClient's MutationCache acts on it. */
-export interface MutationFeedbackMeta extends Record<string, unknown> {
+/**
+ * Feedback a mutation asks for through `meta`; the QueryClient's MutationCache acts on it.
+ * A type alias, not an interface: it then satisfies React Query's `Record<string, unknown>`
+ * bound without an index signature, so unknown keys and mistyped i18n keys fail to compile.
+ */
+export type MutationFeedbackMeta = {
   /** i18n key shown as a success toast. Omit for silent successes. */
-  successMessage?: string
-  /**
-   * i18n key prefixed to the error's own message in the error toast; `false` when the
-   * caller reports the error itself (e.g. inside a dialog). Default: the error's message.
-   */
-  errorMessage?: string | false
+  successMessage?: TranslationKey
+  /** i18n key prefixed to the error's own message in the error toast. Default: the error's message alone. */
+  errorMessage?: TranslationKey
+  /** The caller reports the error itself (e.g. in a dialog or next to a row), so no error toast. */
+  silentError?: boolean
   /** The form renders per-field validation errors, so only general errors are toasted. */
   inlineFieldErrors?: boolean
 }
@@ -26,13 +30,13 @@ interface FeedbackToast {
 }
 
 /** Builds the MutationCache callbacks that turn `mutation.meta` into toasts. */
-export function createMutationFeedback(toast: FeedbackToast, translate: (key: string) => string) {
+export function createMutationFeedback(toast: FeedbackToast, translate: (key: TranslationKey) => string) {
   return {
     onSuccess(meta: MutationMeta | undefined) {
       if (meta?.successMessage) toast.success(translate(meta.successMessage))
     },
     onError(error: unknown, meta: MutationMeta | undefined) {
-      if (meta?.errorMessage === false) return
+      if (meta?.silentError) return
       if (meta?.inlineFieldErrors && hasFieldErrors(error)) return
       const detail = error instanceof Error && error.message ? error.message : translate('errors.generic')
       toast.error(meta?.errorMessage ? `${translate(meta.errorMessage)} ${detail}` : detail)
