@@ -61,6 +61,19 @@ describe('api error mapping', () => {
     await expect(http.get('/things/')).rejects.toMatchObject({ status: 0, message: 'Could not reach the server. Check your connection and try again.' })
   })
 
+  it('warns that a write may have been saved when its response body is lost', async () => {
+    const res = new Response('{"id":1}', { status: 201 })
+    vi.spyOn(res, 'text').mockRejectedValue(new TypeError('network error'))
+    vi.stubGlobal('fetch', vi.fn(async () => res))
+    const error = await http.post('/things/', {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 0,
+      outcomeUnknown: true,
+      message: 'The connection dropped before the server answered. It may have saved the change: check before retrying.',
+    })
+  })
+
   it('lets an abort while reading the body reject as an abort', async () => {
     const controller = new AbortController()
     const abort = new DOMException('The operation was aborted.', 'AbortError')

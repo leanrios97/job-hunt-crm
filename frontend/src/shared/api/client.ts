@@ -3,12 +3,15 @@ import i18n from '../i18n'
 export class ApiError extends Error {
   readonly status: number
   readonly body: unknown
+  /** A write whose response was lost: the server may have applied it, so check before retrying. */
+  readonly outcomeUnknown: boolean
 
   /** `status` is 0 when the server could not be reached; `message` overrides the derived one. */
-  constructor(status: number, body: unknown, message?: string) {
+  constructor(status: number, body: unknown, message?: string, { outcomeUnknown = false } = {}) {
     super(message ?? ApiError.describe(status, body))
     this.status = status
     this.body = body
+    this.outcomeUnknown = outcomeUnknown
   }
 
   /** Turns DRF validation payloads (`{field: ["msg"]}`) into a readable message. */
@@ -43,8 +46,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     text = await res.text()
   } catch (error) {
-    // The connection can also drop (or the caller abort) while the body streams in.
-    throw transportError(error, init.signal)
+    // The connection can also drop (or the caller abort) while the body streams in. A write
+    // got a status line by then: the server may have saved it, so say so instead of
+    // inviting a blind retry that could apply it twice.
+    const failure = transportError(error, init.signal)
+    if (failure instanceof ApiError && isWrite(init.method)) {
+      throw new ApiError(0, null, i18n.t('errors.outcomeUnknown'), { outcomeUnknown: true })
+    }
+    throw failure
   }
   const body = parseJson(text)
   if (!res.ok) {
@@ -65,6 +74,8 @@ function transportError(error: unknown, signal: AbortSignal | null | undefined):
   if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) return error
   return new ApiError(0, null, i18n.t('errors.network'))
 }
+
+const isWrite = (method: string | undefined) => !!method && !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())
 
 const INVALID = Symbol('invalid JSON')
 
