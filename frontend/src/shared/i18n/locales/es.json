@@ -66,7 +66,8 @@
       "network": "Red",
       "assistant": "Asistente",
       "myCv": "Mi CV"
-    }
+    },
+    "usage": "Consumo"
   },
   "pagination": {
     "label": "Paginación",
@@ -446,7 +447,8 @@
     "allNotificationsRead": "Todas las notificaciones marcadas como leídas.",
     "conversationUpdated": "Conversación actualizada.",
     "conversationDeleted": "Conversación eliminada.",
-    "repeated": "(mostrado {{count}} veces)"
+    "repeated": "(mostrado {{count}} veces)",
+    "priceAdded": "Precio agregado."
   },
   "errors": {
     "generic": "Algo salió mal.",
@@ -804,5 +806,101 @@
     "linked": "Conversaciones con el asistente",
     "noLinked": "Todavía no hay conversaciones vinculadas.",
     "viewAll": "Ver todas"
+  },
+  "usage": {
+    "title": "Consumo de Claude",
+    "reportLabel": "Reporte de consumo",
+    "loading": "Cargando consumo…",
+    "empty": "Todavía no hay consumo del asistente en este período. Los costos aparecen acá cuando el asistente responde.",
+    "pickRange": "Elegí un rango de fechas válido.",
+    "unpriced": "Sin precio para {{models}}: esas llamadas cuentan como USD 0 hasta que agregues un precio.",
+    "byModel": "Por modelo",
+    "topConversations": "Conversaciones más caras",
+    "noConversations": "Ninguna conversación usó el asistente en este período.",
+    "period": {
+      "label": "Período",
+      "today": "Hoy",
+      "7d": "7 días",
+      "30d": "30 días",
+      "month": "Mes actual",
+      "custom": "Personalizado",
+      "from": "Desde",
+      "to": "Hasta",
+      "errors": {
+        "order": "\"Desde\" tiene que ser anterior o igual a \"Hasta\".",
+        "tooLong": "Un período personalizado abarca como máximo {{days}} días."
+      }
+    },
+    "kpi": {
+      "cost": "Costo (USD)",
+      "calls_one": "{{count}} llamada",
+      "calls_other": "{{count}} llamadas",
+      "input": "Tokens de entrada",
+      "cached": "{{written}} escritos y {{read}} leídos de la caché",
+      "output": "Tokens de salida",
+      "cacheHit": "Aciertos de caché",
+      "cacheHitHelp": "Tokens del prompt servidos desde la caché"
+    },
+    "chart": {
+      "title": "Costo por día",
+      "label": "Costo por día, una barra por día",
+      "outputTokens": "tokens de salida",
+      "showTable": "Ver como tabla"
+    },
+    "table": {
+      "model": "Modelo",
+      "calls": "Llamadas",
+      "input": "Entrada",
+      "output": "Salida",
+      "cacheWrites": "Escrituras de caché",
+      "cacheReads": "Lecturas de caché",
+      "cost": "Costo",
+      "conversation": "Conversación",
+      "deletedConversation": "Conversación eliminada"
+    },
+    "rates": {
+      "input_per_mtok": "Entrada",
+      "output_per_mtok": "Salida",
+      "cache_write_5m_per_mtok": "Escritura caché 5 min",
+      "cache_write_1h_per_mtok": "Escritura caché 1 h",
+      "cache_read_per_mtok": "Lectura de caché"
+    },
+    "prices": {
+      "title": "Precios (USD por millón de tokens)",
+      "help": "Un cambio de precio nunca modifica el pasado: agrega una versión que cuenta desde su fecha de inicio.",
+      "loading": "Cargando precios…",
+      "current": "Precios vigentes",
+      "history_one": "Historial de precios ({{count}} versión)",
+      "history_other": "Historial de precios ({{count}} versiones)",
+      "historyCaption": "Todas las versiones de precios",
+      "effectiveFrom": "Vigente desde",
+      "source": "Origen",
+      "sources": {
+        "seed": "Inicial",
+        "manual": "Manual",
+        "web": "Web de Anthropic"
+      },
+      "refresh": "Actualizar precios",
+      "refreshing": "Actualizando…",
+      "refreshFailed": "No se pudieron actualizar los precios.",
+      "refreshUnchanged": "Los precios están al día ({{count}} modelos revisados).",
+      "refreshUpdated_one": "{{count}} precio actualizado: {{changes}}.",
+      "refreshUpdated_other": "{{count}} precios actualizados: {{changes}}.",
+      "refreshChange": "{{model}} desde {{date}}",
+      "refreshPartial": "Algunas filas no se pudieron leer: {{errors}}",
+      "add": "Agregar precio manual"
+    },
+    "priceForm": {
+      "title": "Agregar una versión de precio",
+      "model": "Modelo",
+      "modelHint": "El id del modelo en la API, p. ej. claude-sonnet-5-5.",
+      "ratesLegend": "USD por millón de tokens",
+      "effectiveFrom": "Vigente desde",
+      "effectiveFromHint": "Dejalo vacío para que cuente desde ahora.",
+      "errors": {
+        "required": "Obligatorio.",
+        "invalid": "Ingresá un número mayor o igual a 0."
+      }
+    }
   }
 }

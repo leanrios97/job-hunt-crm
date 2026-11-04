@@ -66,7 +66,8 @@
       "network": "Network",
       "assistant": "Assistant",
       "myCv": "My CV"
-    }
+    },
+    "usage": "Usage"
   },
   "pagination": {
     "label": "Pagination",
@@ -446,7 +447,8 @@
     "allNotificationsRead": "All notifications marked as read.",
     "conversationUpdated": "Conversation updated.",
     "conversationDeleted": "Conversation deleted.",
-    "repeated": "(shown {{count}} times)"
+    "repeated": "(shown {{count}} times)",
+    "priceAdded": "Price added."
   },
   "errors": {
     "generic": "Something went wrong.",
@@ -804,5 +806,101 @@
     "linked": "Assistant conversations",
     "noLinked": "No conversations linked yet.",
     "viewAll": "View all"
+  },
+  "usage": {
+    "title": "Claude usage",
+    "reportLabel": "Usage report",
+    "loading": "Loading usage…",
+    "empty": "No assistant usage in this period yet. Costs appear here after the assistant answers.",
+    "pickRange": "Pick a valid date range.",
+    "unpriced": "No price for {{models}}: those calls count as $0 until you add a price.",
+    "byModel": "By model",
+    "topConversations": "Most expensive conversations",
+    "noConversations": "No conversation used the assistant in this period.",
+    "period": {
+      "label": "Period",
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days",
+      "month": "This month",
+      "custom": "Custom",
+      "from": "From",
+      "to": "To",
+      "errors": {
+        "order": "\"From\" must be on or before \"To\".",
+        "tooLong": "A custom period spans at most {{days}} days."
+      }
+    },
+    "kpi": {
+      "cost": "Cost (USD)",
+      "calls_one": "{{count}} call",
+      "calls_other": "{{count}} calls",
+      "input": "Input tokens",
+      "cached": "{{written}} written to and {{read}} read from the cache",
+      "output": "Output tokens",
+      "cacheHit": "Cache hit share",
+      "cacheHitHelp": "Prompt tokens served from the cache"
+    },
+    "chart": {
+      "title": "Cost per day",
+      "label": "Cost per day, one bar per day",
+      "outputTokens": "output tokens",
+      "showTable": "Show as a table"
+    },
+    "table": {
+      "model": "Model",
+      "calls": "Calls",
+      "input": "Input",
+      "output": "Output",
+      "cacheWrites": "Cache writes",
+      "cacheReads": "Cache reads",
+      "cost": "Cost",
+      "conversation": "Conversation",
+      "deletedConversation": "Deleted conversation"
+    },
+    "rates": {
+      "input_per_mtok": "Input",
+      "output_per_mtok": "Output",
+      "cache_write_5m_per_mtok": "Cache write 5 min",
+      "cache_write_1h_per_mtok": "Cache write 1 h",
+      "cache_read_per_mtok": "Cache read"
+    },
+    "prices": {
+      "title": "Prices (USD per million tokens)",
+      "help": "A price change never edits the past: it adds a version that counts from its start date.",
+      "loading": "Loading prices…",
+      "current": "Current prices",
+      "history_one": "Price history ({{count}} version)",
+      "history_other": "Price history ({{count}} versions)",
+      "historyCaption": "Every price version",
+      "effectiveFrom": "Effective from",
+      "source": "Source",
+      "sources": {
+        "seed": "Initial",
+        "manual": "Manual",
+        "web": "Anthropic website"
+      },
+      "refresh": "Update prices",
+      "refreshing": "Updating…",
+      "refreshFailed": "Could not update prices.",
+      "refreshUnchanged": "Prices are up to date ({{count}} models checked).",
+      "refreshUpdated_one": "{{count}} price updated: {{changes}}.",
+      "refreshUpdated_other": "{{count}} prices updated: {{changes}}.",
+      "refreshChange": "{{model}} from {{date}}",
+      "refreshPartial": "Some rows could not be read: {{errors}}",
+      "add": "Add price manually"
+    },
+    "priceForm": {
+      "title": "Add a price version",
+      "model": "Model",
+      "modelHint": "The API model id, e.g. claude-sonnet-5-5.",
+      "ratesLegend": "USD per million tokens",
+      "effectiveFrom": "Effective from",
+      "effectiveFromHint": "Leave empty to start counting now.",
+      "errors": {
+        "required": "Required.",
+        "invalid": "Enter a number of 0 or more."
+      }
+    }
   }
 }
