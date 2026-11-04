@@ -1,13 +1,10 @@
 import type { Id } from '../shared/api/types'
 import type { Option } from '../shared/lib'
+import type { StatusColor } from '../modules/catalogs'
 
 export type { Id, Paginated } from '../shared/api/types'
 
 export type Choice = Option
-
-// Catalog types moved to the catalogs module; re-exported for legacy code.
-import type { StatusColor } from '../modules/catalogs'
-export type { CatalogItem, StatusColor, StatusItem } from '../modules/catalogs'
 
 /**
  * A catalog entry from `/api/choices/`. `label` is blank for built-ins, meaning
