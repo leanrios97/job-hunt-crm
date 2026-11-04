@@ -16,7 +16,8 @@ export function ConversationsPage() {
   const { t } = useTranslation()
   // Link filters live in the URL, so detail pages can link to their conversations.
   const [params, setParams] = useSearchParams()
-  const [search, setSearch] = useState('')
+  // ?search= prefills the search, so other pages (usage) can link to a conversation.
+  const [search, setSearch] = useState(() => params.get('search') ?? '')
   const [page, setPage] = useState(1)
   const [deleting, setDeleting] = useState<Conversation | null>(null)
   const debounced = useDebounced(search)

@@ -44,6 +44,7 @@ export const routes: RouteObject[] = [
           { path: 'contacts', lazy: () => import('../pages/ContactsPage').then((m) => ({ Component: m.ContactsPage })) },
           { path: 'contacts/:id', lazy: () => import('../pages/ContactDetailPage').then((m) => ({ Component: m.ContactDetailPage })) },
           { path: 'conversations', lazy: () => import('../pages/ConversationsPage').then((m) => ({ Component: m.ConversationsPage })) },
+          { path: 'usage', lazy: () => import('../modules/usage').then((m) => ({ Component: m.UsagePage })) },
           { path: 'profile', lazy: () => import('../pages/ProfilePage').then((m) => ({ Component: m.ProfilePage })) },
           { path: 'cv-variants', lazy: () => import('../pages/CvVariantsPage').then((m) => ({ Component: m.CvVariantsPage })) },
           { path: 'cv-variants/new', lazy: () => import('../pages/CvVariantEditorPage').then((m) => ({ Component: m.CvVariantEditorPage })) },

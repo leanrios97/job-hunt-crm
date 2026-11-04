@@ -73,7 +73,10 @@ export const MODULES: ModuleNav[] = [
     key: 'nav.modules.assistant',
     // Two speech bubbles: the assistant chats.
     icon: <path d="M4 4h12v9H8l-4 3.5zM8 16v1h8l4 3.5V8h-4" />,
-    tabs: [{ to: '/conversations', key: 'nav.conversations' }],
+    tabs: [
+      { to: '/conversations', key: 'nav.conversations' },
+      { to: '/usage', key: 'nav.usage' },
+    ],
   },
   {
     id: 'myCv',

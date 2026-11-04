@@ -14,7 +14,7 @@ describe('module navigation config', () => {
       home: ['/', '/metrics'],
       jobSearch: ['/applications', '/prospects'],
       network: ['/companies', '/contacts'],
-      assistant: ['/conversations'],
+      assistant: ['/conversations', '/usage'],
       myCv: ['/profile', '/cv-variants'],
       settings: ['/settings'],
     })
@@ -30,6 +30,7 @@ describe('module navigation config', () => {
     expect(moduleAt('/companies/4')).toBe('network')
     expect(moduleAt('/contacts/9')).toBe('network')
     expect(moduleAt('/conversations')).toBe('assistant')
+    expect(moduleAt('/usage')).toBe('assistant')
     expect(moduleAt('/profile')).toBe('myCv')
     expect(moduleAt('/cv-variants/3')).toBe('myCv')
     expect(moduleAt('/settings')).toBe('settings')
