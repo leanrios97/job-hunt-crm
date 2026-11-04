@@ -139,11 +139,16 @@ CALL_FIELDS = (
 
 
 def _call(usage, model, kind):
-    """One attempt's tokens, cache writes split by TTL (all 5-minute when not split)."""
+    """One attempt's tokens, cache writes split by TTL.
+
+    Writes the split does not account for (no split at all, or a split that sums to less
+    than cache_creation_input_tokens) count as 5-minute writes, so none goes unbilled.
+    """
     written = getattr(usage, "cache_creation_input_tokens", None) or 0
     split = getattr(usage, "cache_creation", None)
     write_1h = (getattr(split, "ephemeral_1h_input_tokens", None) or 0) if split else 0
-    write_5m = (getattr(split, "ephemeral_5m_input_tokens", None) or 0) if split else written
+    write_5m = (getattr(split, "ephemeral_5m_input_tokens", None) or 0) if split else 0
+    write_5m += max(written - write_5m - write_1h, 0)
     return {
         "model": model,
         "kind": kind,

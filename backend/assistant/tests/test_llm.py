@@ -296,3 +296,13 @@ def test_unreadable_usage_never_breaks_the_turn():
             raise AttributeError("no usage")
 
     assert llm.calls(Broken()) == []
+
+
+def test_cache_writes_missing_from_the_ttl_split_count_as_five_minute_writes():
+    final = message([{"type": "text", "text": "ok"}])
+    final.usage = final.usage.model_validate({
+        "input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 500,
+        "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 100},
+    })
+    call = call_model_for(final).calls[0]
+    assert (call["cache_creation_5m_input_tokens"], call["cache_creation_1h_input_tokens"]) == (400, 100)
