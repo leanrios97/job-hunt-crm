@@ -1,20 +1,42 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ]
   },
   "overrides": [
     {
-      "files": ["src/shared/**"],
+      "files": [
+        "src/shared/**"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": ["**/modules/**", "**/app/**", "**/pages/**", "**/features/**", "**/components/**", "../../api/*", "../../i18n", "../../i18n/*", "../../lib/*"],
+                "group": [
+                  "**/modules/**",
+                  "**/app/**",
+                  "**/pages/**",
+                  "**/features/**",
+                  "**/components/**",
+                  "**/legacy/**",
+                  "../../api/*",
+                  "../../i18n",
+                  "../../i18n/*",
+                  "../../lib/*"
+                ],
                 "message": "shared/ is domain-free: it must not import app/, modules or legacy domain folders."
               }
             ]
@@ -23,14 +45,85 @@
       }
     },
     {
-      "files": ["src/modules/*/ui/**", "src/shared/ui/**"],
+      "files": [
+        "src/shared/ui/**"
+      ],
       "rules": {
         "no-restricted-imports": [
-          "warn",
+          "error",
           {
             "patterns": [
               {
-                "group": ["**/shared/api/client", "**/api/client"],
+                "group": [
+                  "**/modules/**",
+                  "**/app/**",
+                  "**/pages/**",
+                  "**/features/**",
+                  "**/components/**",
+                  "**/legacy/**",
+                  "../../api/*",
+                  "../../i18n",
+                  "../../i18n/*",
+                  "../../lib/*"
+                ],
+                "message": "shared/ is domain-free: it must not import app/, modules or legacy domain folders."
+              },
+              {
+                "group": [
+                  "**/shared/api/client",
+                  "**/api/client"
+                ],
+                "message": "UI must not call the HTTP client directly; go through a module's hooks."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/modules/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+app(/|$)",
+                "message": "Modules must not import app/: the app composes modules, not the other way round."
+              },
+              {
+                "regex": "^(\\.\\./)+(?:[\\w-]{1,5}|[\\w-]{7,}|[^s./][\\w-]{5}|s[^h./][\\w-]{4}|sh[^a./][\\w-]{3}|sha[^r./][\\w-]{2}|shar[^e./][\\w-]|share[^d./])/(model|ui|api|hooks)(/|$)",
+                "message": "Import another module only through its public API (modules/<name>, i.e. its index)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/modules/*/ui/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+app(/|$)",
+                "message": "Modules must not import app/: the app composes modules, not the other way round."
+              },
+              {
+                "regex": "^(\\.\\./)+(?:[\\w-]{1,5}|[\\w-]{7,}|[^s./][\\w-]{5}|s[^h./][\\w-]{4}|sh[^a./][\\w-]{3}|sha[^r./][\\w-]{2}|shar[^e./][\\w-]|share[^d./])/(model|ui|api|hooks)(/|$)",
+                "message": "Import another module only through its public API (modules/<name>, i.e. its index)."
+              },
+              {
+                "group": [
+                  "**/shared/api/client",
+                  "**/api/client"
+                ],
                 "message": "UI must not call the HTTP client directly; go through the module's hooks."
               }
             ]
@@ -39,14 +132,25 @@
       }
     },
     {
-      "files": ["src/app/**", "src/pages/**", "src/features/**", "src/components/**", "src/api/**"],
+      "files": [
+        "src/app/**",
+        "src/pages/**",
+        "src/features/**",
+        "src/components/**",
+        "src/api/**",
+        "src/lib/**",
+        "src/i18n/**"
+      ],
       "rules": {
         "no-restricted-imports": [
-          "warn",
+          "error",
           {
             "patterns": [
               {
-                "group": ["**/modules/*/*", "!**/modules/*/index"],
+                "group": [
+                  "**/modules/*/*",
+                  "!**/modules/*/index"
+                ],
                 "message": "Import a module only through its public API (modules/<name> or modules/<name>/index)."
               }
             ]
