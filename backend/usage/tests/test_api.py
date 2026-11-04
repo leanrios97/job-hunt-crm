@@ -225,3 +225,15 @@ def test_amounts_are_summed_unrounded_and_rounded_once(api, test_price, today):
     # Each row rounds to 0 at six decimals; the total is round(0.0000015), not a sum of zeros.
     assert [c["cost_usd"] for c in data["top_conversations"]] == [0.0, 0.0, 0.0]
     assert data["totals"]["cost_usd"] == 0.000002
+
+
+def test_a_refresh_racing_another_is_a_clear_409(api, monkeypatch):
+    from django.db import IntegrityError
+
+    def collide():
+        raise IntegrityError("UNIQUE constraint failed: usage_modelprice.model, usage_modelprice.effective_from")
+
+    monkeypatch.setattr(prices, "refresh", collide)
+    response = api.post("/api/usage/prices/refresh/")
+    assert response.status_code == 409
+    assert "another refresh" in response.json()["detail"].lower()

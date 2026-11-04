@@ -94,3 +94,13 @@ def test_a_lost_write_logs_what_it_held_so_it_can_be_rebuilt(monkeypatch, caplog
 def test_an_overlong_thread_id_is_cut_to_the_column():
     record_calls("x" * 100, [CALL])
     assert UsageRecord.objects.get().thread_id == "x" * THREAD_ID_MAX_LENGTH
+
+
+def test_a_model_without_a_price_is_warned_about_once_per_process(monkeypatch, caplog):
+    monkeypatch.setattr(recording, "_checked_models", set())
+    with caplog.at_level(logging.WARNING, logger="usage.recording"):
+        record_calls("t1", [{**CALL, "model": "claude-opus-5-6"}, CALL])
+        record_calls("t2", [{**CALL, "model": "claude-opus-5-6"}])
+    warnings = [r.getMessage() for r in caplog.records if r.name == "usage.recording"]
+    assert len(warnings) == 1 and "claude-opus-5-6" in warnings[0]
+    assert UsageRecord.objects.filter(model="claude-opus-5-6").count() == 2

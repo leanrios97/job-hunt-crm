@@ -13,10 +13,13 @@ from django.db import connection
 from django.utils import timezone
 
 from .models import DEFAULT_KIND, THREAD_ID_MAX_LENGTH, TOKEN_FIELDS, UNKNOWN_MODEL, UsageRecord
+from .pricing import PriceBook
 
 logger = logging.getLogger(__name__)
 
 LOCK_WAIT_SECONDS = 2
+# Models whose price this process has already checked (each is warned about once).
+_checked_models = set()
 
 
 @contextmanager
@@ -59,9 +62,30 @@ def record_calls(thread_id, calls, now=None):
             for call in calls
         ]
         with _lock_wait(LOCK_WAIT_SECONDS):
-            return UsageRecord.objects.bulk_create(records)
+            created = UsageRecord.objects.bulk_create(records)
     except Exception:
         logger.warning(
             "Could not record Claude usage (thread %s); calls not stored: %r", thread_id, calls, exc_info=True
         )
         return []
+    _warn_unpriced({record.model for record in created}, now)
+    return created
+
+
+def _warn_unpriced(models, at):
+    """Warns once per process about each model no price version covers: its cost reads as 0."""
+    unchecked = models - _checked_models
+    if not unchecked:
+        return
+    _checked_models.update(unchecked)
+    try:
+        book = PriceBook()
+        for model in sorted(unchecked):
+            if book.resolve(model, at) is None:
+                logger.warning(
+                    "No price for Claude model %s: its usage is recorded but costs nothing in the "
+                    "reports until a price version covers it (Usage > Prices).",
+                    model,
+                )
+    except Exception:
+        logger.exception("Could not check the prices of %s", sorted(unchecked))

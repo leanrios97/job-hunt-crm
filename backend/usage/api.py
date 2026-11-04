@@ -108,4 +108,10 @@ def price_refresh(request):
         result = prices.refresh()
     except prices.RefreshError as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+    except IntegrityError:
+        # Another refresh (or a manual price) added the same version first; nothing was saved.
+        return Response(
+            {"detail": "Another refresh or price change saved a version first. Reload the prices and try again."},
+            status=status.HTTP_409_CONFLICT,
+        )
     return Response(result)
