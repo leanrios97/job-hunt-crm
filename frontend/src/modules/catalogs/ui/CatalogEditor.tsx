@@ -38,15 +38,15 @@ export function CatalogEditor({ kind }: { kind: CatalogKind }) {
     update.mutate({ id: item.id, data }, { onError: fail(item.id) })
   }
 
-  const move = (index: number, step: -1 | 1) => {
-    reorder.mutate(
-      moveItem(
-        items.map((i) => i.id),
-        index,
-        step,
-      ),
-      { onError: fail(items[index].id) },
+  // A failed reorder is reported on the row whose arrow was pressed, and a retry clears it.
+  const move = (item: AnyCatalogItem, index: number, step: -1 | 1) => {
+    clear(item.id)
+    const ids = moveItem(
+      items.map((i) => i.id),
+      index,
+      step,
     )
+    reorder.mutate(ids, { onError: fail(item.id) })
   }
 
   const destroy = (item: AnyCatalogItem) => {
@@ -93,13 +93,13 @@ export function CatalogEditor({ kind }: { kind: CatalogKind }) {
             return (
               <tr key={item.id}>
                 <td className="whitespace-nowrap">
-                  <IconButton label={t('settings.catalog.moveUp', { name })} disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)}>
+                  <IconButton label={t('settings.catalog.moveUp', { name })} disabled={index === 0 || reorder.isPending} onClick={() => move(item, index, -1)}>
                     ↑
                   </IconButton>
                   <IconButton
                     label={t('settings.catalog.moveDown', { name })}
                     disabled={index === items.length - 1 || reorder.isPending}
-                    onClick={() => move(index, 1)}
+                    onClick={() => move(item, index, 1)}
                   >
                     ↓
                   </IconButton>

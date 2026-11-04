@@ -262,4 +262,16 @@ describe('CatalogEditor reorder failures', () => {
     expect(await screen.findByText(/Send every item id exactly once/)).toBeInTheDocument()
   })
 
+  it('reports the failure on the row whose arrow was pressed and clears it on a retry', async () => {
+    let fail = true
+    respond = (c) => (c.url.endsWith('/reorder/') && fail ? jsonResponse({ detail: 'Order changed meanwhile.' }, 409) : undefined)
+    const user = renderEditor()
+    await user.click(await screen.findByRole('button', { name: 'Move Draft down' }))
+    const row = () => screen.getByRole('textbox', { name: 'Name of Draft' }).closest('tr')!
+    expect(await within(row()).findByText('Order changed meanwhile.')).toBeInTheDocument()
+    expect(within(screen.getByRole('textbox', { name: 'Name of Applied' }).closest('tr')!).queryByRole('alert')).not.toBeInTheDocument()
+    fail = false
+    await user.click(await screen.findByRole('button', { name: 'Move Draft down' }))
+    await waitFor(() => expect(screen.queryByText('Order changed meanwhile.')).not.toBeInTheDocument())
+  })
 })
