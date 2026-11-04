@@ -82,6 +82,9 @@ export function usePublish({ keys, source }: PublishOptions) {
   return (deleted?: Id) => {
     const predicate = deleted === undefined ? undefined : (query: Query) => !isAbout(keys[0]?.[0], deleted)(query)
     if (!source) return qc.invalidateQueries({ predicate })
-    return Promise.all([invalidateAll(qc, keys, predicate), invalidateFor(qc, source, predicate)])
+    // A producer may also list its own reads as dependents (so other writers refresh them):
+    // each key is invalidated once.
+    const unique = new Map([...keys, ...dependentsOf(source)].map((key) => [hashKey(key), key]))
+    return invalidateAll(qc, [...unique.values()], predicate)
   }
 }
