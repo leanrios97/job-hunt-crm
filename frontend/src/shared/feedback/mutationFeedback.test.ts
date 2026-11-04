@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api'
-import { createMutationFeedback } from './mutationFeedback'
+import { createMutationFeedback, mutationMeta } from './mutationFeedback'
 
 function setup() {
   const toast = { success: vi.fn(), error: vi.fn() }
@@ -52,5 +52,16 @@ describe('mutation feedback', () => {
     expect(toast.error).not.toHaveBeenCalled()
     onError(new ApiError(400, { detail: 'Locked.' }), { inlineFieldErrors: true })
     expect(toast.error).toHaveBeenCalledWith('Locked.')
+  })
+})
+
+describe('mutationMeta', () => {
+  it('pairs a success message with how errors are reported', () => {
+    expect(mutationMeta('toasts.saved', { inlineFieldErrors: true })).toEqual({ successMessage: 'toasts.saved', inlineFieldErrors: true })
+  })
+
+  it('builds error-only meta for silent successes', () => {
+    expect(mutationMeta(undefined, { silentError: true })).toEqual({ silentError: true })
+    expect(mutationMeta()).toEqual({})
   })
 })

@@ -1,6 +1,6 @@
 import type { MutationMeta } from '@tanstack/react-query'
 import { hasFieldErrors } from '../api'
-import type { TranslationKey } from '../i18n/keys'
+import type { TranslationKey } from '../i18n'
 
 /**
  * Feedback a mutation asks for through `meta`; the QueryClient's MutationCache acts on it.
@@ -42,4 +42,15 @@ export function createMutationFeedback(toast: FeedbackToast, translate: (key: Tr
       toast.error(meta?.errorMessage ? `${translate(meta.errorMessage)} ${detail}` : detail)
     },
   }
+}
+
+/**
+ * Toast meta for a mutation: the success message plus how errors are reported. Typed
+ * against the i18n keys, so it is also safe for meta built outside `useMutation`.
+ */
+export function mutationMeta(
+  successMessage?: TranslationKey,
+  errors: Omit<MutationFeedbackMeta, 'successMessage'> = {},
+): MutationFeedbackMeta {
+  return successMessage ? { successMessage, ...errors } : { ...errors }
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { TranslationKey } from '../shared/i18n/keys'
+import type { TranslationKey } from '../shared/i18n'
 
 /** One sub-module route, shown as a tab inside its module. */
 export interface SubModuleNav {
