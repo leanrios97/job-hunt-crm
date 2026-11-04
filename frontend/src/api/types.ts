@@ -1,33 +1,7 @@
 import type { Id } from '../shared/api/types'
-import type { Option } from '../shared/lib'
 import type { ApplicationEvent, ApplicationStatus, JobApplication } from '../modules/applications'
-import type { StatusColor } from '../modules/catalogs'
 
 export type { Id, Paginated } from '../shared/api/types'
-
-export type Choice = Option
-
-/**
- * A catalog entry from `/api/choices/`. `label` is blank for built-ins, meaning
- * "use the UI translation for the key"; any text overrides that translation.
- */
-export interface CatalogChoice extends Choice {
-  is_active: boolean
-  is_default: boolean
-}
-
-export interface StatusChoice extends CatalogChoice {
-  color: StatusColor
-  counts_as_active: boolean
-  is_closed: boolean
-}
-
-export interface Choices {
-  status: StatusChoice[]
-  stage_reached: CatalogChoice[]
-  source: CatalogChoice[]
-  event_type: Choice[]
-}
 
 /** @deprecated Import from modules/companies; this re-export goes when the companies pages move there. */
 export type { Company } from '../modules/companies'

@@ -1,8 +1,31 @@
-import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
-import { useChoices } from '../api/hooks'
-import type { CatalogChoice, Choice, Choices } from '../api/types'
-import i18n from '.'
+import i18n from '../../../shared/i18n'
+import type { Option } from '../../../shared/lib'
+import type { StatusColor } from './types'
+
+export type Choice = Option
+
+/**
+ * A catalog entry from `/api/choices/`. `label` is blank for built-ins, meaning
+ * "use the UI translation for the key"; any text overrides that translation.
+ */
+export interface CatalogChoice extends Choice {
+  is_active: boolean
+  is_default: boolean
+}
+
+export interface StatusChoice extends CatalogChoice {
+  color: StatusColor
+  counts_as_active: boolean
+  is_closed: boolean
+}
+
+/** `/api/choices/`: every catalog plus the fixed event types, for forms, filters, badges and the board. */
+export interface Choices {
+  status: StatusChoice[]
+  stage_reached: CatalogChoice[]
+  source: CatalogChoice[]
+  event_type: Choice[]
+}
 
 export type ChoiceGroup = keyof Choices
 
@@ -34,20 +57,12 @@ export function selectableOptions<T extends CatalogChoice>(items: T[], current?:
   return items.filter((c) => c.is_active || c.value === current)
 }
 
-/** `/api/choices/` with labels resolved for the active UI language. */
-export function useLocalizedChoices() {
-  const query = useChoices()
-  const { i18n: instance } = useTranslation()
-  const lng = instance.resolvedLanguage
-  const data = useMemo<Choices | undefined>(() => {
-    if (!query.data) return undefined
-    const raw = query.data
-    return {
-      status: translateChoices('status', raw.status, lng),
-      stage_reached: translateChoices('stage_reached', raw.stage_reached, lng),
-      source: translateChoices('source', raw.source, lng),
-      event_type: translateChoices('event_type', raw.event_type, lng),
-    }
-  }, [query.data, lng])
-  return { ...query, data }
+/** Every group of `/api/choices/` with its labels resolved for `lng`. */
+export function localizeChoices(raw: Choices, lng?: string): Choices {
+  return {
+    status: translateChoices('status', raw.status, lng),
+    stage_reached: translateChoices('stage_reached', raw.stage_reached, lng),
+    source: translateChoices('source', raw.source, lng),
+    event_type: translateChoices('event_type', raw.event_type, lng),
+  }
 }

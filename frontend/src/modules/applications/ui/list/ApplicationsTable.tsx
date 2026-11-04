@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { choiceLabel, useLocalizedChoices } from '../../../../i18n/choices'
+import { choiceLabel, useLocalizedChoices } from '../../../catalogs'
 import { formatDate, toggleOrdering } from '../../../../shared/lib'
 import { Empty, SortHeader } from '../../../../shared/ui'
 import type { JobApplication } from '../../model/types'

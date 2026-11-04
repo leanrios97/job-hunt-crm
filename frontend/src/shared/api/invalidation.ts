@@ -1,10 +1,26 @@
-import { hashKey, type Query, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import { hashKey, useQueryClient, type Query, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import type { Id } from './types'
 
 /**
- * The things whose change makes other cached queries out of date (a catalog, a setting, a
- * resource). Each producer module declares its own ids by declaration merging, the way
- * React Query's `Register` works, so shared/ names no domain and a mistyped id fails to
- * compile:
+ * Cross-module cache invalidation: producers publish a change to a source, consumers
+ * declare which of their reads derive from it. Neither names the other.
+ *
+ * How a module takes part (the rule for every new module):
+ *
+ * 1. Everything goes in the module's `keys.ts`, never in `hooks.ts` or UI files: the source
+ *    ids it publishes (declaration merging, below) and the `dependsOn(...)` calls for its
+ *    own reads. The module's `index.ts` imports `./keys` for that side effect, so the
+ *    registrations exist as soon as anything uses the module.
+ * 2. Source ids are `<module>:<thing>`: `catalogs:statuses`, `settings:staleDays`, and
+ *    `<module>:any` for "any write to this module's records" (`applications:any`).
+ * 3. After a write, a producer refreshes its own reads and calls `invalidateFor(source)`
+ *    (`usePublish` does both). It never invalidates another module's keys directly, and
+ *    never calls `invalidateQueries()` without a key.
+ * 4. Reads of code that is not a module yet register in app/legacyInvalidation.ts until
+ *    their area migrates.
+ *
+ * Sources are declared by declaration merging, the way React Query's `Register` works, so
+ * shared/ names no domain and a mistyped id fails to compile:
  *
  *   declare module '../../shared/api/invalidation' {
  *     interface InvalidationSources { 'catalogs:statuses': true }
@@ -20,8 +36,8 @@ const registry = new Map<InvalidationSource, Map<string, QueryKey>>()
 
 /**
  * Declares that the queries under `keys` (prefix match) derive from `sources`, so a change
- * to any of them refreshes those queries. The consumer calls it at module load, next to its
- * query keys; the producer never names its consumers. Registering the same key twice is a no-op.
+ * to any of them refreshes those queries. The consumer calls it at module load, in its
+ * keys.ts; the producer never names its consumers. Registering the same key twice is a no-op.
  */
 export function dependsOn(sources: InvalidationSource | readonly InvalidationSource[], keys: readonly QueryKey[]): void {
   for (const source of typeof sources === 'string' ? [sources] : sources) {
@@ -44,4 +60,28 @@ export function invalidateAll(qc: QueryClient, keys: readonly QueryKey[], predic
 /** Refreshes what depends on `source`: the only call a producer makes after a change. */
 export function invalidateFor(qc: QueryClient, source: InvalidationSource, predicate?: (query: Query) => boolean) {
   return invalidateAll(qc, dependentsOf(source), predicate)
+}
+
+/** Queries about one record under `root`: its detail and nested reads (`[root, 'activity', id]`). */
+export const isAbout = (root: unknown, id: Id) => (query: Query) => query.queryKey[0] === root && query.queryKey.slice(1).includes(id)
+
+export interface PublishOptions {
+  /** The producer's own reads. The first one is the record's root (`[resource]`). */
+  keys: readonly QueryKey[]
+  /** What the write publishes. Omitted refreshes every query (legacy resources only). */
+  source?: InvalidationSource
+}
+
+/**
+ * The refresh a producer runs after a write: its own `keys` plus whatever registered
+ * `dependsOn(source)`. Called with the id of a deleted record, it skips the queries about
+ * that record under the first key: its page is still mounted and they would only 404.
+ */
+export function usePublish({ keys, source }: PublishOptions) {
+  const qc = useQueryClient()
+  return (deleted?: Id) => {
+    const predicate = deleted === undefined ? undefined : (query: Query) => !isAbout(keys[0]?.[0], deleted)(query)
+    if (!source) return qc.invalidateQueries({ predicate })
+    return Promise.all([invalidateAll(qc, keys, predicate), invalidateFor(qc, source, predicate)])
+  }
 }

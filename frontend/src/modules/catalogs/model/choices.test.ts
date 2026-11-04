@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { makeCatalogChoice } from '../test/fixtures'
-import i18n from '.'
+import { makeCatalogChoice } from '../../../test/fixtures'
+import i18n from '../../../shared/i18n'
 import { choiceLabel, selectableOptions, translateChoices } from './choices'
 
 const catalog = [

@@ -1,15 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
-import { contacts, cvVariants } from '../../../../api/hooks'
-import type { Choices } from '../../../../api/types'
-import { ContactsPicker } from '../../../../features/contacts/ContactsPicker'
-import { selectableOptions, useLocalizedChoices } from '../../../../i18n/choices'
 import { ALL, fieldErrors, validationError } from '../../../../shared/api'
-import { addDaysIso, todayIso } from '../../../../shared/lib'
+import { addDaysIso, NEXT_STEP_MAX_LENGTH, todayIso } from '../../../../shared/lib'
 import { Card, DetailSkeleton, ErrorMessage, PageHeader, SelectField, TextAreaField, TextField } from '../../../../shared/ui'
+import { selectableOptions, useLocalizedChoices, type Choices } from '../../../catalogs'
 import { companies, QuickAddCompany } from '../../../companies'
 import { useApplication, useSaveApplication } from '../../hooks'
+import { contacts, ContactsPicker, cvVariants } from '../../legacy'
 import { emptyForm, fromApplication, toPayload, type ApplicationFormState } from '../../model/form'
 import { nextActionErrors } from '../../model/nextAction'
 import type { JobApplication } from '../../model/types'
@@ -163,7 +161,7 @@ function ApplicationForm({ id, existing, choices }: { id?: number; existing?: Jo
               className="md:col-span-2"
               label={t('nextAction.action')}
               placeholder={t('nextAction.actionPlaceholder')}
-              maxLength={200}
+              maxLength={NEXT_STEP_MAX_LENGTH}
               value={form.next_action}
               error={errors.next_action}
               onChange={(e) => set('next_action', e.target.value)}

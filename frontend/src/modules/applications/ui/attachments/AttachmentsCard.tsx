@@ -15,9 +15,11 @@ export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
   const { confirm, confirmDialog } = useConfirm()
 
   function onPick(event: ChangeEvent<HTMLInputElement>) {
-    upload.mutate(Array.from(event.target.files ?? []))
+    const files = Array.from(event.target.files ?? [])
     // The same file can be picked again after a failure.
     event.target.value = ''
+    // A cancelled picker: nothing to upload, so no "uploaded" toast either.
+    if (files.length) upload.mutate(files)
   }
 
   function onDelete(file: Attachment) {

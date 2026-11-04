@@ -11,6 +11,11 @@ export interface ApplicationContact {
   email: string
 }
 
+/**
+ * An application as the API returns it. It carries no attachment fields (files have their
+ * own endpoint), so application writes never refresh the file lists; hooks.test.tsx checks
+ * that, and only a delete refreshes the deleted application's files.
+ */
 export interface JobApplication {
   id: Id
   company: Id

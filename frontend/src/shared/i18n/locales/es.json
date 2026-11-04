@@ -240,7 +240,10 @@
     "view": {
       "label": "Vista",
       "table": "Tabla",
-      "board": "Tablero"
+      "board": "Tablero",
+      "boardFailed": "No se pudo cargar el tablero.",
+      "switchToTable": "Ver como tabla",
+      "retry": "Reintentar"
     },
     "addExistingContact": "Agregar un contacto existente",
     "chooseContact": "Elegir un contacto…",
@@ -249,7 +252,8 @@
     "otherContacts": "Otros contactos",
     "selectedContacts": "Contactos seleccionados",
     "removeContact": "Quitar a {{name}}",
-    "createContact": "Crear contacto nuevo"
+    "createContact": "Crear contacto nuevo",
+    "uploadFailed": "Archivos sin subir ({{failed}} de {{total}}): {{names}}."
   },
   "board": {
     "label": "Tablero de postulaciones",
@@ -456,7 +460,8 @@
       "offline": "Parece que no hay conexión. Vuelve a conectarte y recarga la página.",
       "reload": "Recargar",
       "home": "Ir al inicio"
-    }
+    },
+    "outcomeUnknown": "La conexión se cortó antes de que respondiera el servidor. Puede que el cambio se haya guardado: revisalo antes de reintentar."
   },
   "choices": {
     "status": {

@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { choiceLabel, useLocalizedChoices } from '../../../../i18n/choices'
-import { formatDate } from '../../../../shared/lib'
-import { statusTone } from '../../../catalogs'
-import { nextActionUrgency } from '../../model/nextAction'
+import { formatDate, nextStepUrgency } from '../../../../shared/lib'
+import { choiceLabel, statusTone, useLocalizedChoices } from '../../../catalogs'
 import type { ApplicationStatus, JobApplication } from '../../model/types'
 
 /** Status pill; label and color come from the status catalog (`/api/choices/`). */
@@ -43,7 +41,7 @@ type NextActionFields = Pick<JobApplication, 'next_action' | 'next_action_due' |
 /** Flags a next step that is due today or overdue; renders nothing otherwise. Prospects use it too. */
 export function NextActionIndicator({ application: a }: { application: NextActionFields }) {
   const { t } = useTranslation()
-  const urgency = nextActionUrgency(a)
+  const urgency = nextStepUrgency(a)
   if (!urgency) return null
   const overdue = urgency === 'overdue'
   const text = overdue

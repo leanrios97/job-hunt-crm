@@ -1,6 +1,6 @@
 import { ALL, companies, contacts } from '../../api/hooks'
 import { useApplications } from '../../modules/applications'
-import type { Choice } from '../../api/types'
+import type { Choice } from '../../modules/catalogs'
 import type { LinkField } from './constants'
 
 export interface LinkOptions {

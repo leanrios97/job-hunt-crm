@@ -5,6 +5,9 @@ export {
   dependsOn,
   invalidateAll,
   invalidateFor,
+  isAbout,
+  usePublish,
+  type PublishOptions,
   type InvalidationSource,
   type InvalidationSources,
 } from './invalidation'

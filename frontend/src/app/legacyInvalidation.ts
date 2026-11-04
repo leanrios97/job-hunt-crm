@@ -1,4 +1,4 @@
-import { choicesKeys, CONVERSATIONS_KEY, contacts, cvVariants, dashboardKeys, metricsKeys, notificationKeys, prospects } from '../api/hooks'
+import { CONVERSATIONS_KEY, contacts, cvVariants, dashboardKeys, metricsKeys, notificationKeys, prospects } from '../api/hooks'
 import { dependsOn } from '../shared/api'
 
 /**
@@ -6,9 +6,6 @@ import { dependsOn } from '../shared/api'
  * registers its own reads next to its keys; when a legacy area becomes a module, its lines
  * move there and leave this file, which is deleted once it is empty.
  */
-
-/** `/api/choices/` is built from every catalog (forms, filters, badges, the board). */
-dependsOn(['catalogs:statuses', 'catalogs:sources', 'catalogs:stages'], [choicesKeys.all])
 
 /** Status flags and the stale threshold decide `is_stale` and the reminders. */
 dependsOn(
@@ -25,7 +22,7 @@ dependsOn(
 dependsOn(['catalogs:statuses', 'catalogs:sources', 'catalogs:stages'], [metricsKeys.all])
 
 /** Everything that shows applications, their counts or their timeline. */
-dependsOn('applications', [
+dependsOn('applications:any', [
   dashboardKeys.all,
   notificationKeys.all,
   metricsKeys.all,

@@ -1,7 +1,6 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { StatusChoice } from '../../../../api/types'
-import { selectableOptions } from '../../../../i18n/choices'
+import { selectableOptions, type StatusChoice } from '../../../catalogs'
 import { useMoveApplication } from '../../hooks'
 import { shownStatus } from '../../model/status'
 import type { JobApplication } from '../../model/types'

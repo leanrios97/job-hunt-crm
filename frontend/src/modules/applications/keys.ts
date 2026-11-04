@@ -3,7 +3,7 @@ import { createQueryKeys, dependsOn, type ListParams } from '../../shared/api'
 declare module '../../shared/api/invalidation' {
   interface InvalidationSources {
     /** Any application write, its timeline included (status, next step, contact dates). */
-    applications: true
+    'applications:any': true
   }
 }
 

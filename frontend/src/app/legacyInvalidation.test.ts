@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { choicesKeys, CONVERSATIONS_KEY, contacts, cvVariants, dashboardKeys, metricsKeys, notificationKeys, prospects } from '../api/hooks'
+import { CONVERSATIONS_KEY, contacts, cvVariants, dashboardKeys, metricsKeys, notificationKeys, prospects } from '../api/hooks'
 import { dependentsOf } from '../shared/api'
 import './legacyInvalidation'
 
 describe('legacy invalidation registrations', () => {
-  it('refreshes the choices on any catalog change', () => {
-    for (const source of ['catalogs:statuses', 'catalogs:sources', 'catalogs:stages'] as const) {
-      expect(dependentsOf(source)).toContainEqual(choicesKeys.all)
-    }
-  })
-
   it('refreshes what shows is_stale on a status or stale-threshold change', () => {
     for (const source of ['catalogs:statuses', 'settings:staleDays'] as const) {
       const keys = dependentsOf(source)
@@ -27,13 +21,9 @@ describe('legacy invalidation registrations', () => {
   })
 
   it('refreshes every legacy view of applications on an application change', () => {
-    const keys = dependentsOf('applications')
+    const keys = dependentsOf('applications:any')
     for (const key of [dashboardKeys.all, notificationKeys.all, metricsKeys.all, contacts.keys.scope('activity'), prospects.keys.all, cvVariants.keys.all, CONVERSATIONS_KEY]) {
       expect(keys).toContainEqual(key)
     }
-  })
-
-  it('leaves the choices alone on an application change', () => {
-    expect(dependentsOf('applications')).not.toContainEqual(choicesKeys.all)
   })
 })

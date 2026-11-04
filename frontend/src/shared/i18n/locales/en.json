@@ -240,7 +240,10 @@
     "view": {
       "label": "View",
       "table": "Table",
-      "board": "Board"
+      "board": "Board",
+      "boardFailed": "The board could not be loaded.",
+      "switchToTable": "Switch to table",
+      "retry": "Try again"
     },
     "addExistingContact": "Add an existing contact",
     "chooseContact": "Choose a contact…",
@@ -249,7 +252,8 @@
     "otherContacts": "Other contacts",
     "selectedContacts": "Selected contacts",
     "removeContact": "Remove {{name}}",
-    "createContact": "Create new contact"
+    "createContact": "Create new contact",
+    "uploadFailed": "Files not uploaded ({{failed}} of {{total}}): {{names}}."
   },
   "board": {
     "label": "Applications board",
@@ -456,7 +460,8 @@
       "offline": "You seem to be offline. Reconnect, then reload the page.",
       "reload": "Reload",
       "home": "Go home"
-    }
+    },
+    "outcomeUnknown": "The connection dropped before the server answered. It may have saved the change: check before retrying."
   },
   "choices": {
     "status": {

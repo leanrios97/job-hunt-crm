@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { invalidateAll, invalidateFor, type Id } from '../../shared/api'
 import { mutationMeta } from '../../shared/feedback'
 import type { TranslationKey } from '../../shared/i18n'
-import { catalogApi } from './api'
-import { catalogKeys, catalogSource } from './keys'
+import { catalogApi, choicesApi } from './api'
+import { catalogKeys, catalogSource, choicesKeys } from './keys'
+import { localizeChoices } from './model/choices'
 import type { AnyCatalogItem, CatalogKind } from './model/types'
 
 export function useCatalog(kind: CatalogKind) {
@@ -43,4 +46,17 @@ export function useDeleteCatalogItem(kind: CatalogKind) {
 
 export function useReorderCatalog(kind: CatalogKind) {
   return useCatalogMutation(kind, (ids: Id[]) => catalogApi(kind).reorder(ids), 'toasts.catalogReordered')
+}
+
+/**
+ * `/api/choices/` with labels resolved for the active UI language. The catalogs only change
+ * from Settings, whose mutations refresh this key through the registry (keys.ts), so the
+ * cache never goes stale on its own.
+ */
+export function useLocalizedChoices() {
+  const query = useQuery({ queryKey: choicesKeys.all, queryFn: choicesApi.get, staleTime: Infinity })
+  const { i18n } = useTranslation()
+  const lng = i18n.resolvedLanguage
+  const data = useMemo(() => (query.data ? localizeChoices(query.data, lng) : undefined), [query.data, lng])
+  return { ...query, data }
 }

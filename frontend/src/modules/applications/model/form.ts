@@ -18,6 +18,9 @@ export type ApplicationFormState = {
   next_action_due: string
 }
 
+/** The backend's `max_length` of `position_title`. */
+export const POSITION_TITLE_MAX_LENGTH = 200
+
 type DefaultableChoice = { value: string; is_default: boolean }
 
 /** The catalogs a new form takes its defaults from. */

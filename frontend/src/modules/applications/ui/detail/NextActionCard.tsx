@@ -1,12 +1,11 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { formatDate } from '../../../../shared/lib'
+import { formatDate, nextStepUrgency, type NextStepUrgency } from '../../../../shared/lib'
 import { useCompleteNextAction } from '../../hooks'
-import { nextActionUrgency, type NextActionUrgency } from '../../model/nextAction'
 import type { JobApplication } from '../../model/types'
 
-const CARD_TONE: Record<NextActionUrgency, string> = {
+const CARD_TONE: Record<NextStepUrgency, string> = {
   overdue: 'border-red-300 bg-red-50',
   today: 'border-amber-300 bg-amber-50',
 }
@@ -17,7 +16,7 @@ export function NextActionCard({ app }: { app: JobApplication }) {
   const complete = useCompleteNextAction()
   const headingId = useId()
   const editUrl = `/applications/${app.id}/edit`
-  const urgency = nextActionUrgency(app)
+  const urgency = nextStepUrgency(app)
 
   return (
     <section aria-labelledby={headingId} className={`card ${urgency ? CARD_TONE[urgency] : ''}`}>

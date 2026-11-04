@@ -1,19 +1,15 @@
-import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { contacts } from '../../../../api/hooks'
-import { useLocalizedChoices } from '../../../../i18n/choices'
+import { useLocalizedChoices } from '../../../catalogs'
 import { ALL } from '../../../../shared/api'
 import { useDebouncedFilter, useUrlFilters, type UrlFilters } from '../../../../shared/lib'
-import { CardSkeleton, Empty, ErrorMessage, MultiSelect, PageHeader, Pagination, SelectField, TableSkeleton, TextField } from '../../../../shared/ui'
+import { Empty, ErrorMessage, MultiSelect, PageHeader, Pagination, SelectField, TableSkeleton, TextField } from '../../../../shared/ui'
 import { companies } from '../../../companies'
 import { useApplications } from '../../hooks'
+import { contacts } from '../../legacy'
 import { VIEW_PARAM, useViewMode, type ViewMode } from '../board/useViewMode'
 import { ApplicationsTable } from './ApplicationsTable'
-
-// The board (and @dnd-kit) loads only when it is shown, so pages that embed this module's
-// table or badges (the dashboard, company and contact pages) do not download it.
-const ApplicationsBoard = lazy(() => import('../board/ApplicationsBoard').then((m) => ({ default: m.ApplicationsBoard })))
+import { LazyBoard } from './LazyBoard'
 
 const FILTER_KEYS = [
   'search',
@@ -124,9 +120,7 @@ export function ApplicationsPage() {
       </form>
 
       {view === 'board' ? (
-        <Suspense fallback={<CardSkeleton count={4} />}>
-          <ApplicationsBoard filters={filters} />
-        </Suspense>
+        <LazyBoard filters={filters} onSwitchToTable={() => setView('table')} />
       ) : (
         <ApplicationsTableView filters={filters} ordering={ordering} page={page} update={update} />
       )}

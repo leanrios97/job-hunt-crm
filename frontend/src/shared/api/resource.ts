@@ -1,7 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type MutationMeta, type Query } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, type MutationMeta } from '@tanstack/react-query'
 import { buildQuery, type QueryValue } from '../lib'
 import { http } from './client'
-import { invalidateAll, invalidateFor, type InvalidationSource } from './invalidation'
+import { usePublish, type InvalidationSource } from './invalidation'
 import { createQueryKeys } from './queryKeys'
 import type { Id, Paginated } from './types'
 
@@ -29,18 +29,8 @@ export interface MutationOptions {
 export function resource<T extends { id: Id }>(path: string, key: string, options: ResourceOptions = {}) {
   const keys = createQueryKeys<ListParams>(key)
 
-  /** Queries about one record of this resource: its detail and nested reads (`[key, 'activity', id]`). */
-  const isAbout = (id: Id) => (query: Query) => query.queryKey[0] === key && query.queryKey.slice(1).includes(id)
-
   /** Refreshes after a write. `deleted` skips that record's own queries: they would only 404. */
-  function useInvalidate() {
-    const qc = useQueryClient()
-    return (deleted?: Id) => {
-      const predicate = deleted === undefined ? undefined : (query: Query) => !isAbout(deleted)(query)
-      if (!options.source) return qc.invalidateQueries({ predicate })
-      return Promise.all([invalidateAll(qc, [keys.all], predicate), invalidateFor(qc, options.source, predicate)])
-    }
-  }
+  const useInvalidate = () => usePublish({ keys: [keys.all], source: options.source })
 
   return {
     keys,

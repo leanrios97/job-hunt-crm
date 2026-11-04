@@ -13,7 +13,7 @@ import type {
 } from '../api/types'
 import { Card, Empty, ErrorMessage, CardSkeleton, PageHeader } from '../components/ui'
 import { localeFor } from '../i18n'
-import { choiceLabel } from '../i18n/choices'
+import { choiceLabel } from '../modules/catalogs'
 import { formatDate } from '../lib/format'
 
 const PERIODS: readonly MetricsPeriod[] = ['30', '90', '365', 'all']

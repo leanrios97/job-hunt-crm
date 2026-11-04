@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Toaster } from '../../../../shared/feedback/Toaster'
 import { createTestQueryClient } from '../../../../test/render'
@@ -97,6 +97,44 @@ describe('AttachmentsCard', () => {
     posts[1](jsonResponse(makeAttachment({ id: 2, original_name: 'b.png' }), 201))
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This file type is not supported.'))
     await waitFor(() => expect(screen.queryByText('Uploading…')).not.toBeInTheDocument())
+  })
+
+  it('names the files that failed, with counts, and uploads at most three at a time', async () => {
+    const posts: { name: string; resolve: (response: Response) => void }[] = []
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return jsonResponse(paginated(files))
+      const name = ((init.body as FormData).get('file') as File).name
+      return new Promise<Response>((resolve) => posts.push({ name, resolve }))
+    })
+    renderCard()
+    await screen.findByRole('link', { name: 'Download cv.pdf' })
+    const picked = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf'].map((name) => new File(['x'], name, { type: 'application/pdf' }))
+    await userEvent.upload(screen.getByLabelText('Add file'), picked)
+
+    await waitFor(() => expect(posts).toHaveLength(3))
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(posts).toHaveLength(3)
+    const settle = async (name: string, ok: boolean) => {
+      await waitFor(() => expect(posts.some((p) => p.name === name)).toBe(true))
+      posts.find((p) => p.name === name)?.resolve(ok ? jsonResponse(makeAttachment({ original_name: name }), 201) : jsonResponse({ file: ['Too large.'] }, 400))
+    }
+    await settle('a.pdf', false)
+    await settle('b.pdf', false)
+    await settle('c.pdf', true)
+    await settle('d.pdf', true)
+    await settle('e.pdf', true)
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Files not uploaded (2 of 5): a.pdf, b.pdf. file: Too large.'))
+    expect(screen.queryByText('Files uploaded.')).not.toBeInTheDocument()
+  })
+
+  it('does nothing when the picker is cancelled', async () => {
+    renderCard()
+    await screen.findByRole('link', { name: 'Download cv.pdf' })
+    fireEvent.change(screen.getByLabelText('Add file'), { target: { files: [] } })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(fetchMock.mock.calls.some(([, i]) => (i as RequestInit | undefined)?.method === 'POST')).toBe(false)
+    expect(screen.queryByText('Files uploaded.')).not.toBeInTheDocument()
   })
 
   it('deletes a file after confirming', async () => {

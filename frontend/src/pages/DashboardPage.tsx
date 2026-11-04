@@ -4,7 +4,7 @@ import { useDashboard } from '../api/hooks'
 import type { Dashboard } from '../api/types'
 import { EventList, NextActionIndicator, StaleIndicator, StatusBadge, type ApplicationStatus } from '../modules/applications'
 import { Card, Empty, ErrorMessage, CardSkeleton, PageHeader } from '../components/ui'
-import { choiceLabel, useLocalizedChoices } from '../i18n/choices'
+import { choiceLabel, useLocalizedChoices } from '../modules/catalogs'
 import { formatDate, formatDayMonth } from '../lib/format'
 
 export function DashboardPage() {

@@ -6,7 +6,6 @@ import { buildQuery, type QueryValue } from '../shared/lib'
 import type { TranslationKey } from '../shared/i18n'
 import type { Attachment, JobApplication } from '../modules/applications'
 import type {
-  Choices,
   Contact,
   ContactActivity,
   Conversation,
@@ -35,7 +34,6 @@ import type {
 type Params = Record<string, QueryValue>
 
 /** Keys of legacy reads that other modules' changes refresh (registered in app/legacyInvalidation). */
-export const choicesKeys = createQueryKeys('choices')
 export const dashboardKeys = createQueryKeys('dashboard')
 export const metricsKeys = createQueryKeys('metrics')
 export const notificationKeys = createQueryKeys('notifications')
@@ -125,19 +123,6 @@ export const experiences = resource<Experience>('/profile/experiences', 'experie
 export const education = resource<Education>('/profile/education', 'education', ENTRY_FEEDBACK)
 export const skills = resource<Skill>('/profile/skills', 'skills', ENTRY_FEEDBACK)
 export const projects = resource<Project>('/profile/projects', 'projects', ENTRY_FEEDBACK)
-
-/**
- * Option catalogs (statuses, sources, stages, event types) for every form, filter, badge
- * and the board. They only change from Settings, whose catalog mutations refresh this key
- * through the invalidation registry, so the cache never goes stale on its own.
- */
-export function useChoices() {
-  return useQuery({
-    queryKey: choicesKeys.all,
-    queryFn: () => http.get<Choices>('/choices/'),
-    staleTime: Infinity,
-  })
-}
 
 export function useDashboard() {
   return useQuery({ queryKey: dashboardKeys.all, queryFn: () => http.get<Dashboard>('/dashboard/') })

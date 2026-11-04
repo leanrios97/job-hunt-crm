@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { choiceLabel, useLocalizedChoices } from '../../../../i18n/choices'
+import { choiceLabel, useLocalizedChoices } from '../../../catalogs'
 import { validationError, type Id } from '../../../../shared/api'
 import { formatDate, useTodayDefault } from '../../../../shared/lib'
 import { ErrorMessage, SelectField, TextAreaField, TextField, useConfirm } from '../../../../shared/ui'
