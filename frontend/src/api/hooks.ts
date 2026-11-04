@@ -1,8 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { http } from '../shared/api'
+import { createQueryKeys, http } from '../shared/api'
 import { resource, type ResourceOptions } from '../shared/api/resource'
+import { mutationMeta } from '../shared/feedback'
 import { buildQuery, type QueryValue } from '../shared/lib'
-import type { TranslationKey } from '../shared/i18n/keys'
+import type { TranslationKey } from '../shared/i18n'
 import type {
   ApplicationEvent,
   Attachment,
@@ -36,6 +37,12 @@ import type {
 
 type Params = Record<string, QueryValue>
 
+/** Keys of legacy reads that other modules' changes refresh (registered in app/legacyInvalidation). */
+export const choicesKeys = createQueryKeys('choices')
+export const dashboardKeys = createQueryKeys('dashboard')
+export const metricsKeys = createQueryKeys('metrics')
+export const notificationKeys = createQueryKeys('notifications')
+
 /**
  * Toasts for a resource's save and delete. Saves come from forms that render field
  * errors inline, so only general errors are toasted for them.
@@ -43,8 +50,8 @@ type Params = Record<string, QueryValue>
 function feedback(saved: TranslationKey, deleted: TranslationKey): ResourceOptions {
   return {
     meta: {
-      save: { successMessage: saved, inlineFieldErrors: true },
-      delete: { successMessage: deleted },
+      save: mutationMeta(saved, { inlineFieldErrors: true }),
+      delete: mutationMeta(deleted),
     },
   }
 }
@@ -148,25 +155,25 @@ export const projects = resource<Project>('/profile/projects', 'projects', ENTRY
 
 /**
  * Option catalogs (statuses, sources, stages, event types) for every form, filter, badge
- * and the board. They only change from Settings, whose catalog mutations invalidate this
- * key, so the cache never goes stale on its own.
+ * and the board. They only change from Settings, whose catalog mutations refresh this key
+ * through the invalidation registry, so the cache never goes stale on its own.
  */
 export function useChoices() {
   return useQuery({
-    queryKey: ['choices'],
+    queryKey: choicesKeys.all,
     queryFn: () => http.get<Choices>('/choices/'),
     staleTime: Infinity,
   })
 }
 
 export function useDashboard() {
-  return useQuery({ queryKey: ['dashboard'], queryFn: () => http.get<Dashboard>('/dashboard/') })
+  return useQuery({ queryKey: dashboardKeys.all, queryFn: () => http.get<Dashboard>('/dashboard/') })
 }
 
 /** Conversion funnel per source or CV variant. Keeps the last table on screen while switching. */
 export function useConversionMetrics(period: MetricsPeriod, groupBy: MetricsGroupBy) {
   return useQuery({
-    queryKey: ['metrics', 'conversion', period, groupBy],
+    queryKey: metricsKeys.scope('conversion', period, groupBy),
     queryFn: () => http.get<ConversionMetrics>(`/metrics/conversion/${buildQuery({ period, group_by: groupBy })}`),
     placeholderData: keepPreviousData,
   })
@@ -175,7 +182,7 @@ export function useConversionMetrics(period: MetricsPeriod, groupBy: MetricsGrou
 /** Outreach results per segment and channel. Keeps the last tables on screen while switching. */
 export function useProspectMetrics(period: MetricsPeriod) {
   return useQuery({
-    queryKey: ['metrics', 'prospects', period],
+    queryKey: metricsKeys.scope('prospects', period),
     queryFn: () => http.get<ProspectMetrics>(`/metrics/prospects/${buildQuery({ period })}`),
     placeholderData: keepPreviousData,
   })
@@ -183,7 +190,7 @@ export function useProspectMetrics(period: MetricsPeriod) {
 
 export function useContactActivity(id: Id | undefined) {
   return useQuery({
-    queryKey: ['contacts', 'activity', id],
+    queryKey: contacts.keys.scope('activity', id),
     queryFn: () => http.get<ContactActivity>(`/contacts/${id}/activity/`),
     enabled: id !== undefined,
   })
@@ -213,8 +220,6 @@ export function useRenderedCv(id: Id | undefined) {
 /** Fetches every option for small lookup selects (companies, contacts). */
 export const ALL = { page_size: 500 } as const
 
-const NOTIFICATIONS_KEY = ['notifications']
-
 /**
  * Notifications for the navbar bell. Listing also generates the due ones on the backend.
  * Application and event mutations call `invalidateQueries()` with no key, which refreshes
@@ -222,7 +227,7 @@ const NOTIFICATIONS_KEY = ['notifications']
  */
 export function useNotifications() {
   return useQuery({
-    queryKey: NOTIFICATIONS_KEY,
+    queryKey: notificationKeys.all,
     queryFn: () => http.get<NotificationList>('/notifications/'),
     refetchInterval: 60_000,
   })
@@ -232,7 +237,7 @@ function useNotificationAction<V>(mutationFn: (vars: V) => Promise<unknown>, suc
   const qc = useQueryClient()
   return useMutation({
     mutationFn,
-    onSuccess: () => qc.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: notificationKeys.all }),
     // Marking one as read happens on every click through, so only failures are reported.
     meta: { successMessage },
   })

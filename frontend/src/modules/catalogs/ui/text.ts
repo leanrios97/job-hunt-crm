@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { CatalogBlocker } from '../../../catalogs'
+import type { CatalogBlocker } from '../model/rules'
 
 export const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 

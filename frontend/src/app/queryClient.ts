@@ -1,6 +1,8 @@
 import { MutationCache, QueryClient, type QueryClientConfig } from '@tanstack/react-query'
 import { createMutationFeedback, toast } from '../shared/feedback'
 import i18n from '../shared/i18n'
+// Registers what the not-yet-migrated reads derive from; every client (app and tests) needs it.
+import './legacyInvalidation'
 
 // Keys come from mutation meta at runtime, so they bypass the typed key union.
 const translate = (key: string) => (i18n.t as unknown as (k: string) => string)(key)

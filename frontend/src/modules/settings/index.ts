@@ -1,4 +1,2 @@
-// Public API of the settings module.
+// Public API of the settings module: its page (the router lazy-loads it).
 export { SettingsPage } from './ui/SettingsPage'
-export { useAppSettings, useSaveAppSettings } from './hooks'
-export type { AppSettings } from './model/types'

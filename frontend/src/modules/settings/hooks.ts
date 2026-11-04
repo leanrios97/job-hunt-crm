@@ -1,11 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { invalidateFor } from '../../shared/api'
+import { mutationMeta } from '../../shared/feedback'
 import { settingsApi } from './api'
+import { appSettingsKey } from './keys'
 import type { AppSettings } from './model/types'
-
-export const appSettingsKey = ['app-settings'] as const
-
-/** The stale threshold drives is_stale on applications, the dashboard and the bell. */
-const STALE_DEPENDENTS: QueryKey[] = [['applications'], ['dashboard'], ['notifications']]
 
 export function useAppSettings() {
   return useQuery({ queryKey: appSettingsKey, queryFn: settingsApi.get })
@@ -17,8 +15,8 @@ export function useSaveAppSettings() {
     mutationFn: settingsApi.save,
     onSuccess: (saved) => {
       qc.setQueryData<AppSettings>(appSettingsKey, saved)
-      return Promise.all(STALE_DEPENDENTS.map((queryKey) => qc.invalidateQueries({ queryKey })))
+      return invalidateFor(qc, 'settings:staleDays')
     },
-    meta: { successMessage: 'toasts.settingsSaved', inlineFieldErrors: true },
+    meta: mutationMeta('toasts.settingsSaved', { inlineFieldErrors: true }),
   })
 }

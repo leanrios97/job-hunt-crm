@@ -1,5 +1,13 @@
 export { ApiError, api, http } from './client'
 export { fieldErrors, hasFieldErrors, validationError } from './fieldErrors'
+export {
+  dependentsOf,
+  dependsOn,
+  invalidateAll,
+  invalidateFor,
+  type InvalidationSource,
+  type InvalidationSources,
+} from './invalidation'
 export { createQueryKeys, type QueryKeys } from './queryKeys'
 export { resource, type ListParams, type MutationOptions, type ResourceOptions } from './resource'
 export type { Id, Paginated } from './types'

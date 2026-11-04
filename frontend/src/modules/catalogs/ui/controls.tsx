@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { deleteBlocker, type AnyCatalogItem } from '../../../catalogs'
+import { deleteBlocker } from '../model/rules'
+import type { AnyCatalogItem } from '../model/types'
 
 export function IconButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (

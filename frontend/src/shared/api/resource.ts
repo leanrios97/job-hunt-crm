@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type MutationMeta, type Query, type QueryKey } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type MutationMeta, type Query } from '@tanstack/react-query'
 import { buildQuery, type QueryValue } from '../lib'
 import { http } from './client'
+import { invalidateAll, invalidateFor, type InvalidationSource } from './invalidation'
 import { createQueryKeys } from './queryKeys'
 import type { Id, Paginated } from './types'
 
@@ -10,10 +11,11 @@ export interface ResourceOptions {
   /** Toast meta applied to every save/delete of this resource (callers can override it). */
   meta?: { save?: MutationMeta; delete?: MutationMeta }
   /**
-   * Keys refreshed after a save or delete. Omitted means every query, because most
-   * resources feed the dashboard, the bell and other lists.
+   * The registry source a save or delete publishes: the resource's own queries and whatever
+   * registered `dependsOn(source)` are refreshed. Omitted means every query (legacy
+   * resources whose consumers are not declared yet).
    */
-  invalidates?: QueryKey[]
+  source?: InvalidationSource
 }
 
 export interface MutationOptions {
@@ -32,9 +34,8 @@ export function resource<T extends { id: Id }>(path: string, key: string, option
     const qc = useQueryClient()
     return (deleted?: Id) => {
       const predicate = deleted === undefined ? undefined : (query: Query) => !isAbout(deleted)(query)
-      return options.invalidates
-        ? Promise.all(options.invalidates.map((queryKey) => qc.invalidateQueries({ queryKey, predicate })))
-        : qc.invalidateQueries({ predicate })
+      if (!options.source) return qc.invalidateQueries({ predicate })
+      return Promise.all([invalidateAll(qc, [keys.all], predicate), invalidateFor(qc, options.source, predicate)])
     }
   }
 

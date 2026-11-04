@@ -1,31 +1,5 @@
 // Public API of the catalogs module: the editable option catalogs (statuses, sources, stages).
-export {
-  CATALOG_KINDS,
-  CHOICE_GROUP,
-  STATUS_COLORS,
-  type AnyCatalogItem,
-  type CatalogItem,
-  type CatalogKind,
-  type StatusColor,
-  type StatusItem,
-} from './model/types'
-export {
-  closedBlocker,
-  countsAsActiveBlocker,
-  deactivateBlocker,
-  defaultBlocker,
-  deleteBlocker,
-  displayName,
-  moveItem,
-  type CatalogBlocker,
-} from './model/rules'
-export { STATUS_TONES, statusTone } from './model/statusTone'
-export {
-  catalogInvalidations,
-  catalogKeys,
-  useCatalog,
-  useCreateCatalogItem,
-  useDeleteCatalogItem,
-  useReorderCatalog,
-  useUpdateCatalogItem,
-} from './hooks'
+// Only what other code uses: the editor for Settings and the status colors for badges.
+export { CATALOG_KINDS, type CatalogKind, type StatusColor } from './model/types'
+export { statusTone } from './model/statusTone'
+export { CatalogEditor } from './ui/CatalogEditor'

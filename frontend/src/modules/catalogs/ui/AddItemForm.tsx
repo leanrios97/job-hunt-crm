@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { fieldErrors } from '../../../../shared/api'
-import { SelectField, TextField } from '../../../../shared/ui'
-import { STATUS_COLORS, useCreateCatalogItem, type CatalogKind, type StatusColor } from '../../../catalogs'
+import { fieldErrors } from '../../../shared/api'
+import { SelectField, TextField } from '../../../shared/ui'
+import { useCreateCatalogItem } from '../hooks'
+import { STATUS_COLORS, type CatalogKind, type StatusColor } from '../model/types'
 import { errorText } from './text'
 
 export function AddItemForm({ kind }: { kind: CatalogKind }) {

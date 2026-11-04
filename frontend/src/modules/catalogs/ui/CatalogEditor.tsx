@@ -1,25 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Id } from '../../../../shared/api'
-import { ErrorMessage, TableSkeleton, useConfirm } from '../../../../shared/ui'
-import {
-  CHOICE_GROUP,
-  closedBlocker,
-  countsAsActiveBlocker,
-  deactivateBlocker,
-  defaultBlocker,
-  displayName,
-  moveItem,
-  STATUS_COLORS,
-  statusTone,
-  useCatalog,
-  useDeleteCatalogItem,
-  useReorderCatalog,
-  useUpdateCatalogItem,
-  type AnyCatalogItem,
-  type CatalogKind,
-  type StatusColor,
-} from '../../../catalogs'
+import type { Id } from '../../../shared/api'
+import { ErrorMessage, TableSkeleton, useConfirm } from '../../../shared/ui'
+import { useCatalog, useDeleteCatalogItem, useReorderCatalog, useUpdateCatalogItem } from '../hooks'
+import { closedBlocker, countsAsActiveBlocker, deactivateBlocker, defaultBlocker, displayName, moveItem } from '../model/rules'
+import { statusTone } from '../model/statusTone'
+import { CHOICE_GROUP, STATUS_COLORS, type AnyCatalogItem, type CatalogKind, type StatusColor } from '../model/types'
 import { AddItemForm } from './AddItemForm'
 import { DeleteButton, FlagCheckbox, IconButton, NameField } from './controls'
 import { errorText, useBlockerText } from './text'

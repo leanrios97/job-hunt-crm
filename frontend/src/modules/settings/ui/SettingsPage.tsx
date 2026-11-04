@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader, Tabs } from '../../../shared/ui'
-import { CatalogEditor } from './catalogs/CatalogEditor'
+import { CATALOG_KINDS, CatalogEditor } from '../../catalogs'
 import { FollowUpSettings } from './FollowUpSettings'
 
 /** Settings: one screen split into tabs (`?tab=general|statuses|sources|stages`). */
@@ -22,33 +22,15 @@ export function SettingsPage() {
               </SettingsSection>
             ),
           },
-          {
-            id: 'statuses',
-            label: t('settings.tabs.statuses'),
+          ...CATALOG_KINDS.map((kind) => ({
+            id: kind,
+            label: t(`settings.tabs.${kind}`),
             content: (
-              <SettingsSection title={t('settings.statuses.title')} help={t('settings.statuses.help')}>
-                <CatalogEditor kind="statuses" />
+              <SettingsSection title={t(`settings.${kind}.title`)} help={t(`settings.${kind}.help`)}>
+                <CatalogEditor kind={kind} />
               </SettingsSection>
             ),
-          },
-          {
-            id: 'sources',
-            label: t('settings.tabs.sources'),
-            content: (
-              <SettingsSection title={t('settings.sources.title')} help={t('settings.sources.help')}>
-                <CatalogEditor kind="sources" />
-              </SettingsSection>
-            ),
-          },
-          {
-            id: 'stages',
-            label: t('settings.tabs.stages'),
-            content: (
-              <SettingsSection title={t('settings.stages.title')} help={t('settings.stages.help')}>
-                <CatalogEditor kind="stages" />
-              </SettingsSection>
-            ),
-          },
+          })),
         ]}
       />
     </>

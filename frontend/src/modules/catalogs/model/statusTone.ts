@@ -1,7 +1,7 @@
 import type { StatusColor } from './types'
 
 // Full class strings (not built from the color name) so Tailwind keeps them in the build.
-export const STATUS_TONES: Record<StatusColor, string> = {
+const STATUS_TONES: Record<StatusColor, string> = {
   slate: 'bg-slate-100 text-slate-700 ring-slate-300',
   zinc: 'bg-zinc-100 text-zinc-600 ring-zinc-300',
   sky: 'bg-sky-50 text-sky-800 ring-sky-300',
