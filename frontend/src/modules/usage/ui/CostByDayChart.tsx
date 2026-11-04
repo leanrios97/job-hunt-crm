@@ -2,7 +2,7 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDate, formatDayMonth } from '../../../shared/lib'
 import { linePath, linePoints, niceMax, xTickIndices } from '../model/chart'
-import { formatTokens, formatUsd } from '../model/format'
+import { formatAxisUsd, formatTokens, formatUsd } from '../model/format'
 import type { UsageSummary } from '../model/types'
 
 type Day = UsageSummary['by_day'][number]
@@ -61,9 +61,9 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
       <div className="flex gap-2">
         {/* Recessive y axis: the top of the scale, its middle and the zero baseline. */}
         <div aria-hidden="true" className="flex h-40 flex-col justify-between text-right text-[11px] text-slate-500 tabular-nums">
-          <span className="-translate-y-1/2">{formatUsd(max, locale)}</span>
-          <span>{formatUsd(max / 2, locale)}</span>
-          <span className="translate-y-1/2">{formatUsd(0, locale)}</span>
+          <span className="-translate-y-1/2">{formatAxisUsd(max, locale)}</span>
+          <span>{formatAxisUsd(max / 2, locale)}</span>
+          <span className="translate-y-1/2">{formatAxisUsd(0, locale)}</span>
         </div>
         <div className="relative min-w-0 flex-1">
           <div

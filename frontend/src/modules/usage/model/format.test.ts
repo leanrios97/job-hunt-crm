@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { CURRENCY, formatRate, formatShare, formatTokens, formatUsd } from './format'
+import { CURRENCY, formatAxisUsd, formatRate, formatShare, formatTokens, formatUsd } from './format'
 
 describe('formatting', () => {
+  it('shows axis amounts with up to three decimals, so a half tick is not rounded up', () => {
+    expect(formatAxisUsd(0.025, 'en-GB')).toBe('US$0.025')
+    expect(formatAxisUsd(0.05, 'en-GB')).toBe('US$0.05')
+    expect(formatAxisUsd(0, 'en-GB')).toBe('US$0.00')
+    expect(formatAxisUsd(0.0042, 'en-GB')).toBe('US$0.004')
+  })
+
   it('shows dollars with cents, and sub-cent costs with four decimals', () => {
     expect(formatUsd(12.5, 'en-GB')).toBe('US$12.50')
     expect(formatUsd(0, 'en-GB')).toBe('US$0.00')

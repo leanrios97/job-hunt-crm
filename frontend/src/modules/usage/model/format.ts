@@ -20,6 +20,11 @@ export function formatUsd(value: number, locale: string): string {
   return formatMoney(value, locale, digits, digits)
 }
 
+/** A chart axis label: 2 to 3 decimals, so a half tick such as 0.025 is not rounded up to 0.03. */
+export function formatAxisUsd(value: number, locale: string): string {
+  return formatMoney(value, locale, 2, 3)
+}
+
 /** A price per million tokens: 2 to 4 decimals, as many as it has. */
 export function formatRate(value: number, locale: string): string {
   return formatMoney(value, locale, 2, 4)
