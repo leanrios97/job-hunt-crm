@@ -9,25 +9,15 @@ import bisect
 from collections import defaultdict
 from decimal import Decimal
 
-from .models import ModelPrice
+from .models import TOKEN_PRICE_FIELDS, ModelPrice
 
 MILLION = Decimal(1_000_000)
-
-# Token field of a UsageRecord -> price field of a ModelPrice.
-RATES = (
-    ("input_tokens", "input_per_mtok"),
-    ("output_tokens", "output_per_mtok"),
-    ("cache_creation_5m_input_tokens", "cache_write_5m_per_mtok"),
-    ("cache_creation_1h_input_tokens", "cache_write_1h_per_mtok"),
-    ("cache_read_input_tokens", "cache_read_per_mtok"),
-)
-PRICE_FIELDS = tuple(price for _, price in RATES)
 
 
 def cost(tokens, price):
     """USD cost of `tokens` (a record, or a dict of token fields) at `price`."""
     get = tokens.get if isinstance(tokens, dict) else lambda name, default=0: getattr(tokens, name, default)
-    total = sum(Decimal(get(field, 0) or 0) * getattr(price, rate) for field, rate in RATES)
+    total = sum(Decimal(get(field, 0) or 0) * getattr(price, rate) for field, rate in TOKEN_PRICE_FIELDS.items())
     return Decimal(total) / MILLION
 
 

@@ -7,7 +7,7 @@ import pytest
 from django.utils import timezone
 
 from assistant.models import Conversation
-from usage import prices, summary
+from usage import periods, prices
 from usage.models import ModelPrice, UsageRecord
 
 pytestmark = pytest.mark.django_db
@@ -52,18 +52,18 @@ TODAY = dt.date(2026, 11, 3)
     ],
 )
 def test_period_ranges(period, expected):
-    assert summary.period_range(period, TODAY) == expected
+    assert periods.period_range(period, TODAY) == expected
 
 
 def test_custom_period_checks_its_dates():
-    assert summary.period_range("custom", TODAY, dt.date(2026, 1, 1), dt.date(2026, 1, 31)) == (
+    assert periods.period_range("custom", TODAY, dt.date(2026, 1, 1), dt.date(2026, 1, 31)) == (
         dt.date(2026, 1, 1), dt.date(2026, 1, 31),
     )
     for start, end in [(None, TODAY), (TODAY, dt.date(2026, 1, 1)), (dt.date(2024, 1, 1), TODAY)]:
-        with pytest.raises(summary.PeriodError):
-            summary.period_range("custom", TODAY, start, end)
-    with pytest.raises(summary.PeriodError):
-        summary.period_range("year", TODAY)
+        with pytest.raises(periods.PeriodError):
+            periods.period_range("custom", TODAY, start, end)
+    with pytest.raises(periods.PeriodError):
+        periods.period_range("year", TODAY)
 
 
 # --- Summary ----------------------------------------------------------------

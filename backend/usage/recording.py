@@ -4,17 +4,9 @@ import logging
 
 from django.utils import timezone
 
-from .models import UsageRecord
+from .models import DEFAULT_KIND, TOKEN_FIELDS, UNKNOWN_MODEL, UsageRecord
 
 logger = logging.getLogger(__name__)
-
-TOKEN_FIELDS = (
-    "input_tokens",
-    "output_tokens",
-    "cache_creation_5m_input_tokens",
-    "cache_creation_1h_input_tokens",
-    "cache_read_input_tokens",
-)
 
 
 def record_calls(thread_id, calls, now=None):
@@ -36,8 +28,8 @@ def record_calls(thread_id, calls, now=None):
         records = [
             UsageRecord(
                 created_at=now,
-                model=str(call.get("model") or "unknown"),
-                kind=str(call.get("kind") or "message"),
+                model=str(call.get("model") or UNKNOWN_MODEL),
+                kind=str(call.get("kind") or DEFAULT_KIND),
                 thread_id=thread_id or "",
                 conversation_id=conversation_id,
                 **{name: max(int(call.get(name) or 0), 0) for name in TOKEN_FIELDS},

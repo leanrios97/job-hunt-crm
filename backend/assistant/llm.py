@@ -129,6 +129,9 @@ def _usage(message):
     return {name: getattr(usage, name, None) or 0 for name in USAGE_FIELDS}
 
 
+# The token fields and kind of a reported call; usage/tests/test_contract.py pins them to
+# what the usage app stores (this module never imports it).
+PLAIN_KIND = "message"
 CALL_FIELDS = (
     "input_tokens", "output_tokens", "cache_creation_5m_input_tokens",
     "cache_creation_1h_input_tokens", "cache_read_input_tokens",
@@ -164,10 +167,10 @@ def calls(message):
         iterations = getattr(usage, "iterations", None) or []
         if iterations:
             return [
-                _call(it, getattr(it, "model", None) or message.model, getattr(it, "type", None) or "message")
+                _call(it, getattr(it, "model", None) or message.model, getattr(it, "type", None) or PLAIN_KIND)
                 for it in iterations
             ]
-        return [_call(usage, message.model, "message")]
+        return [_call(usage, message.model, PLAIN_KIND)]
     except Exception:
         logger.exception("Could not read the usage of a model response")
         return []

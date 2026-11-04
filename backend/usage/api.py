@@ -8,37 +8,35 @@ from rest_framework import serializers, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from . import prices, summary
-from .models import ModelPrice
+from . import periods, prices, summary
+from .models import PRICE_DECIMALS, PRICE_DIGITS, PRICE_FIELDS, ModelPrice
 from .pricing import PriceBook
 
-HTTP_BAD_GATEWAY = 502
+
+def _price_field():
+    return serializers.DecimalField(
+        max_digits=PRICE_DIGITS, decimal_places=PRICE_DECIMALS, min_value=0, coerce_to_string=False
+    )
 
 
 class ModelPriceSerializer(serializers.ModelSerializer):
-    input_per_mtok = serializers.DecimalField(max_digits=12, decimal_places=6, min_value=0, coerce_to_string=False)
-    output_per_mtok = serializers.DecimalField(max_digits=12, decimal_places=6, min_value=0, coerce_to_string=False)
-    cache_write_5m_per_mtok = serializers.DecimalField(
-        max_digits=12, decimal_places=6, min_value=0, coerce_to_string=False
-    )
-    cache_write_1h_per_mtok = serializers.DecimalField(
-        max_digits=12, decimal_places=6, min_value=0, coerce_to_string=False
-    )
-    cache_read_per_mtok = serializers.DecimalField(
-        max_digits=12, decimal_places=6, min_value=0, coerce_to_string=False
-    )
     effective_from = serializers.DateTimeField(required=False)
 
     class Meta:
         model = ModelPrice
         fields = [
-            "id", "model",
-            "input_per_mtok", "output_per_mtok", "cache_write_5m_per_mtok", "cache_write_1h_per_mtok",
-            "cache_read_per_mtok", "currency", "effective_from", "source", "source_url", "created_at",
+            "id", "model", *PRICE_FIELDS,
+            "currency", "effective_from", "source", "source_url", "created_at",
         ]
         read_only_fields = ["currency", "source", "source_url", "created_at"]
         # The (model, effective_from) uniqueness is checked in create() with a clear message.
         validators = []
+
+    def get_fields(self):
+        fields = super().get_fields()
+        for name in PRICE_FIELDS:
+            fields[name] = _price_field()
+        return fields
 
     def validate_model(self, value):
         value = value.strip().lower()
@@ -64,21 +62,21 @@ def _date(value, name):
     try:
         return dt.date.fromisoformat(value)
     except ValueError as exc:
-        raise summary.PeriodError(f"'{name}' must be a date (YYYY-MM-DD).") from exc
+        raise periods.PeriodError(f"'{name}' must be a date (YYYY-MM-DD).") from exc
 
 
 @api_view(["GET"])
 def usage_summary(request):
     params = request.query_params
     try:
-        first, last = summary.period_range(
+        first, last = periods.period_range(
             params.get("period", "30d"),
             timezone.localdate(),
             _date(params.get("from"), "from"),
             _date(params.get("to"), "to"),
         )
         top = int(params.get("top", summary.DEFAULT_TOP))
-    except summary.PeriodError as exc:
+    except periods.PeriodError as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     except ValueError:
         return Response({"detail": "'top' must be a number."}, status=status.HTTP_400_BAD_REQUEST)
@@ -109,5 +107,5 @@ def price_refresh(request):
     try:
         result = prices.refresh()
     except prices.RefreshError as exc:
-        return Response({"detail": str(exc)}, status=HTTP_BAD_GATEWAY)
+        return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
     return Response(result)
