@@ -1,5 +1,6 @@
 import django_filters as filters
 from django.db.models import F, Q
+from django.db.models.functions import Coalesce
 from rest_framework.filters import OrderingFilter
 
 from .models import (
@@ -39,8 +40,17 @@ class JobApplicationFilter(filters.FilterSet):
     work_mode = filters.ChoiceFilter(choices=JobApplication.WorkMode.choices)
     seniority = filters.ChoiceFilter(choices=JobApplication.Seniority.choices)
     salary_currency = filters.ChoiceFilter(choices=JobApplication.Currency.choices)
-    salary_min_gte = filters.NumberFilter(field_name="salary_min", lookup_expr="gte")
-    salary_max_lte = filters.NumberFilter(field_name="salary_max", lookup_expr="lte")
+    # Salary bounds use overlap semantics, so open ranges (only a min or only a max) still
+    # match; rows without any amount never match.
+    salary_min_gte = filters.NumberFilter(
+        method="filter_salary_min_gte",
+        help_text="Postings whose range reaches this amount: max (or min if no max) >= value.",
+    )
+    salary_max_lte = filters.NumberFilter(
+        method="filter_salary_max_lte",
+        help_text="Postings whose range starts at or below this amount: "
+        "min (or max if no min) <= value.",
+    )
 
     class Meta:
         model = JobApplication
@@ -59,6 +69,16 @@ class JobApplicationFilter(filters.FilterSet):
         if value is None:
             return queryset
         return queryset.stale() if value else queryset.not_stale()
+
+    def filter_salary_min_gte(self, queryset, name, value):
+        return queryset.alias(salary_top=Coalesce("salary_max", "salary_min")).filter(
+            salary_top__gte=value
+        )
+
+    def filter_salary_max_lte(self, queryset, name, value):
+        return queryset.alias(salary_bottom=Coalesce("salary_min", "salary_max")).filter(
+            salary_bottom__lte=value
+        )
 
     def filter_has_next_action(self, queryset, name, value):
         # Any recorded next step, whatever the status (closed ones included).

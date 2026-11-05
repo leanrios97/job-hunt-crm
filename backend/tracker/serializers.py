@@ -205,15 +205,15 @@ def validate_salary_range(instance, attrs):
 
     Fields missing from `attrs` (a partial update) fall back to the stored values.
     """
-    def value(field, empty):
+    def current_or_stored(field, empty):
         return attrs.get(field, getattr(instance, field) if instance else empty)
 
-    low, high = value("salary_min", None), value("salary_max", None)
+    low, high = current_or_stored("salary_min", None), current_or_stored("salary_max", None)
     if low is not None and high is not None and high < low:
         raise serializers.ValidationError(
             {"salary_max": "The maximum salary cannot be lower than the minimum."}
         )
-    if (low is not None or high is not None) and not value("salary_currency", ""):
+    if (low is not None or high is not None) and not current_or_stored("salary_currency", ""):
         raise serializers.ValidationError(
             {"salary_currency": "Choose the currency of the salary range."}
         )

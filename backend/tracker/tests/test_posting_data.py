@@ -156,6 +156,35 @@ def test_choices_expose_posting_choices(api):
     assert [c["value"] for c in body["salary_period"]] == ["monthly", "yearly", "hourly"]
 
 
+def test_salary_filters_treat_open_ranges_as_overlap(api, make_application):
+    # salary_min_gte=X: the range reaches X; salary_max_lte=Y: the range starts at or below Y.
+    min_only = make_application(salary_min=Decimal("2500"), salary_currency="USD")
+    max_only = make_application(salary_max=Decimal("1800"), salary_currency="USD")
+    wide = make_application(
+        salary_min=Decimal("1000"), salary_max=Decimal("3000"), salary_currency="USD"
+    )
+    make_application()  # no amounts: never matches a salary filter
+    assert ids(api.get(APPS, {"salary_min_gte": "2000"})) == sorted([min_only.id, wide.id])
+    assert ids(api.get(APPS, {"salary_min_gte": "1800"})) == sorted(
+        [min_only.id, max_only.id, wide.id]
+    )
+    assert ids(api.get(APPS, {"salary_max_lte": "2000"})) == sorted([max_only.id, wide.id])
+    assert ids(api.get(APPS, {"salary_max_lte": "2500"})) == sorted(
+        [min_only.id, max_only.id, wide.id]
+    )
+    assert ids(api.get(APPS, {"salary_min_gte": "2000", "salary_max_lte": "2600"})) == sorted(
+        [min_only.id, wide.id]
+    )
+
+
+def test_salary_period_without_amounts_is_accepted(api, make_application):
+    app = make_application()
+    res = api.patch(f"{APPS}{app.id}/", {"salary_period": "yearly"}, format="json")
+    assert res.status_code == 200, res.json()
+    assert res.json()["salary_period"] == "yearly"
+    assert res.json()["salary_currency"] == ""
+
+
 @pytest.mark.parametrize(
     "column",
     ["job_description", "location", "salary_currency", "salary_period", "seniority", "work_mode"],
