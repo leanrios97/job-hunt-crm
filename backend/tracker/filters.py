@@ -35,6 +35,12 @@ class JobApplicationFilter(filters.FilterSet):
     next_action_due_after = filters.DateFilter(field_name="next_action_due", lookup_expr="gte")
     next_action_due_before = filters.DateFilter(field_name="next_action_due", lookup_expr="lte")
     has_next_action = filters.BooleanFilter(method="filter_has_next_action")
+    # Posting data. Choice filters reject unknown values with a 400.
+    work_mode = filters.ChoiceFilter(choices=JobApplication.WorkMode.choices)
+    seniority = filters.ChoiceFilter(choices=JobApplication.Seniority.choices)
+    salary_currency = filters.ChoiceFilter(choices=JobApplication.Currency.choices)
+    salary_min_gte = filters.NumberFilter(field_name="salary_min", lookup_expr="gte")
+    salary_max_lte = filters.NumberFilter(field_name="salary_max", lookup_expr="lte")
 
     class Meta:
         model = JobApplication

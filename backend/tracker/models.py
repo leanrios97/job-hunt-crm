@@ -263,6 +263,27 @@ class JobApplicationQuerySet(models.QuerySet):
 
 
 class JobApplication(TimestampedModel):
+    class Currency(models.TextChoices):
+        ARS = "ARS", "ARS"
+        USD = "USD", "USD"
+        EUR = "EUR", "EUR"
+
+    class SalaryPeriod(models.TextChoices):
+        MONTHLY = "monthly", "Monthly"
+        YEARLY = "yearly", "Yearly"
+        HOURLY = "hourly", "Hourly"
+
+    class WorkMode(models.TextChoices):
+        REMOTE = "remote", "Remote"
+        HYBRID = "hybrid", "Hybrid"
+        ONSITE = "onsite", "On-site"
+
+    class Seniority(models.TextChoices):
+        JUNIOR = "junior", "Junior"
+        SEMI_SENIOR = "semi_senior", "Semi-senior"
+        SENIOR = "senior", "Senior"
+        LEAD = "lead", "Lead"
+
     company = models.ForeignKey(Company, on_delete=models.PROTECT, related_name="applications")
     position_title = models.CharField(max_length=200)
     job_url = models.URLField(max_length=500, blank=True)
@@ -292,7 +313,23 @@ class JobApplication(TimestampedModel):
     )
     applied_at = models.DateField(null=True, blank=True, default=local_today)
     last_contact_at = models.DateField(null=True, blank=True)
+    # The user's own ask ("pretensión"), free text; the posting's range is below.
     salary_expectation = models.CharField(max_length=120, blank=True)
+    # Posting data: what the job ad offers. Amounts need a currency (API-validated).
+    salary_min = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+    )
+    salary_max = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+    )
+    salary_currency = models.CharField(max_length=3, choices=Currency.choices, blank=True)
+    salary_period = models.CharField(max_length=10, choices=SalaryPeriod.choices, blank=True)
+    work_mode = models.CharField(max_length=10, choices=WorkMode.choices, blank=True)
+    location = models.CharField(max_length=120, blank=True)
+    seniority = models.CharField(max_length=20, choices=Seniority.choices, blank=True)
+    job_description = models.TextField(blank=True)
     contacts = models.ManyToManyField(Contact, blank=True, related_name="applications")
     cv_variant = models.ForeignKey(
         "resume.CVVariant",

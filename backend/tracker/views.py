@@ -302,6 +302,10 @@ def choices(request):
             "stage_reached": _catalog_choices(ApplicationStage),
             "source": _catalog_choices(ApplicationSource),
             "event_type": _choices(ApplicationEvent.EventType),
+            "work_mode": _choices(JobApplication.WorkMode),
+            "seniority": _choices(JobApplication.Seniority),
+            "salary_currency": _choices(JobApplication.Currency),
+            "salary_period": _choices(JobApplication.SalaryPeriod),
         }
     )
 

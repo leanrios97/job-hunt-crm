@@ -194,6 +194,31 @@ class CatalogKeyField(serializers.SlugRelatedField):
         return item
 
 
+POSTING_FIELDS = (
+    "salary_min", "salary_max", "salary_currency", "salary_period", "work_mode", "location",
+    "seniority", "job_description",
+)
+
+
+def validate_salary_range(instance, attrs):
+    """The posting's range: max >= min when both are set; any amount needs a currency.
+
+    Fields missing from `attrs` (a partial update) fall back to the stored values.
+    """
+    def value(field, empty):
+        return attrs.get(field, getattr(instance, field) if instance else empty)
+
+    low, high = value("salary_min", None), value("salary_max", None)
+    if low is not None and high is not None and high < low:
+        raise serializers.ValidationError(
+            {"salary_max": "The maximum salary cannot be lower than the minimum."}
+        )
+    if (low is not None or high is not None) and not value("salary_currency", ""):
+        raise serializers.ValidationError(
+            {"salary_currency": "Choose the currency of the salary range."}
+        )
+
+
 class JobApplicationSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="company.name", read_only=True)
     contacts_detail = ContactSummarySerializer(source="contacts", many=True, read_only=True)
@@ -210,7 +235,8 @@ class JobApplicationSerializer(serializers.ModelSerializer):
         model = JobApplication
         fields = [
             "id", "company", "company_name", "position_title", "job_url", "source", "status",
-            "stage_reached", "applied_at", "last_contact_at", "salary_expectation", "contacts",
+            "stage_reached", "applied_at", "last_contact_at", "salary_expectation",
+            *POSTING_FIELDS, "contacts",
             "contacts_detail", "cv_variant", "cv_variant_name", "notes", "next_action",
             "next_action_due", "next_action_overdue", "next_action_due_today",
             "days_since_last_contact", "is_stale", "created_at", "updated_at",
@@ -219,6 +245,7 @@ class JobApplicationSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         self._validate_next_action(attrs)
+        validate_salary_range(self.instance, attrs)
         if self.instance is None:
             # Omitted catalog fields take the catalog default; without one, say so
             # instead of failing on the NOT NULL column.
