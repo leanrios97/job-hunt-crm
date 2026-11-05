@@ -3,6 +3,7 @@
 import json
 import logging
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable
 
 from django.db import transaction
@@ -121,6 +122,11 @@ def integer(description, nullable=False):
 
 def number(description, nullable=False):
     return {"type": ["number", "null"] if nullable else "number", "description": description}
+
+
+def two_decimals(value):
+    """A JSON number as a Decimal rounded half-up to cents, e.g. 0.1 + 0.2 -> 0.30."""
+    return Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def boolean(description):

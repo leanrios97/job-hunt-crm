@@ -13,7 +13,6 @@ from tracker.models import (
     Prospect,
     local_today,
 )
-
 from tracker.serializers import POSTING_FIELDS
 
 from .. import attachments as files

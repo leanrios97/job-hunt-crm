@@ -540,3 +540,23 @@ def test_registry_is_a_package_with_named_modules():
     from assistant.tools import read, registry, rows, write  # noqa: F401
 
     assert tools.register_tool is registry.register_tool
+
+
+def test_float_amounts_are_rounded_to_two_decimals(make_application):
+    app = make_application()
+    ok(
+        "update_application",
+        id=app.pk,
+        salary_min=0.1 + 0.2,
+        salary_max=1000.005,
+        salary_currency="USD",
+    )
+    app.refresh_from_db()
+    assert (app.salary_min, app.salary_max) == (Decimal("0.30"), Decimal("1000.01"))
+
+
+def test_amount_descriptions_mention_two_decimals():
+    from assistant.tools.write import APPLICATION_FIELDS
+
+    for field in ("salary_min", "salary_max"):
+        assert "up to 2 decimals" in APPLICATION_FIELDS[field]["description"]

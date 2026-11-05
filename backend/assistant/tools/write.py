@@ -16,7 +16,7 @@ from tracker.serializers import (
     complete_next_action,
 )
 
-from .registry import ToolError, id_list, integer, number, register_tool, string
+from .registry import ToolError, id_list, integer, number, register_tool, string, two_decimals
 from .rows import (
     APPLICATIONS,
     CONTACTS,
@@ -137,8 +137,12 @@ APPLICATION_FIELDS = {
     "stage_reached": string("Furthest stage reached, a stage key (see list_catalog)."),
     "applied_at": string(f"Date applied, {DATE}", nullable=True),
     "salary_expectation": string("The user's own salary ask, free text."),
-    "salary_min": number("Minimum salary the posting offers, or null.", nullable=True),
-    "salary_max": number("Maximum salary the posting offers, or null.", nullable=True),
+    "salary_min": number(
+        "Minimum salary the posting offers (up to 2 decimals), or null.", nullable=True
+    ),
+    "salary_max": number(
+        "Maximum salary the posting offers (up to 2 decimals), or null.", nullable=True
+    ),
     "salary_currency": string(
         "Currency of the posting's range; required with any amount.",
         enum=["", *JobApplication.Currency.values],
@@ -161,6 +165,18 @@ APPLICATION_FIELDS = {
 }
 
 
+AMOUNT_FIELDS = ("salary_min", "salary_max")
+
+
+def application_payload(arguments):
+    """The serializer payload with float amounts rounded to cents, which the field stores."""
+    data = payload(arguments)
+    for field in AMOUNT_FIELDS:
+        if data.get(field) is not None:
+            data[field] = two_decimals(data[field])
+    return data
+
+
 @register_tool(
     "create_application",
     "Create a job application for an existing company (find or create the company first). "
@@ -170,7 +186,8 @@ APPLICATION_FIELDS = {
     writes=True,
 )
 def create_application(arguments):
-    return application_row(save(JobApplicationSerializer(data=payload(arguments), context={})))
+    serializer = JobApplicationSerializer(data=application_payload(arguments), context={})
+    return application_row(save(serializer))
 
 
 @register_tool(
@@ -183,7 +200,9 @@ def create_application(arguments):
 )
 def update_application(arguments):
     app = get(APPLICATIONS, arguments["id"], "Application")
-    serializer = JobApplicationSerializer(app, data=payload(arguments), partial=True, context={})
+    serializer = JobApplicationSerializer(
+        app, data=application_payload(arguments), partial=True, context={}
+    )
     return application_row(save(serializer))
 
 
