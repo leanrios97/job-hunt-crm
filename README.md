@@ -133,6 +133,180 @@ On Windows: in Git Bash use `"$(pwd -W)/backups/auto:/restore:ro"` and prefix st
 
 Why Vite instead of Next.js: Django already owns the API and the data, and server-side rendering adds nothing to a local personal tool. The Vite dev server proxies `/api` to Django, so there is no CORS setup in development.
 
+## Architecture
+
+Backend apps: `tracker` (companies, contacts, applications, events, attachments, prospects, catalogs, notifications, metrics), `resume` (profile and CV variants), `assistant` (LangGraph chat agent) and `usage` (Claude token usage and prices). The frontend is a React SPA; newer features live as modules under `frontend/src/modules`, older ones under `frontend/src/api`, `components` and `pages`.
+
+### Containers and data (Docker)
+
+```mermaid
+flowchart LR
+  browser["Browser"] -->|"localhost:8080"| nginx
+  subgraph frontend["frontend container"]
+    nginx["nginx: built React SPA, proxy for /api, /admin, /static"]
+  end
+  subgraph backend["backend container"]
+    django["Django + DRF on gunicorn"]
+    agent["Assistant: LangGraph agent"]
+  end
+  nginx -->|"/api/ (SSE unbuffered)"| django
+  django --> agent
+  agent -->|"streamed Messages API"| anthropic["Anthropic API"]
+  subgraph volume["crm-data volume at /data"]
+    crmdb[("db.sqlite3: CRM, profile, conversations, usage")]
+    chkdb[("assistant.sqlite3: LangGraph checkpoints")]
+    media["media: uploaded files"]
+  end
+  django --> crmdb
+  django --> media
+  agent --> chkdb
+  backup["backup container: backup_db + backup_media every 24h"] -->|"read-only mount"| volume
+  backup --> host[("host folder ./backups/auto")]
+  django -.->|"pre-migrate snapshot"| host
+```
+
+### Core data model
+
+Key fields and relations only. `status`, `source` and `stage_reached` on an application point to the editable catalogs by `key` (only the status catalog is drawn). Profile also owns education, skills and projects, which CV variants select like experiences.
+
+```mermaid
+erDiagram
+  COMPANY ||--o{ JOB_APPLICATION : "has"
+  COMPANY |o--o{ CONTACT : "employs"
+  JOB_APPLICATION }o--o{ CONTACT : "involves"
+  APPLICATION_STATUS ||--o{ JOB_APPLICATION : "status key"
+  JOB_APPLICATION ||--o{ APPLICATION_EVENT : "timeline"
+  CONTACT |o--o{ APPLICATION_EVENT : "takes part in"
+  JOB_APPLICATION |o--o{ ATTACHMENT : "files"
+  COMPANY ||--o{ PROSPECT : "targeted by"
+  PROSPECT ||--o{ PROSPECT_EVENT : "timeline"
+  PROSPECT |o--o| JOB_APPLICATION : "converted to"
+  CV_VARIANT |o--o{ JOB_APPLICATION : "sent with"
+  PROFILE ||--o{ EXPERIENCE : "has"
+  CV_VARIANT }o--o{ EXPERIENCE : "selects"
+  JOB_APPLICATION |o--o{ CONVERSATION : "linked to"
+  CONVERSATION |o..o{ USAGE_RECORD : "thread_id, no FK"
+  MODEL_PRICE }o..o{ USAGE_RECORD : "priced by model name"
+
+  COMPANY {
+    string name UK
+  }
+  CONTACT {
+    string full_name
+    string email
+  }
+  JOB_APPLICATION {
+    string position_title
+    string status FK
+    string source FK
+    string stage_reached FK
+    date applied_at
+    date last_contact_at
+    string salary_expectation
+    date next_action_due
+  }
+  APPLICATION_STATUS {
+    string key UK
+    bool counts_as_active
+    bool is_closed
+  }
+  APPLICATION_EVENT {
+    date date
+    string event_type
+  }
+  ATTACHMENT {
+    string original_name
+    string media_type
+    datetime deleted_at
+  }
+  PROSPECT {
+    string status
+    string channel
+  }
+  CV_VARIANT {
+    string name
+    string language
+  }
+  CONVERSATION {
+    string thread_id UK
+    string title
+  }
+  USAGE_RECORD {
+    string model
+    string thread_id
+    int input_tokens
+    int output_tokens
+  }
+  MODEL_PRICE {
+    string model
+    decimal input_per_mtok
+    decimal output_per_mtok
+    datetime effective_from
+  }
+```
+
+### One assistant chat turn
+
+```mermaid
+sequenceDiagram
+  participant UI as Chat bubble
+  participant API as POST /api/assistant/chat/
+  participant W as Turn worker thread
+  participant G as LangGraph agent
+  participant AI as Anthropic API
+  participant DB as db.sqlite3
+  participant CP as assistant.sqlite3
+
+  UI->>API: thread_id, message, context
+  API->>W: take the thread lease and a worker slot
+  API-->>UI: SSE stream starts
+  W->>G: stream the new message
+  loop until the model answers without tool calls
+    G->>AI: history and tool definitions
+    AI-->>G: streamed reply text and tool calls
+    G-->>UI: token events, then a status event per tool started
+    G->>DB: run tools: search, read, create, update via DRF serializers
+    G->>CP: save checkpoint
+  end
+  W->>DB: index the Conversation row once a checkpoint is saved
+  W->>DB: record usage once per turn, one UsageRecord per billed call
+  W->>W: release the lease
+  W-->>UI: done event with mutated flag
+```
+
+While idle the stream sends a `: keepalive` comment every 15 s; closing it cancels the turn before its next model call or tool.
+
+### Application status lifecycle
+
+Based on the built-in statuses seeded by `tracker/migrations/0004_seed_catalog.py`. This is the typical flow, not a rule: the API accepts any active status from any other, and **Settings** can rename, add, reorder or deactivate statuses, so your list may differ.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> draft
+  [*] --> Active: new application, default applied
+  draft --> Active: applied
+  state Active {
+    [*] --> applied
+    applied --> in_review
+    in_review --> interviewing
+    interviewing --> technical_test
+    technical_test --> interviewing
+    interviewing --> offer
+    technical_test --> offer
+  }
+  Active --> hired: offer accepted
+  Active --> rejected
+  Active --> ghosted
+  Active --> withdrawn
+  hired --> [*]
+  rejected --> [*]
+  ghosted --> [*]
+  withdrawn --> [*]
+```
+
+`Active` groups the statuses that count as active (they drive the stale rule and reminders); `hired`, `rejected`, `ghosted` and `withdrawn` are closed. `draft` is neither. Nothing moves an application to `ghosted` automatically.
+
 ## Setup
 
 Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you) and Node.js 20+.
@@ -255,6 +429,7 @@ All endpoints live under `/api/` and list endpoints are paginated (25 per page, 
 
 ## Roadmap
 
-- Scraping of job boards (LinkedIn, Indeed, Computrabajo) to import postings is a future phase.
-- CSV export, attachments per application.
-- Email or browser push for stale-application reminders (today they are in-app only).
+The prioritized plan (posting data, an opportunities inbox, dashboard trends, assistant and interview features) lives in [docs/roadmap.md](docs/roadmap.md). Smaller ideas not scheduled yet:
+
+- CSV export.
+- Email or browser push for reminders (today they are in-app only).
