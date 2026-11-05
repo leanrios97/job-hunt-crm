@@ -11,6 +11,14 @@ export type ApplicationFormState = {
   applied_at: string
   last_contact_at: string
   salary_expectation: string
+  salary_min: string
+  salary_max: string
+  salary_currency: JobApplication['salary_currency']
+  salary_period: JobApplication['salary_period']
+  work_mode: JobApplication['work_mode']
+  location: string
+  seniority: JobApplication['seniority']
+  job_description: string
   contacts: string[]
   cv_variant: string
   notes: string
@@ -42,6 +50,14 @@ export function emptyForm(choices: CatalogDefaults | undefined, today: string): 
     applied_at: today,
     last_contact_at: '',
     salary_expectation: '',
+    salary_min: '',
+    salary_max: '',
+    salary_currency: '',
+    salary_period: '',
+    work_mode: '',
+    location: '',
+    seniority: '',
+    job_description: '',
     contacts: [],
     cv_variant: '',
     notes: '',
@@ -61,6 +77,14 @@ export function fromApplication(a: JobApplication): ApplicationFormState {
     applied_at: a.applied_at ?? '',
     last_contact_at: a.last_contact_at ?? '',
     salary_expectation: a.salary_expectation,
+    salary_min: a.salary_min ?? '',
+    salary_max: a.salary_max ?? '',
+    salary_currency: a.salary_currency,
+    salary_period: a.salary_period,
+    work_mode: a.work_mode,
+    location: a.location,
+    seniority: a.seniority,
+    job_description: a.job_description,
     contacts: a.contacts.map(String),
     cv_variant: a.cv_variant ? String(a.cv_variant) : '',
     notes: a.notes,
@@ -70,13 +94,16 @@ export function fromApplication(a: JobApplication): ApplicationFormState {
 }
 
 /**
- * What the form sends: numbers for ids, null for empty dates and no CV variant, a trimmed
- * next step. A blank catalog key (an empty catalog) is left out so the backend default applies.
+ * What the form sends: numbers for ids, null for empty dates, salary amounts and no CV
+ * variant, a trimmed next step. A blank catalog key (an empty catalog) is left out so the
+ * backend default applies.
  */
 export function toPayload(form: ApplicationFormState): ApplicationPayload {
   const payload: ApplicationPayload = {
     ...form,
     company: Number(form.company),
+    salary_min: form.salary_min.trim() || null,
+    salary_max: form.salary_max.trim() || null,
     applied_at: form.applied_at || null,
     last_contact_at: form.last_contact_at || null,
     next_action: form.next_action.trim(),

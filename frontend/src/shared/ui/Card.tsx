@@ -9,7 +9,8 @@ export function Card({ title, actions, children, className = '' }: { title?: Rea
           {actions}
         </div>
       )}
-      <div className="p-4">{children}</div>
+      {/* A collapsed card passes no children: no empty padded body under its title. */}
+      {children != null && children !== false && <div className="p-4">{children}</div>}
     </section>
   )
 }

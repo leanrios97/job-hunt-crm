@@ -237,3 +237,58 @@ describe('ApplicationDetailPage loading', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
   })
 })
+
+describe('ApplicationDetailPage posting data', () => {
+  it('shows the posted range, work mode, location, seniority and the expectation apart', async () => {
+    application = makeApplication({
+      salary_min: '2000.00',
+      salary_max: '2800.00',
+      salary_currency: 'USD',
+      salary_period: 'monthly',
+      work_mode: 'hybrid',
+      location: 'Córdoba',
+      seniority: 'semi_senior',
+      salary_expectation: '3000 USD',
+    })
+    renderDetail()
+    const range = await screen.findByText(/^USD\s2,000 – 2,800 \/ month$/)
+    expect(range).toBeInTheDocument()
+    const details = screen.getByRole('definition', { name: 'Posted range' })
+    expect(details).toHaveTextContent(/USD\s2,000/)
+    expect(screen.getByRole('definition', { name: 'Work mode' })).toHaveTextContent('Hybrid')
+    expect(screen.getByRole('definition', { name: 'Location' })).toHaveTextContent('Córdoba')
+    expect(screen.getByRole('definition', { name: 'Seniority' })).toHaveTextContent('Semi-senior')
+    expect(screen.getByRole('definition', { name: 'Your salary expectation' })).toHaveTextContent('3000 USD')
+  })
+
+  it('formats the range in Spanish', async () => {
+    const { default: i18n } = await import('../../../../shared/i18n')
+    await i18n.changeLanguage('es')
+    application = makeApplication({ salary_min: '2000.00', salary_max: '2800.00', salary_currency: 'USD', salary_period: 'monthly' })
+    renderDetail()
+    expect(await screen.findByText(/^USD\s2\.000 – 2\.800 \/ mes$/)).toBeInTheDocument()
+  })
+
+  it('keeps the job description in its own collapsible card, preserving line breaks', async () => {
+    const user = userEvent.setup()
+    application = makeApplication({ job_description: 'Python\nDjango', notes: 'My notes' })
+    renderDetail()
+    const toggle = await screen.findByRole('button', { name: 'Show job description' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(/Python/)).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: 'Hide job description' })).toHaveAttribute('aria-expanded', 'true')
+    const text = screen.getByText(/Python/)
+    expect(text.textContent).toBe('Python\nDjango')
+    expect(text).toHaveClass('whitespace-pre-line')
+    expect(text).not.toHaveTextContent('My notes')
+  })
+
+  it('has no job description card without a description', async () => {
+    renderDetail()
+    await screen.findByRole('region', { name: 'Next step' })
+    expect(screen.queryByRole('heading', { name: 'Job description' })).not.toBeInTheDocument()
+    expect(screen.getByRole('definition', { name: 'Posted range' })).toHaveTextContent('—')
+  })
+})

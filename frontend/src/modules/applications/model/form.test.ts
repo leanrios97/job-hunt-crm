@@ -40,6 +40,14 @@ describe('fromApplication / toPayload', () => {
       applied_at: '2026-10-01',
       last_contact_at: '2026-10-10',
       salary_expectation: '',
+      salary_min: null,
+      salary_max: null,
+      salary_currency: '',
+      salary_period: '',
+      work_mode: '',
+      location: '',
+      seniority: '',
+      job_description: '',
       contacts: [3, 4],
       cv_variant: 7,
       notes: '',
@@ -51,6 +59,49 @@ describe('fromApplication / toPayload', () => {
   it('sends empty dates and no CV variant as null and trims the next step', () => {
     const form = { ...fromApplication(makeApplication()), applied_at: '', last_contact_at: '', cv_variant: '', next_action: '  ', next_action_due: '' }
     expect(toPayload(form)).toMatchObject({ applied_at: null, last_contact_at: null, cv_variant: null, next_action: '', next_action_due: null })
+  })
+
+  it('round-trips the posting data', () => {
+    const app = makeApplication({
+      salary_min: '2000.00',
+      salary_max: '2800.50',
+      salary_currency: 'USD',
+      salary_period: 'monthly',
+      work_mode: 'remote',
+      location: 'Córdoba',
+      seniority: 'senior',
+      job_description: 'Line one\nLine two',
+    })
+    const form = fromApplication(app)
+    expect(form).toMatchObject({ salary_min: '2000.00', salary_max: '2800.50', work_mode: 'remote' })
+    expect(toPayload(form)).toMatchObject({
+      salary_min: '2000.00',
+      salary_max: '2800.50',
+      salary_currency: 'USD',
+      salary_period: 'monthly',
+      work_mode: 'remote',
+      location: 'Córdoba',
+      seniority: 'senior',
+      job_description: 'Line one\nLine two',
+    })
+  })
+
+  it('sends blank salary amounts as null and trims typed ones', () => {
+    const form = { ...fromApplication(makeApplication()), salary_min: ' 1500 ', salary_max: '  ' }
+    expect(toPayload(form)).toMatchObject({ salary_min: '1500', salary_max: null })
+  })
+
+  it('starts a new form with empty posting data', () => {
+    expect(emptyForm(choices, '2026-11-03')).toMatchObject({
+      salary_min: '',
+      salary_max: '',
+      salary_currency: '',
+      salary_period: '',
+      work_mode: '',
+      location: '',
+      seniority: '',
+      job_description: '',
+    })
   })
 
   it('leaves out a blank catalog key so the backend default applies', () => {

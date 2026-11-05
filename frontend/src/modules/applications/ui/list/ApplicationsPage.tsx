@@ -8,6 +8,7 @@ import { companies } from '../../../companies'
 import { useApplications } from '../../hooks'
 import { contacts } from '../../legacy'
 import { VIEW_PARAM, useViewMode, type ViewMode } from '../board/useViewMode'
+import { usePostingOptions } from '../posting/options'
 import { ApplicationsTable } from './ApplicationsTable'
 import { LazyBoard } from './LazyBoard'
 
@@ -17,6 +18,8 @@ const FILTER_KEYS = [
   'contact',
   'source',
   'stage_reached',
+  'work_mode',
+  'seniority',
   'applied_at_after',
   'applied_at_before',
   'is_stale',
@@ -34,6 +37,7 @@ export function ApplicationsPage() {
   const { data: choices } = useLocalizedChoices()
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
+  const postingOptions = usePostingOptions()
   const ordering = filters.ordering || '-applied_at'
   const page = Number(filters.page) || 1
   const [searchText, setSearchText] = useDebouncedFilter(filters.search, (search) => update({ search }))
@@ -100,6 +104,20 @@ export function ApplicationsPage() {
           options={choices?.stage_reached ?? []}
           value={filters.stage_reached}
           onChange={(e) => update({ stage_reached: e.target.value })}
+        />
+        <SelectField
+          label={t('applications.posting.workMode')}
+          emptyLabel={t('common.any')}
+          options={postingOptions.work_mode}
+          value={filters.work_mode}
+          onChange={(e) => update({ work_mode: e.target.value })}
+        />
+        <SelectField
+          label={t('applications.posting.seniority')}
+          emptyLabel={t('common.any')}
+          options={postingOptions.seniority}
+          value={filters.seniority}
+          onChange={(e) => update({ seniority: e.target.value })}
         />
         <TextField label={t('applications.appliedFrom')} type="date" value={filters.applied_at_after} onChange={(e) => update({ applied_at_after: e.target.value })} />
         <TextField label={t('applications.appliedTo')} type="date" value={filters.applied_at_before} onChange={(e) => update({ applied_at_before: e.target.value })} />

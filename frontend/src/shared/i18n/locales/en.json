@@ -209,7 +209,6 @@
     "deleteConfirm": "Delete this application and its timeline?",
     "details": "Details",
     "daysAgo": "({{count}} days ago)",
-    "salary": "Salary",
     "cvVariant": "CV variant",
     "jobPosting": "Job posting",
     "openPosting": "Open posting",
@@ -235,7 +234,7 @@
     "process": "Process",
     "appliedOn": "Applied on",
     "lastContactHint": "Updated automatically when you log a newer event.",
-    "salaryExpectation": "Salary expectation",
+    "salaryExpectation": "Your salary expectation",
     "cvVariantSent": "CV variant sent",
     "save": "Save application",
     "view": {
@@ -254,7 +253,45 @@
     "selectedContacts": "Selected contacts",
     "removeContact": "Remove {{name}}",
     "createContact": "Create new contact",
-    "uploadFailed": "Files not uploaded ({{failed}} of {{total}}): {{names}}."
+    "uploadFailed": "Files not uploaded ({{failed}} of {{total}}): {{names}}.",
+    "posting": {
+      "section": "Posting details",
+      "salaryMin": "Minimum salary",
+      "salaryMax": "Maximum salary",
+      "currency": "Currency",
+      "period": "Period",
+      "range": "Posted range",
+      "workMode": "Work mode",
+      "seniority": "Seniority",
+      "jobDescription": "Job description",
+      "showDescription": "Show job description",
+      "hideDescription": "Hide job description",
+      "from": "From {{amount}}",
+      "upTo": "Up to {{amount}}",
+      "maxBelowMin": "The maximum cannot be lower than the minimum.",
+      "currencyRequired": "Choose the currency of the range.",
+      "periods": {
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "hourly": "Hourly"
+      },
+      "perPeriod": {
+        "monthly": "month",
+        "yearly": "year",
+        "hourly": "hour"
+      },
+      "workModes": {
+        "remote": "Remote",
+        "hybrid": "Hybrid",
+        "onsite": "On-site"
+      },
+      "seniorities": {
+        "junior": "Junior",
+        "semi_senior": "Semi-senior",
+        "senior": "Senior",
+        "lead": "Lead"
+      }
+    }
   },
   "board": {
     "label": "Applications board",

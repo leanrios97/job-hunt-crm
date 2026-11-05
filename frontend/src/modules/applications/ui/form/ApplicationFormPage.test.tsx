@@ -307,3 +307,70 @@ describe('ApplicationForm next step', () => {
     expect(patch.body).toMatchObject({ next_action: '', next_action_due: null })
   })
 })
+
+describe('ApplicationForm posting data', () => {
+  async function openPosting() {
+    const user = userEvent.setup()
+    renderEdit()
+    const min = await screen.findByRole('spinbutton', { name: 'Minimum salary' })
+    return { user, min }
+  }
+
+  it('groups the posting fields under their own section', async () => {
+    await openPosting()
+    expect(screen.getByRole('heading', { name: 'Posting details' })).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Maximum salary' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Currency' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Period' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Work mode' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Location' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Seniority' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Job description' })).toBeInTheDocument()
+    // The user's own ask stays apart from the posted range.
+    expect(screen.getByRole('textbox', { name: 'Your salary expectation' })).toBeInTheDocument()
+  })
+
+  it('saves the posting data', async () => {
+    const { user, min } = await openPosting()
+    await user.type(min, '2000')
+    await user.type(screen.getByRole('spinbutton', { name: 'Maximum salary' }), '2800')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'USD')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Period' }), 'monthly')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Work mode' }), 'remote')
+    await user.type(screen.getByRole('textbox', { name: 'Location' }), 'Córdoba')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Seniority' }), 'semi_senior')
+    await user.type(screen.getByRole('textbox', { name: 'Job description' }), 'Python{enter}Django')
+    await user.click(screen.getByRole('button', { name: 'Save application' }))
+    await screen.findByText('Detail page')
+    const [patch] = posts('/api/applications/1/')
+    expect(patch.body).toMatchObject({
+      salary_min: '2000',
+      salary_max: '2800',
+      salary_currency: 'USD',
+      salary_period: 'monthly',
+      work_mode: 'remote',
+      location: 'Córdoba',
+      seniority: 'semi_senior',
+      job_description: 'Python\nDjango',
+    })
+  })
+
+  it('asks for a currency when an amount is set, without submitting', async () => {
+    const { user, min } = await openPosting()
+    await user.type(min, '2000')
+    await user.click(screen.getByRole('button', { name: 'Save application' }))
+    expect(await screen.findByText('Choose the currency of the range.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveAttribute('aria-invalid', 'true')
+    expect(posts('/api/applications/')).toHaveLength(0)
+  })
+
+  it('rejects a maximum below the minimum, without submitting', async () => {
+    const { user, min } = await openPosting()
+    await user.type(min, '3000')
+    await user.type(screen.getByRole('spinbutton', { name: 'Maximum salary' }), '2000')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'ARS')
+    await user.click(screen.getByRole('button', { name: 'Save application' }))
+    expect(await screen.findByText('The maximum cannot be lower than the minimum.')).toBeInTheDocument()
+    expect(posts('/api/applications/')).toHaveLength(0)
+  })
+})

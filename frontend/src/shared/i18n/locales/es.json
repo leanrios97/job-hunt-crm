@@ -209,7 +209,6 @@
     "deleteConfirm": "¿Eliminar esta postulación y su historial?",
     "details": "Detalles",
     "daysAgo": "(hace {{count}} días)",
-    "salary": "Salario",
     "cvVariant": "Variante de CV",
     "jobPosting": "Aviso",
     "openPosting": "Abrir aviso",
@@ -254,7 +253,45 @@
     "selectedContacts": "Contactos seleccionados",
     "removeContact": "Quitar a {{name}}",
     "createContact": "Crear contacto nuevo",
-    "uploadFailed": "Archivos sin subir ({{failed}} de {{total}}): {{names}}."
+    "uploadFailed": "Archivos sin subir ({{failed}} de {{total}}): {{names}}.",
+    "posting": {
+      "section": "Datos del aviso",
+      "salaryMin": "Salario mínimo",
+      "salaryMax": "Salario máximo",
+      "currency": "Moneda",
+      "period": "Período",
+      "range": "Rango del aviso",
+      "workMode": "Modalidad",
+      "seniority": "Seniority",
+      "jobDescription": "Descripción del puesto",
+      "showDescription": "Mostrar descripción del puesto",
+      "hideDescription": "Ocultar descripción del puesto",
+      "from": "Desde {{amount}}",
+      "upTo": "Hasta {{amount}}",
+      "maxBelowMin": "El máximo no puede ser menor que el mínimo.",
+      "currencyRequired": "Indica la moneda del rango.",
+      "periods": {
+        "monthly": "Mensual",
+        "yearly": "Anual",
+        "hourly": "Por hora"
+      },
+      "perPeriod": {
+        "monthly": "mes",
+        "yearly": "año",
+        "hourly": "hora"
+      },
+      "workModes": {
+        "remote": "Remoto",
+        "hybrid": "Híbrido",
+        "onsite": "Presencial"
+      },
+      "seniorities": {
+        "junior": "Junior",
+        "semi_senior": "Semi senior",
+        "senior": "Senior",
+        "lead": "Líder"
+      }
+    }
   },
   "board": {
     "label": "Tablero de postulaciones",

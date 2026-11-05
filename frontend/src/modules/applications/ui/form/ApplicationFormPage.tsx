@@ -10,7 +10,9 @@ import { useApplication, useSaveApplication } from '../../hooks'
 import { contacts, ContactsPicker, cvVariants } from '../../legacy'
 import { emptyForm, fromApplication, toPayload, type ApplicationFormState } from '../../model/form'
 import { nextActionErrors } from '../../model/nextAction'
+import { postingErrors } from '../../model/posting'
 import type { JobApplication } from '../../model/types'
+import { PostingSection } from './PostingSection'
 
 // Quick picks count from today in the user's zone (lib/format DISPLAY_TIME_ZONE), the same
 // zone as the backend's TIME_ZONE default; due/overdue state itself always comes from the
@@ -53,14 +55,14 @@ function ApplicationForm({ id, existing, choices }: { id?: number; existing?: Jo
   const set = <K extends keyof ApplicationFormState>(key: K, value: ApplicationFormState[K]) => setForm((f) => ({ ...f, [key]: value }))
   // Client-side checks mirror the backend; shown after a submit attempt, cleared as fixed.
   const [submitted, setSubmitted] = useState(false)
-  const nextActionCheck = nextActionErrors(form.next_action, form.next_action_due)
-  const localErrors = submitted ? Object.fromEntries(Object.entries(nextActionCheck).map(([field, key]) => [field, t(key)])) : {}
+  const localCheck = { ...nextActionErrors(form.next_action, form.next_action_due), ...postingErrors(form) }
+  const localErrors = submitted ? Object.fromEntries(Object.entries(localCheck).map(([field, key]) => [field, t(key)])) : {}
   const errors = { ...fieldErrors(save.error), ...localErrors }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setSubmitted(true)
-    if (Object.keys(nextActionCheck).length) return
+    if (Object.keys(localCheck).length) return
     save.mutate({ id, data: toPayload(form) }, { onSuccess: (saved) => navigate(`/applications/${saved.id}`) })
   }
 
@@ -111,6 +113,8 @@ function ApplicationForm({ id, existing, choices }: { id?: number; existing?: Jo
           </div>
         </Card>
 
+        <PostingSection form={form} errors={errors} set={set} />
+
         <Card title={t('applications.process')}>
           <div className="grid gap-3 md:grid-cols-3">
             <SelectField label={t('common.status')} options={options.status} value={form.status} error={errors.status} onChange={(e) => set('status', e.target.value)} />
@@ -130,7 +134,12 @@ function ApplicationForm({ id, existing, choices }: { id?: number; existing?: Jo
               value={form.last_contact_at}
               onChange={(e) => set('last_contact_at', e.target.value)}
             />
-            <TextField label={t('applications.salaryExpectation')} value={form.salary_expectation} onChange={(e) => set('salary_expectation', e.target.value)} />
+            <TextField
+              label={t('applications.salaryExpectation')}
+              value={form.salary_expectation}
+              error={errors.salary_expectation}
+              onChange={(e) => set('salary_expectation', e.target.value)}
+            />
             <SelectField
               label={t('applications.cvVariantSent')}
               emptyLabel={t('common.none')}

@@ -1,4 +1,5 @@
 import type { Id } from '../../../shared/api'
+import type { Currency, SalaryPeriod, Seniority, WorkMode } from './posting'
 
 /** Key of an item in the status catalog (built-in or user-created). */
 export type ApplicationStatus = string
@@ -27,7 +28,17 @@ export interface JobApplication {
   stage_reached: string
   applied_at: string | null
   last_contact_at: string | null
+  /** The user's own ask ("pretensión"), free text; the posting's range is below. */
   salary_expectation: string
+  /** Posting data: the range the job ad offers. Amounts are decimal strings ("2000.00"). */
+  salary_min: string | null
+  salary_max: string | null
+  salary_currency: Currency | ''
+  salary_period: SalaryPeriod | ''
+  work_mode: WorkMode | ''
+  location: string
+  seniority: Seniority | ''
+  job_description: string
   contacts: Id[]
   contacts_detail: ApplicationContact[]
   cv_variant: Id | null

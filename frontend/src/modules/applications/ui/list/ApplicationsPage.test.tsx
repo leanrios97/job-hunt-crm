@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -73,5 +73,38 @@ describe('ApplicationsPage view toggle', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Follow-up' }), 'true')
     expect(router.state.location.search).toContain('is_stale=true')
     expect(router.state.location.search).toContain('view=board')
+  })
+})
+
+describe('ApplicationsPage posting data', () => {
+  it('shows a work mode column', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/choices/')) return jsonResponse(choices)
+        if (url.startsWith('/api/applications/')) return jsonResponse(paginated([makeApplication({ work_mode: 'remote' })]))
+        return jsonResponse(paginated([]))
+      }),
+    )
+    renderPage()
+    const table = await screen.findByRole('table')
+    expect(within(table).getByRole('columnheader', { name: 'Work mode' })).toBeInTheDocument()
+    expect(within(table).getByRole('cell', { name: 'Remote' })).toBeInTheDocument()
+  })
+
+  it('filters by work mode and seniority through the URL and the API', async () => {
+    const user = userEvent.setup()
+    const router = renderPage()
+    await screen.findByRole('table')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Work mode' }), 'hybrid')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Seniority' }), 'senior')
+    expect(router.state.location.search).toContain('work_mode=hybrid')
+    expect(router.state.location.search).toContain('seniority=senior')
+    const fetchMock = vi.mocked(fetch)
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).includes('work_mode=hybrid') && String(url).includes('seniority=senior')),
+      ).toBe(true),
+    )
   })
 })
