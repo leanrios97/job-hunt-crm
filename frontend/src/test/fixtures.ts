@@ -50,6 +50,28 @@ export function makeChoices(overrides: Partial<Choices> = {}): Choices {
       option(v, { is_default: v === 'linkedin' }),
     ),
     event_type: [{ value: 'note', label: 'Note' }],
+    // Fixed posting choices, with the backend's English labels (the UI translates them).
+    work_mode: [
+      { value: 'remote', label: 'Remote' },
+      { value: 'hybrid', label: 'Hybrid' },
+      { value: 'onsite', label: 'On-site' },
+    ],
+    seniority: [
+      { value: 'junior', label: 'Junior' },
+      { value: 'semi_senior', label: 'Semi-senior' },
+      { value: 'senior', label: 'Senior' },
+      { value: 'lead', label: 'Lead' },
+    ],
+    salary_currency: [
+      { value: 'ARS', label: 'ARS' },
+      { value: 'USD', label: 'USD' },
+      { value: 'EUR', label: 'EUR' },
+    ],
+    salary_period: [
+      { value: 'monthly', label: 'Monthly' },
+      { value: 'yearly', label: 'Yearly' },
+      { value: 'hourly', label: 'Hourly' },
+    ],
     ...overrides,
   }
 }

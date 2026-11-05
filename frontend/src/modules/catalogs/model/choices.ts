@@ -19,12 +19,19 @@ export interface StatusChoice extends CatalogChoice {
   is_closed: boolean
 }
 
-/** `/api/choices/`: every catalog plus the fixed event types, for forms, filters, badges and the board. */
+/**
+ * `/api/choices/`: every catalog plus the fixed backend enums (event types and the posting's
+ * work mode, seniority, currency and period), for forms, filters, badges and the board.
+ */
 export interface Choices {
   status: StatusChoice[]
   stage_reached: CatalogChoice[]
   source: CatalogChoice[]
   event_type: Choice[]
+  work_mode: Choice[]
+  seniority: Choice[]
+  salary_currency: Choice[]
+  salary_period: Choice[]
 }
 
 export type ChoiceGroup = keyof Choices
@@ -40,7 +47,8 @@ const translate = i18n.t as unknown as (key: string, options: { defaultValue: st
  *
  * Catalog items (status, stage, source): a label typed in Settings wins; a blank label
  * (built-ins) uses the UI translation for the key; otherwise the raw key.
- * Fixed choices (event types): translation first, then the backend label, then the value.
+ * Fixed choices (event types, posting enums): translation first, then the backend label,
+ * then the value.
  */
 export function choiceLabel(group: ChoiceGroup, value: string, backend?: Choice[], lng?: string): string {
   const stored = backend?.find((c) => c.value === value)?.label
@@ -64,5 +72,9 @@ export function localizeChoices(raw: Choices, lng?: string): Choices {
     stage_reached: translateChoices('stage_reached', raw.stage_reached, lng),
     source: translateChoices('source', raw.source, lng),
     event_type: translateChoices('event_type', raw.event_type, lng),
+    work_mode: translateChoices('work_mode', raw.work_mode, lng),
+    seniority: translateChoices('seniority', raw.seniority, lng),
+    salary_currency: translateChoices('salary_currency', raw.salary_currency, lng),
+    salary_period: translateChoices('salary_period', raw.salary_period, lng),
   }
 }

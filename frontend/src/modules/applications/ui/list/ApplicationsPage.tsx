@@ -8,7 +8,6 @@ import { companies } from '../../../companies'
 import { useApplications } from '../../hooks'
 import { contacts } from '../../legacy'
 import { VIEW_PARAM, useViewMode, type ViewMode } from '../board/useViewMode'
-import { usePostingOptions } from '../posting/options'
 import { ApplicationsTable } from './ApplicationsTable'
 import { LazyBoard } from './LazyBoard'
 
@@ -37,7 +36,6 @@ export function ApplicationsPage() {
   const { data: choices } = useLocalizedChoices()
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
-  const postingOptions = usePostingOptions()
   const ordering = filters.ordering || '-applied_at'
   const page = Number(filters.page) || 1
   const [searchText, setSearchText] = useDebouncedFilter(filters.search, (search) => update({ search }))
@@ -108,14 +106,14 @@ export function ApplicationsPage() {
         <SelectField
           label={t('applications.posting.workMode')}
           emptyLabel={t('common.any')}
-          options={postingOptions.work_mode}
+          options={choices?.work_mode ?? []}
           value={filters.work_mode}
           onChange={(e) => update({ work_mode: e.target.value })}
         />
         <SelectField
           label={t('applications.posting.seniority')}
           emptyLabel={t('common.any')}
-          options={postingOptions.seniority}
+          options={choices?.seniority ?? []}
           value={filters.seniority}
           onChange={(e) => update({ seniority: e.target.value })}
         />

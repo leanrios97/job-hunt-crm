@@ -7,7 +7,6 @@ import { Card, DetailSkeleton, Empty, ErrorMessage, PageHeader, useConfirm } fro
 import { useApplication, useApplicationEvents, useDeleteApplication } from '../../hooks'
 import { LinkedConversations } from '../../legacy'
 import { formatSalaryRange } from '../../model/posting'
-import { usePostingLabels } from '../posting/options'
 import { AttachmentsCard } from '../attachments/AttachmentsCard'
 import { NextActionIndicator, StaleIndicator, StatusBadge } from '../badges/StatusBadge'
 import { AddEventForm, EventList } from '../events/EventTimeline'
@@ -23,7 +22,6 @@ export function ApplicationDetailPage() {
   const { t } = useTranslation()
   const remove = useDeleteApplication()
   const { confirm, confirmDialog } = useConfirm()
-  const labels = usePostingLabels()
 
   if (isLoading) return <DetailSkeleton />
   if (error || !app) return <ErrorMessage error={error} />
@@ -85,28 +83,24 @@ export function ApplicationDetailPage() {
                   <span className="text-slate-500"> {t('applications.daysAgo', { count: app.days_since_last_contact })}</span>
                 )}
               </Row>
-              <Row label={t('applications.posting.range')}>{formatSalaryRange(app) ?? '—'}</Row>
-              <Row label={t('applications.salaryExpectation')}>{app.salary_expectation || '—'}</Row>
-              <Row label={t('applications.posting.workMode')}>{labels.workMode(app.work_mode) ?? '—'}</Row>
-              <Row label={t('common.location')}>{app.location || '—'}</Row>
-              <Row label={t('applications.posting.seniority')}>{labels.seniority(app.seniority) ?? '—'}</Row>
+              <Row label={t('applications.posting.range')}>{formatSalaryRange(app)}</Row>
+              <Row label={t('applications.salaryExpectation')}>{app.salary_expectation}</Row>
+              <Row label={t('applications.posting.workMode')}>{app.work_mode && choiceLabel('work_mode', app.work_mode, choices?.work_mode)}</Row>
+              <Row label={t('common.location')}>{app.location}</Row>
+              <Row label={t('applications.posting.seniority')}>{app.seniority && choiceLabel('seniority', app.seniority, choices?.seniority)}</Row>
               <Row label={t('applications.cvVariant')}>
                 {app.cv_variant ? (
                   <Link className="btn-link" to={`/cv-variants/${app.cv_variant}`}>
                     {app.cv_variant_name}
                   </Link>
-                ) : (
-                  '—'
-                )}
+                ) : null}
               </Row>
               <Row label={t('applications.jobPosting')}>
                 {app.job_url ? (
                   <a className="btn-link break-all" href={app.job_url} target="_blank" rel="noreferrer">
                     {t('applications.openPosting')}
                   </a>
-                ) : (
-                  '—'
-                )}
+                ) : null}
               </Row>
             </dl>
             {app.notes && <p className="mt-3 whitespace-pre-line border-t border-slate-100 pt-3 text-slate-700">{app.notes}</p>}
@@ -149,14 +143,16 @@ export function ApplicationDetailPage() {
   )
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+/** A label and its value; "—" when there is no value (null, undefined, false or ''). */
+function Row({ label, children }: { label: string; children?: ReactNode }) {
   const id = useId()
+  const empty = children === null || children === undefined || children === false || children === ''
   return (
     <>
       <dt id={id} className="text-xs font-medium text-slate-500">
         {label}
       </dt>
-      <dd aria-labelledby={id}>{children}</dd>
+      <dd aria-labelledby={id}>{empty ? '—' : children}</dd>
     </>
   )
 }

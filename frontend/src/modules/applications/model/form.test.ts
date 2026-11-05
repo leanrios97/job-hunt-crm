@@ -91,6 +91,11 @@ describe('fromApplication / toPayload', () => {
     expect(toPayload(form)).toMatchObject({ salary_min: '1500', salary_max: null })
   })
 
+  it('sends a decimal comma as a dot', () => {
+    const form = { ...fromApplication(makeApplication()), salary_min: '1500,5', salary_max: '2000,75' }
+    expect(toPayload(form)).toMatchObject({ salary_min: '1500.5', salary_max: '2000.75' })
+  })
+
   it('starts a new form with empty posting data', () => {
     expect(emptyForm(choices, '2026-11-03')).toMatchObject({
       salary_min: '',

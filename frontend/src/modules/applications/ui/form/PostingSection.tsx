@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { useLocalizedChoices } from '../../../catalogs'
 import { Card, SelectField, TextAreaField, TextField } from '../../../../shared/ui'
 import type { ApplicationFormState } from '../../model/form'
-import { usePostingOptions } from '../posting/options'
 
 type Props = {
   form: ApplicationFormState
@@ -12,8 +12,10 @@ type Props = {
 /** "Posting details": what the job ad offers (range, work mode, location, seniority, description). */
 export function PostingSection({ form, errors, set }: Props) {
   const { t } = useTranslation()
-  const options = usePostingOptions()
-  const amount = { type: 'number', inputMode: 'decimal', min: 0, step: 'any' } as const
+  const { data: choices } = useLocalizedChoices()
+  // Text, not type=number: a number input silently empties what it cannot parse ("2k",
+  // "1,5" in some browsers); postingErrors explains the problem instead.
+  const amount = { inputMode: 'decimal', autoComplete: 'off' } as const
 
   return (
     <Card title={t('applications.posting.section')}>
@@ -35,7 +37,7 @@ export function PostingSection({ form, errors, set }: Props) {
         <SelectField
           label={t('applications.posting.currency')}
           emptyLabel="—"
-          options={options.salary_currency}
+          options={choices?.salary_currency ?? []}
           value={form.salary_currency}
           error={errors.salary_currency}
           onChange={(e) => set('salary_currency', e.target.value as ApplicationFormState['salary_currency'])}
@@ -43,7 +45,7 @@ export function PostingSection({ form, errors, set }: Props) {
         <SelectField
           label={t('applications.posting.period')}
           emptyLabel="—"
-          options={options.salary_period}
+          options={choices?.salary_period ?? []}
           value={form.salary_period}
           error={errors.salary_period}
           onChange={(e) => set('salary_period', e.target.value as ApplicationFormState['salary_period'])}
@@ -51,7 +53,7 @@ export function PostingSection({ form, errors, set }: Props) {
         <SelectField
           label={t('applications.posting.workMode')}
           emptyLabel="—"
-          options={options.work_mode}
+          options={choices?.work_mode ?? []}
           value={form.work_mode}
           error={errors.work_mode}
           onChange={(e) => set('work_mode', e.target.value as ApplicationFormState['work_mode'])}
@@ -66,7 +68,7 @@ export function PostingSection({ form, errors, set }: Props) {
         <SelectField
           label={t('applications.posting.seniority')}
           emptyLabel="—"
-          options={options.seniority}
+          options={choices?.seniority ?? []}
           value={form.seniority}
           error={errors.seniority}
           onChange={(e) => set('seniority', e.target.value as ApplicationFormState['seniority'])}

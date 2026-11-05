@@ -5,7 +5,6 @@ import { formatDate, toggleOrdering } from '../../../../shared/lib'
 import { Empty, SortHeader } from '../../../../shared/ui'
 import type { JobApplication } from '../../model/types'
 import { NextActionIndicator, StaleIndicator, StatusBadge } from '../badges/StatusBadge'
-import { usePostingLabels } from '../posting/options'
 
 interface ApplicationsTableProps {
   items: JobApplication[]
@@ -21,7 +20,6 @@ interface ApplicationsTableProps {
 export function ApplicationsTable({ items, showCompany = true, detailed = false, sort }: ApplicationsTableProps) {
   const { t } = useTranslation()
   const { data: choices } = useLocalizedChoices()
-  const labels = usePostingLabels()
   if (!items.length) return <Empty>{t('applications.noApplications')}</Empty>
 
   const header = (label: string, field?: string) =>
@@ -73,7 +71,7 @@ export function ApplicationsTable({ items, showCompany = true, detailed = false,
                 <>
                   <td className="whitespace-nowrap">{choiceLabel('stage_reached', a.stage_reached, choices?.stage_reached)}</td>
                   <td>{choiceLabel('source', a.source, choices?.source)}</td>
-                  <td>{labels.workMode(a.work_mode) ?? '—'}</td>
+                  <td>{a.work_mode ? choiceLabel('work_mode', a.work_mode, choices?.work_mode) : '—'}</td>
                   <td>{a.contacts_detail.map((c) => c.full_name).join(', ') || '—'}</td>
                 </>
               )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSalaryRange, postingErrors, type SalaryRange } from './posting'
+import { formatSalaryRange, normalizeAmount, postingErrors, type SalaryRange } from './posting'
 
 const range = (overrides: Partial<SalaryRange> = {}): SalaryRange => ({
   salary_min: '2000.00',
@@ -36,6 +36,20 @@ describe('formatSalaryRange', () => {
   })
 })
 
+describe('normalizeAmount', () => {
+  it('trims, turns a decimal comma into a dot and keeps blank as empty', () => {
+    expect(normalizeAmount(' 1500,5 ')).toBe('1500.5')
+    expect(normalizeAmount('2000.50')).toBe('2000.50')
+    expect(normalizeAmount('  ')).toBe('')
+  })
+
+  it('returns null for anything that is not a number with up to 2 decimals', () => {
+    expect(normalizeAmount('2k')).toBeNull()
+    expect(normalizeAmount('1,5,0')).toBeNull()
+    expect(normalizeAmount('1.234')).toBeNull()
+  })
+})
+
 describe('postingErrors', () => {
   it('accepts an empty range, and a full valid one', () => {
     expect(postingErrors({ salary_min: '', salary_max: '', salary_currency: '' })).toEqual({})
@@ -45,6 +59,24 @@ describe('postingErrors', () => {
   it('asks for a currency when an amount is set', () => {
     expect(postingErrors({ salary_min: '', salary_max: '100', salary_currency: '' })).toEqual({
       salary_currency: 'applications.posting.currencyRequired',
+    })
+  })
+
+  it('flags amounts that are not plain numbers instead of dropping them', () => {
+    for (const bad of ['2k', '1,5,0', '1.000,50', '-1', '2.000', '1e3', '12 000']) {
+      expect(postingErrors({ salary_min: bad, salary_max: '', salary_currency: 'USD' }), bad).toEqual({
+        salary_min: 'applications.posting.invalidAmount',
+      })
+    }
+    expect(postingErrors({ salary_min: '', salary_max: 'lots', salary_currency: 'USD' })).toEqual({
+      salary_max: 'applications.posting.invalidAmount',
+    })
+  })
+
+  it('accepts a comma or a dot as the decimal separator', () => {
+    expect(postingErrors({ salary_min: '1500,5', salary_max: '2000.50', salary_currency: 'USD' })).toEqual({})
+    expect(postingErrors({ salary_min: '3000,5', salary_max: '3000.25', salary_currency: 'USD' })).toEqual({
+      salary_max: 'applications.posting.maxBelowMin',
     })
   })
 

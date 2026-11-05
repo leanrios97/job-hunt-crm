@@ -270,26 +270,11 @@
       "upTo": "Up to {{amount}}",
       "maxBelowMin": "The maximum cannot be lower than the minimum.",
       "currencyRequired": "Choose the currency of the range.",
-      "periods": {
-        "monthly": "Monthly",
-        "yearly": "Yearly",
-        "hourly": "Hourly"
-      },
+      "invalidAmount": "Enter a number with up to 2 decimals, e.g. 2500 or 2500.50.",
       "perPeriod": {
         "monthly": "month",
         "yearly": "year",
         "hourly": "hour"
-      },
-      "workModes": {
-        "remote": "Remote",
-        "hybrid": "Hybrid",
-        "onsite": "On-site"
-      },
-      "seniorities": {
-        "junior": "Junior",
-        "semi_senior": "Semi-senior",
-        "senior": "Senior",
-        "lead": "Lead"
       }
     }
   },
@@ -545,6 +530,22 @@
       "rejection": "Rejection",
       "offer": "Offer",
       "note": "Note"
+    },
+    "work_mode": {
+      "remote": "Remote",
+      "hybrid": "Hybrid",
+      "onsite": "On-site"
+    },
+    "seniority": {
+      "junior": "Junior",
+      "semi_senior": "Semi-senior",
+      "senior": "Senior",
+      "lead": "Lead"
+    },
+    "salary_period": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "hourly": "Hourly"
     }
   },
   "settings": {

@@ -1,3 +1,4 @@
+import { normalizeAmount } from './posting'
 import type { ApplicationPayload, JobApplication } from './types'
 
 /** The application form's fields, as the inputs hold them (strings). */
@@ -95,15 +96,16 @@ export function fromApplication(a: JobApplication): ApplicationFormState {
 
 /**
  * What the form sends: numbers for ids, null for empty dates, salary amounts and no CV
- * variant, a trimmed next step. A blank catalog key (an empty catalog) is left out so the
+ * variant, amounts with a dot as the decimal separator, a trimmed next step. Amounts are
+ * checked first (postingErrors), so an invalid one never gets here. A blank catalog key (an empty catalog) is left out so the
  * backend default applies.
  */
 export function toPayload(form: ApplicationFormState): ApplicationPayload {
   const payload: ApplicationPayload = {
     ...form,
     company: Number(form.company),
-    salary_min: form.salary_min.trim() || null,
-    salary_max: form.salary_max.trim() || null,
+    salary_min: normalizeAmount(form.salary_min) || null,
+    salary_max: normalizeAmount(form.salary_max) || null,
     applied_at: form.applied_at || null,
     last_contact_at: form.last_contact_at || null,
     next_action: form.next_action.trim(),

@@ -312,14 +312,14 @@ describe('ApplicationForm posting data', () => {
   async function openPosting() {
     const user = userEvent.setup()
     renderEdit()
-    const min = await screen.findByRole('spinbutton', { name: 'Minimum salary' })
+    const min = await screen.findByRole('textbox', { name: 'Minimum salary' })
     return { user, min }
   }
 
   it('groups the posting fields under their own section', async () => {
     await openPosting()
     expect(screen.getByRole('heading', { name: 'Posting details' })).toBeInTheDocument()
-    expect(screen.getByRole('spinbutton', { name: 'Maximum salary' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Maximum salary' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Currency' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Period' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Work mode' })).toBeInTheDocument()
@@ -333,7 +333,7 @@ describe('ApplicationForm posting data', () => {
   it('saves the posting data', async () => {
     const { user, min } = await openPosting()
     await user.type(min, '2000')
-    await user.type(screen.getByRole('spinbutton', { name: 'Maximum salary' }), '2800')
+    await user.type(screen.getByRole('textbox', { name: 'Maximum salary' }), '2800')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'USD')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Period' }), 'monthly')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Work mode' }), 'remote')
@@ -367,10 +367,39 @@ describe('ApplicationForm posting data', () => {
   it('rejects a maximum below the minimum, without submitting', async () => {
     const { user, min } = await openPosting()
     await user.type(min, '3000')
-    await user.type(screen.getByRole('spinbutton', { name: 'Maximum salary' }), '2000')
+    await user.type(screen.getByRole('textbox', { name: 'Maximum salary' }), '2000')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'ARS')
     await user.click(screen.getByRole('button', { name: 'Save application' }))
     expect(await screen.findByText('The maximum cannot be lower than the minimum.')).toBeInTheDocument()
     expect(posts('/api/applications/')).toHaveLength(0)
+  })
+
+  it('takes amounts as decimal text and sends a comma as a dot', async () => {
+    const { user, min } = await openPosting()
+    expect(min).toHaveAttribute('inputmode', 'decimal')
+    await user.type(min, '2500,50')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'USD')
+    await user.click(screen.getByRole('button', { name: 'Save application' }))
+    await screen.findByText('Detail page')
+    expect(posts('/api/applications/1/')[0].body).toMatchObject({ salary_min: '2500.50', salary_max: null })
+  })
+
+  it('keeps an invalid amount and explains it, without submitting', async () => {
+    const { user, min } = await openPosting()
+    await user.type(min, '2k')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'USD')
+    await user.click(screen.getByRole('button', { name: 'Save application' }))
+    expect(await screen.findByText('Enter a number with up to 2 decimals, e.g. 2500 or 2500.50.')).toBeInTheDocument()
+    expect(min).toHaveValue('2k')
+    expect(min).toHaveAttribute('aria-invalid', 'true')
+    expect(posts('/api/applications/')).toHaveLength(0)
+  })
+
+  it('offers the posting choices served by the API', async () => {
+    choices = makeChoices({ work_mode: [...makeChoices().work_mode, { value: 'flexible', label: 'Flexible' }] })
+    await openPosting()
+    const workMode = screen.getByRole('combobox', { name: 'Work mode' })
+    expect(within(workMode).getByRole('option', { name: 'Flexible' })).toBeInTheDocument()
+    expect(within(workMode).getByRole('option', { name: 'Remote' })).toBeInTheDocument()
   })
 })
