@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+from decimal import Decimal
 
 import pytest
 
@@ -315,6 +316,88 @@ def test_create_application(make_company, make_contact, catalog):
     assert app.status_id == "in_review"
     assert app.source_id == "linkedin"  # catalog default
     assert list(app.contacts.all()) == [ana]
+
+
+def test_create_application_with_posting_data(make_company, catalog):
+    data = ok(
+        "create_application",
+        company_id=make_company().pk,
+        position_title="Data Engineer",
+        salary_min=2000,
+        salary_max=2800.5,
+        salary_currency="USD",
+        salary_period="monthly",
+        work_mode="hybrid",
+        location="Córdoba",
+        seniority="senior",
+        job_description="Python\nDjango",
+    )
+    app = JobApplication.objects.get(pk=data["id"])
+    assert (app.salary_min, app.salary_max) == (2000, Decimal("2800.50"))
+    assert (app.salary_currency, app.salary_period) == ("USD", "monthly")
+    assert (app.work_mode, app.location, app.seniority) == ("hybrid", "Córdoba", "senior")
+    assert app.job_description == "Python\nDjango"
+
+
+def test_posting_enums_are_validated_by_the_schema(make_application):
+    app = make_application()
+    work_mode = error("update_application", id=app.pk, work_mode="moon")["error"]
+    assert work_mode == 'work_mode must be one of: "", remote, hybrid, onsite.'
+    seniority = error("update_application", id=app.pk, seniority="ceo")["error"]
+    assert seniority.startswith("seniority must be one of")
+    salary = error("update_application", id=app.pk, salary_min="lots")["error"]
+    assert salary.startswith("salary_min must be of type number")
+    assert error("update_application", id=app.pk, salary_min=True)["error"].startswith(
+        "salary_min must be of type"
+    )
+
+
+def test_update_application_validates_salary_range(make_application):
+    app = make_application()
+    assert "salary_currency" in error("update_application", id=app.pk, salary_min=100)["error"]
+    data = error(
+        "update_application", id=app.pk, salary_min=300, salary_max=200, salary_currency="ARS"
+    )
+    assert "salary_max" in data["error"]
+
+
+def test_update_application_clears_salary_with_null(make_application):
+    app = make_application(salary_min=Decimal("10"), salary_currency="EUR")
+    ok("update_application", id=app.pk, salary_min=None, salary_currency="")
+    app.refresh_from_db()
+    assert (app.salary_min, app.salary_currency) == (None, "")
+
+
+def test_search_applications_by_work_mode_and_seniority(make_application):
+    remote = make_application(work_mode="remote", seniority="senior")
+    make_application(work_mode="onsite", seniority="senior")
+    make_application(work_mode="remote", seniority="junior")
+    found = ok("search_applications", work_mode="remote", seniority="senior")["results"]
+    assert [r["id"] for r in found] == [remote.pk]
+
+
+def test_get_application_returns_posting_data(make_application):
+    app = make_application(
+        salary_min=Decimal("2000"),
+        salary_max=Decimal("2800"),
+        salary_currency="USD",
+        salary_period="monthly",
+        work_mode="remote",
+        location="CABA",
+        seniority="lead",
+        job_description="Build things",
+        salary_expectation="3000",
+    )
+    data = ok("get_application", id=app.pk)
+    assert Decimal(data["salary_min"]) == 2000
+    assert Decimal(data["salary_max"]) == 2800
+    assert data["salary_currency"] == "USD"
+    assert data["salary_period"] == "monthly"
+    assert data["work_mode"] == "remote"
+    assert data["location"] == "CABA"
+    assert data["seniority"] == "lead"
+    assert data["job_description"] == "Build things"
+    assert data["salary_expectation"] == "3000"
 
 
 def test_create_application_requires_next_action_pair(make_company, catalog):

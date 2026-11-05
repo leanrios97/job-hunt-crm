@@ -119,6 +119,10 @@ def integer(description, nullable=False):
     return {"type": ["integer", "null"] if nullable else "integer", "description": description}
 
 
+def number(description, nullable=False):
+    return {"type": ["number", "null"] if nullable else "number", "description": description}
+
+
 def boolean(description):
     return {"type": "boolean", "description": description}
 
@@ -130,6 +134,7 @@ def id_list(description):
 _TYPE_CHECKS = {
     "string": lambda v: isinstance(v, str),
     "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
     "boolean": lambda v: isinstance(v, bool),
     "array": lambda v: isinstance(v, list),
     "object": lambda v: isinstance(v, dict),
@@ -148,7 +153,7 @@ def validate(schema, value, path="input"):
     if types and not any(_TYPE_CHECKS[t](value) for t in types):
         return [f"{path} must be of type {' or '.join(types)}."]
     if "enum" in schema and value not in schema["enum"]:
-        allowed = ", ".join(str(v) for v in schema["enum"] if v is not None)
+        allowed = ", ".join(str(v) or '""' for v in schema["enum"] if v is not None)
         return [f"{path} must be one of: {allowed}."]
     problems = []
     if isinstance(value, dict) and "properties" in schema:

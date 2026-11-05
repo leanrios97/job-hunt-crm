@@ -14,6 +14,8 @@ from tracker.models import (
     local_today,
 )
 
+from tracker.serializers import POSTING_FIELDS
+
 from .. import attachments as files
 from .registry import Blocks, ToolError, boolean, dumps, integer, register_tool, string
 from .rows import (
@@ -70,13 +72,15 @@ def read_attachment(arguments):
 
 @register_tool(
     "search_applications",
-    "Search job applications. Call this to find applications by text, company, status or "
-    "staleness before reading or changing one, and to answer questions such as 'which "
-    "applications are stale?'. Returns compact rows with their ids.",
+    "Search job applications. Call this to find applications by text, company, status, "
+    "work mode, seniority or staleness before reading or changing one, and to answer "
+    "questions such as 'which applications are stale?'. Returns compact rows with their ids.",
     {
         "text": string("Matches position title, company name, notes or contact names."),
         "status": string("Status key (see list_catalog), e.g. applied, interviewing."),
         "company": string("Part of the company name."),
+        "work_mode": string("Work mode.", enum=JobApplication.WorkMode.values),
+        "seniority": string("Seniority level.", enum=JobApplication.Seniority.values),
         "is_stale": boolean("true: only stale applications; false: only non-stale ones."),
         "limit": LIMIT,
     },
@@ -94,6 +98,9 @@ def search_applications(arguments):
         queryset = queryset.filter(status_id=status)
     if company := arguments.get("company"):
         queryset = queryset.filter(company__name__icontains=company)
+    for field in ("work_mode", "seniority"):
+        if value := arguments.get(field):
+            queryset = queryset.filter(**{field: value})
     if (is_stale := arguments.get("is_stale")) is not None:
         queryset = queryset.stale() if is_stale else queryset.not_stale()
     return page(queryset, arguments, application_rows())
@@ -119,6 +126,7 @@ def get_application(arguments):
         "source": app.source_id,
         "source_label": str(app.source),
         "salary_expectation": app.salary_expectation,
+        **{field: getattr(app, field) for field in POSTING_FIELDS},
         "notes": app.notes,
         "days_since_last_contact": app.days_since_last_contact,
         "cv_variant_id": app.cv_variant_id,

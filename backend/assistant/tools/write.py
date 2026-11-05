@@ -3,7 +3,7 @@ the REST API, so validation and side effects (status-change notes, last_contact_
 prospect cadence) stay identical. There are deliberately no delete tools."""
 
 from tracker import prospects
-from tracker.models import ApplicationEvent, Attachment, Company, Prospect
+from tracker.models import ApplicationEvent, Attachment, Company, JobApplication, Prospect
 from tracker.serializers import (
     ApplicationEventSerializer,
     CompanySerializer,
@@ -16,7 +16,7 @@ from tracker.serializers import (
     complete_next_action,
 )
 
-from .registry import ToolError, id_list, integer, register_tool, string
+from .registry import ToolError, id_list, integer, number, register_tool, string
 from .rows import (
     APPLICATIONS,
     CONTACTS,
@@ -136,7 +136,20 @@ APPLICATION_FIELDS = {
     "source": string("Source key (see list_catalog)."),
     "stage_reached": string("Furthest stage reached, a stage key (see list_catalog)."),
     "applied_at": string(f"Date applied, {DATE}", nullable=True),
-    "salary_expectation": string("Salary expectation, free text."),
+    "salary_expectation": string("The user's own salary ask, free text."),
+    "salary_min": number("Minimum salary the posting offers, or null.", nullable=True),
+    "salary_max": number("Maximum salary the posting offers, or null.", nullable=True),
+    "salary_currency": string(
+        "Currency of the posting's range; required with any amount.",
+        enum=["", *JobApplication.Currency.values],
+    ),
+    "salary_period": string(
+        "Period of the posting's range.", enum=["", *JobApplication.SalaryPeriod.values]
+    ),
+    "work_mode": string("Work mode.", enum=["", *JobApplication.WorkMode.values]),
+    "location": string("Job location."),
+    "seniority": string("Seniority level.", enum=["", *JobApplication.Seniority.values]),
+    "job_description": string("The posting's job description, verbatim."),
     "contact_ids": id_list("Ids of the linked contacts (replaces the current list)."),
     "cv_variant_id": integer("Id of the CV variant sent, or null.", nullable=True),
     "notes": string("Free-form notes."),
