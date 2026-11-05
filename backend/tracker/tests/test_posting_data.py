@@ -154,3 +154,17 @@ def test_choices_expose_posting_choices(api):
     ]
     assert [c["value"] for c in body["salary_currency"]] == ["ARS", "USD", "EUR"]
     assert [c["value"] for c in body["salary_period"]] == ["monthly", "yearly", "hourly"]
+
+
+@pytest.mark.parametrize(
+    "column",
+    ["job_description", "location", "salary_currency", "salary_period", "seniority", "work_mode"],
+)
+def test_posting_text_columns_have_an_empty_db_default(column):
+    # An older image that does not know these columns must still be able to INSERT.
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("PRAGMA table_info(tracker_jobapplication)")
+        defaults = {row[1]: row[4] for row in cursor.fetchall()}
+    assert defaults[column] == "''"

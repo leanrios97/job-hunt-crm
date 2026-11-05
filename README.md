@@ -50,6 +50,16 @@ docker compose down -v
 >
 > Keep `extra-ca.crt` out of git.
 
+### Rollback
+
+A new image migrates the database on start, and an older image does not know the new schema. Before redeploying an older image, either restore the backup taken before the deploy (see "Backups"; the backend also keeps a pre-migrate snapshot in `backups/auto/pre-migrate/`) or migrate back first while the new image is still running:
+
+```bash
+docker compose exec backend python manage.py migrate tracker <previous_migration>
+```
+
+Then check out the older version and run `docker compose up -d --build`. New columns get database defaults where possible so an old image can keep writing, but do not rely on that instead of the steps above.
+
 ## Databases & environments
 
 There are three databases. They never share a file.

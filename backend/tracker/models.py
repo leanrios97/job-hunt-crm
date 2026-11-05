@@ -324,12 +324,22 @@ class JobApplication(TimestampedModel):
         max_digits=12, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(0)],
     )
-    salary_currency = models.CharField(max_length=3, choices=Currency.choices, blank=True)
-    salary_period = models.CharField(max_length=10, choices=SalaryPeriod.choices, blank=True)
-    work_mode = models.CharField(max_length=10, choices=WorkMode.choices, blank=True)
-    location = models.CharField(max_length=120, blank=True)
-    seniority = models.CharField(max_length=20, choices=Seniority.choices, blank=True)
-    job_description = models.TextField(blank=True)
+    # The text fields also carry a DB default so an older image, which does not know
+    # these columns, can still INSERT rows into a migrated schema (safe rollbacks).
+    salary_currency = models.CharField(
+        max_length=3, choices=Currency.choices, blank=True, default="", db_default=""
+    )
+    salary_period = models.CharField(
+        max_length=10, choices=SalaryPeriod.choices, blank=True, default="", db_default=""
+    )
+    work_mode = models.CharField(
+        max_length=10, choices=WorkMode.choices, blank=True, default="", db_default=""
+    )
+    location = models.CharField(max_length=120, blank=True, default="", db_default="")
+    seniority = models.CharField(
+        max_length=20, choices=Seniority.choices, blank=True, default="", db_default=""
+    )
+    job_description = models.TextField(blank=True, default="", db_default="")
     contacts = models.ManyToManyField(Contact, blank=True, related_name="applications")
     cv_variant = models.ForeignKey(
         "resume.CVVariant",
