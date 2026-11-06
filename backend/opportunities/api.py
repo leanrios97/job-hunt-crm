@@ -72,10 +72,14 @@ class OpportunityViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     @action(detail=True, methods=["post"])
     def apply(self, request, pk=None):
         try:
-            opportunity = service.apply(self.get_object())
+            opportunity, created = service.apply(self.get_object())
         except service.InvalidTransition as exc:
             return _conflict(str(exc))
-        return Response(self.get_serializer(opportunity).data, status=status.HTTP_201_CREATED)
+        # 200 when an application already tracked the posting and was linked instead.
+        return Response(
+            {**self.get_serializer(opportunity).data, "already_tracked": not created},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
 
     @action(detail=True, methods=["post"])
     def analyze(self, request, pk=None):

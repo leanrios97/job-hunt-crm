@@ -63,13 +63,16 @@ export function useOpportunityStatus(action: StatusAction) {
   })
 }
 
-/** Creates a draft application from the posting: applications refresh too. */
+/**
+ * Creates a draft application from the posting, or links the one already tracking its URL:
+ * applications refresh too. The caller reports which one happened (`already_tracked`).
+ */
 export function useApplyOpportunity() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: Id) => opportunitiesApi.apply(id),
     onSuccess: () => Promise.all([invalidateFor(qc, 'opportunities:any'), invalidateFor(qc, 'applications:any')]),
-    meta: mutationMeta('toasts.opportunityApplied'),
+    meta: mutationMeta(),
   })
 }
 

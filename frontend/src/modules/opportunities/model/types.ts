@@ -51,6 +51,11 @@ export interface Opportunity extends SalaryRange {
 
 export type OpportunityPage = Paginated<Opportunity>
 
+/** "Apply": the opportunity, and whether an application already tracking its URL was linked instead of created. */
+export interface ApplyResult extends Opportunity {
+  already_tracked: boolean
+}
+
 export type RunErrorCode = 'no_keywords' | 'source_error' | 'time_budget' | 'unexpected' | 'stale' | 'rate_limited' | ''
 
 export interface FetchRun {

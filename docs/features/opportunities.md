@@ -40,7 +40,8 @@ flowchart LR
    (`opportunities/text.py`). Raw HTML is never stored or rendered.
 3. **Deduplicate.** A posting found by several keywords is stored once. A posting already
    stored (any status, dismissed included) is skipped, so dismissed postings never return.
-   A posting whose URL matches an application's `job_url` is skipped too.
+   A posting whose URL matches an application's `job_url` (see `comparable_url` under
+   Inbox actions) is skipped too.
 4. **Filter** and **score** (`opportunities/matching.py`, pure functions), then store. Each
    row is inserted in its own savepoint: a posting another writer stored first (the
    `unique_opportunity_per_source` constraint) is skipped, so `new_count`,
@@ -134,10 +135,19 @@ no user-facing text for them.
 | --- | --- | --- |
 | Save | new, dismissed | saved |
 | Dismiss (optional reason, up to 300 characters) | new, saved | dismissed, never fetched again |
-| Restore | saved, dismissed | new |
-| Apply | new, saved, dismissed | applied: a **draft** application (applied date empty) with the company (matched by name, ignoring case, or created), title, URL, source **Get on Board** (a catalog item added by migration `opportunities/0002`, editable in Settings), salary range, work mode, location, seniority and description. |
+| Restore | saved, dismissed, or applied whose application was deleted | new |
+| Apply | new, saved, dismissed, or applied whose application was deleted | applied: a **draft** application (applied date empty) with the company (matched by name, ignoring case, or created), title, URL, source **Get on Board** (a catalog item added by migration `opportunities/0002`, editable in Settings), salary range, work mode, location, seniority and description. `201`, `already_tracked: false`. |
+| Apply, when an application already has the posting's URL | same | applied, linked to that (oldest) application; nothing is created. `200`, `already_tracked: true`. The UI toasts "It was already in your applications" and the notice above the list links to it. |
 
-An invalid transition returns `409`.
+An invalid transition returns `409`. Deleting an application leaves its opportunity
+`applied` with no application (the link is `SET_NULL`); the card then says so and offers
+**Apply** and **Restore** again.
+
+URLs are compared with `links.comparable_url`, both here and when a run skips postings
+already tracked as applications: scheme and host lowercased, fragment and trailing slash
+dropped, tracking parameters (`utm_*`, `ref`, `trk`, `gclid`, `fbclid`) removed. The rest
+of the query is kept (sorted), because many boards identify the posting with it
+(`?id=123`), and the path keeps its case.
 
 ## Claude analysis (on demand)
 

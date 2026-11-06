@@ -319,3 +319,10 @@ def test_a_daily_run_is_due_once_a_day_and_only_when_enabled(prefs):
     prefs.enabled = False
     prefs.save()
     assert not service.is_due()
+
+
+def test_a_tracked_url_with_tracking_params_and_other_case_host_is_skipped(prefs, source, make_application):
+    make_application(job_url="https://WWW.getonbrd.com/jobs/a/?utm_source=linkedin")
+    source["jobs"]["python"] = [job("a"), job("b")]
+    service.fetch_opportunities()
+    assert list(Opportunity.objects.values_list("external_id", flat=True)) == ["b"]

@@ -479,6 +479,7 @@
     "opportunityDismissed": "Opportunity dismissed.",
     "opportunityRestored": "Opportunity restored.",
     "opportunityApplied": "Application created as a draft.",
+    "opportunityAlreadyTracked": "It was already in your applications: now linked.",
     "opportunityPreferencesSaved": "Preferences saved."
   },
   "errors": {
@@ -992,6 +993,7 @@
       "showDescription": "Show description",
       "hideDescription": "Hide description",
       "dismissedBecause": "Reason: {{reason}}",
+      "applicationDeleted": "Its application was deleted. Restore it to New or apply again.",
       "viewApplication": "View application",
       "remoteAnywhere": "From anywhere"
     },
@@ -1006,6 +1008,7 @@
     },
     "applied": {
       "message": "The application “{{title}}” was created as a draft.",
+      "alreadyTracked": "You already had an application for “{{title}}”; the opportunity is now linked to it.",
       "open": "Open the application",
       "close": "Close notice"
     },

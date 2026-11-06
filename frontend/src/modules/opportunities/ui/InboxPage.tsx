@@ -6,7 +6,7 @@ import { useToast } from '../../../shared/feedback'
 import { Empty, ErrorMessage, PageHeader, Pagination, Skeleton, SkeletonRegion, Tabs } from '../../../shared/ui'
 import { useOpportunities, useOpportunitySummary, useRunSearch } from '../hooks'
 import { runStatus } from '../model/describe'
-import { OPPORTUNITY_STATUSES, type Opportunity, type OpportunityStatus, type OpportunitySummary, type Ordering } from '../model/types'
+import { OPPORTUNITY_STATUSES, type ApplyResult, type OpportunityStatus, type OpportunitySummary, type Ordering } from '../model/types'
 import { OpportunityCard } from './OpportunityCard'
 import { PreferencesPanel } from './PreferencesPanel'
 
@@ -25,7 +25,7 @@ export function InboxPage() {
   const [params, setParams] = useSearchParams()
   const summary = useOpportunitySummary()
   const run = useRunSearch()
-  const [applied, setApplied] = useState<Opportunity | null>(null)
+  const [applied, setApplied] = useState<ApplyResult | null>(null)
   const counts = summary.data?.counts
   const total = counts ? OPPORTUNITY_STATUSES.reduce((sum, s) => sum + counts[s], 0) : null
   const [prefsOpen, setPrefsOpen] = useState(false)
@@ -44,6 +44,12 @@ export function InboxPage() {
         error instanceof ApiError && error.status === 409 ? t('opportunities.run.inProgress') : error instanceof Error ? error.message : t('errors.generic'),
       )
     }
+  }
+
+  // The toast says what happened; the notice below keeps the link to the application.
+  function onApplied(result: ApplyResult) {
+    toast.success(result.already_tracked ? t('toasts.opportunityAlreadyTracked') : t('toasts.opportunityApplied'))
+    setApplied(result)
   }
 
   function setOrdering(value: Ordering) {
@@ -81,7 +87,7 @@ export function InboxPage() {
       {applied && applied.application !== null && (
         <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           <span>
-            {t('opportunities.applied.message', { title: applied.title })}{' '}
+            {t(applied.already_tracked ? 'opportunities.applied.alreadyTracked' : 'opportunities.applied.message', { title: applied.title })}{' '}
             <Link className="btn-link font-medium" to={`/applications/${applied.application}`}>
               {t('opportunities.applied.open')}
             </Link>
@@ -114,7 +120,7 @@ export function InboxPage() {
             id: status,
             label: counts ? t('opportunities.tabCount', { label, count: counts[status] }) : label,
             content: (
-              <OpportunityList key={`${status}${ordering}`} status={status} ordering={ordering} ai={summary.data?.ai} empty={total === 0} onApplied={setApplied} />
+              <OpportunityList key={`${status}${ordering}`} status={status} ordering={ordering} ai={summary.data?.ai} empty={total === 0} onApplied={onApplied} />
             ),
           }
         })}
@@ -129,7 +135,7 @@ interface ListProps {
   ai?: OpportunitySummary['ai']
   /** Nothing in any status yet: the first-run message instead of the per-status one. */
   empty: boolean
-  onApplied: (opportunity: Opportunity) => void
+  onApplied: (result: ApplyResult) => void
 }
 
 function OpportunityList({ status, ordering, ai, empty, onApplied }: ListProps) {

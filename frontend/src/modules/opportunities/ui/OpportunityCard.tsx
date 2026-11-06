@@ -6,7 +6,7 @@ import { formatSalaryRange } from '../../applications'
 import { choiceLabel } from '../../catalogs'
 import { useAnalyzeOpportunity, useApplyOpportunity, useOpportunityStatus } from '../hooks'
 import { formatAiCost, reasonText, relativeTime } from '../model/describe'
-import type { Opportunity, OpportunitySummary } from '../model/types'
+import type { ApplyResult, Opportunity, OpportunitySummary } from '../model/types'
 import { DismissDialog } from './DismissDialog'
 
 /** Badge tone of a 0-100 score: good matches stand out. */
@@ -28,7 +28,7 @@ function ScoreBadge({ score, label }: { score: number; label: string }) {
 interface CardProps {
   opportunity: Opportunity
   ai?: OpportunitySummary['ai']
-  onApplied: (opportunity: Opportunity) => void
+  onApplied: (result: ApplyResult) => void
 }
 
 /** One posting of the inbox: what it offers, why it matches, and what to do with it. */
@@ -46,6 +46,8 @@ export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
   const busy = save.isPending || restore.isPending || apply.isPending
   // The analysis just returned shows at once, before the list refetches.
   const analyzed = analyze.data?.id === o.id && analyze.data.ai_analyzed_at ? analyze.data : o
+  // Applied, but the application was deleted since: it can be restored or applied again.
+  const lostApplication = o.status === 'applied' && o.application === null
 
   const salary = formatSalaryRange(o, lng) ?? t('opportunities.card.noSalary')
   const where = o.location || (o.work_mode === 'remote' ? t('opportunities.card.remoteAnywhere') : '')
@@ -98,6 +100,7 @@ export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
       {o.status === 'dismissed' && o.dismiss_reason && (
         <p className="mt-2 text-xs text-slate-600 italic">{t('opportunities.card.dismissedBecause', { reason: o.dismiss_reason })}</p>
       )}
+      {lostApplication && <p className="mt-2 text-xs text-amber-800">{t('opportunities.card.applicationDeleted')}</p>}
 
       {analyzed.ai_analyzed_at && <AnalysisResult opportunity={analyzed} ai={ai} />}
       {analyze.error && <AnalysisError error={analyze.error} ai={ai} />}
@@ -109,7 +112,7 @@ export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {(o.status === 'new' || o.status === 'saved') && (
+        {(o.status === 'new' || o.status === 'saved' || lostApplication) && (
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void applyNow().catch(() => undefined)}>
             {t('opportunities.actions.apply')}
           </button>
@@ -124,7 +127,7 @@ export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
             {t('opportunities.actions.dismiss')}
           </button>
         )}
-        {(o.status === 'saved' || o.status === 'dismissed') && (
+        {(o.status === 'saved' || o.status === 'dismissed' || lostApplication) && (
           <button type="button" className="btn" disabled={busy} onClick={() => restore.mutate({ id: o.id })}>
             {t('opportunities.actions.restore')}
           </button>

@@ -160,6 +160,34 @@ describe('InboxPage', () => {
     expect(await screen.findByText('Postulación creada como borrador.')).toBeInTheDocument()
   })
 
+  it('applying a posting already tracked links the existing application', async () => {
+    setup({
+      handler: (url, init) =>
+        init.method === 'POST' && url === '/api/opportunities/1/apply/'
+          ? jsonResponse({ ...opportunity({ status: 'applied', application: 5 }), already_tracked: true }, 200)
+          : undefined,
+    })
+    const card = await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await userEvent.setup().click(within(card).getByRole('button', { name: 'Postular' }))
+    expect(await screen.findByText('Ya la tenías en tus postulaciones: quedó vinculada.')).toBeInTheDocument()
+    expect(screen.getByText(/Ya tenías una postulación para «Senior Python Developer»/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir la postulación' })).toHaveAttribute('href', '/applications/5')
+    expect(screen.queryByText('Postulación creada como borrador.')).not.toBeInTheDocument()
+  })
+
+  it('an applied opportunity whose application was deleted can be restored or applied again', async () => {
+    const { fetch, user } = setup({
+      items: [opportunity({ status: 'applied', application: null })],
+      handler: (_url, init) => (init.method === 'POST' ? jsonResponse(opportunity({ status: 'new' })) : undefined),
+    })
+    const card = await screen.findByRole('article', { name: 'Senior Python Developer' })
+    expect(within(card).getByText('Su postulación se borró. Podés restaurarla a Nuevas o postular de nuevo.')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Postular' })).toBeInTheDocument()
+    expect(within(card).queryByRole('link', { name: 'Ver postulación' })).not.toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Restaurar' }))
+    await waitFor(() => expect(calls(fetch, 'POST')).toEqual([['/api/opportunities/1/restore/', '{}']]))
+  })
+
   it('dismissing asks for an optional reason', async () => {
     const { fetch, user } = setup({
       handler: (_url, init) => (init.method === 'POST' ? jsonResponse(opportunity({ status: 'dismissed' })) : undefined),

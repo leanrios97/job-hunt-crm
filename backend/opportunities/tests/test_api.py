@@ -143,6 +143,42 @@ def test_apply_creates_a_prefilled_draft_application(api, make_opportunity, cata
     assert application.job_description == "Línea 1\nLínea 2"
 
 
+def test_apply_says_when_it_created_the_application(api, make_opportunity, catalog):
+    o = make_opportunity()
+    body = api.post(f"{BASE}{o.id}/apply/").json()
+    assert body["already_tracked"] is False
+
+
+def test_apply_links_an_application_already_tracking_the_posting(api, make_opportunity, catalog, make_application):
+    o = make_opportunity(url="https://www.getonbrd.com/jobs/job-x")
+    existing = make_application(job_url="https://WWW.getonbrd.com/jobs/job-x/?utm_source=linkedin")
+    response = api.post(f"{BASE}{o.id}/apply/")
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["status"], body["application"], body["already_tracked"]) == ("applied", existing.id, True)
+    assert JobApplication.objects.count() == 1
+
+
+def test_an_applied_opportunity_whose_application_was_deleted_can_be_restored(api, make_opportunity, catalog):
+    o = make_opportunity()
+    application_id = api.post(f"{BASE}{o.id}/apply/").json()["application"]
+    # While the application exists, restore is not allowed.
+    assert api.post(f"{BASE}{o.id}/restore/").status_code == 409
+    JobApplication.objects.filter(pk=application_id).delete()
+    body = api.post(f"{BASE}{o.id}/restore/").json()
+    assert (body["status"], body["application"]) == ("new", None)
+
+
+def test_an_applied_opportunity_whose_application_was_deleted_can_be_applied_again(api, make_opportunity, catalog):
+    o = make_opportunity()
+    first = api.post(f"{BASE}{o.id}/apply/").json()["application"]
+    JobApplication.objects.filter(pk=first).delete()
+    response = api.post(f"{BASE}{o.id}/apply/")
+    assert response.status_code == 201
+    second = response.json()["application"]
+    assert second is not None and second != first and JobApplication.objects.get().pk == second
+
+
 def test_apply_creates_the_company_when_missing(api, make_opportunity, catalog):
     o = make_opportunity(company_name="Initech")
     application_id = api.post(f"{BASE}{o.id}/apply/").json()["application"]

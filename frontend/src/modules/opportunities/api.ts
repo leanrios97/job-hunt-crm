@@ -1,6 +1,6 @@
 import { http, type Id } from '../../shared/api'
 import { buildQuery } from '../../shared/lib'
-import type { FetchRun, Opportunity, OpportunityPage, OpportunitySummary, PreferencesInput, SearchPreferences } from './model/types'
+import type { ApplyResult, FetchRun, Opportunity, OpportunityPage, OpportunitySummary, PreferencesInput, SearchPreferences } from './model/types'
 
 const BASE = '/opportunities/'
 
@@ -14,6 +14,6 @@ export const opportunitiesApi = {
   save: (id: Id) => http.post<Opportunity>(`${BASE}${id}/save/`, {}),
   restore: (id: Id) => http.post<Opportunity>(`${BASE}${id}/restore/`, {}),
   dismiss: (id: Id, reason: string) => http.post<Opportunity>(`${BASE}${id}/dismiss/`, { reason }),
-  apply: (id: Id) => http.post<Opportunity>(`${BASE}${id}/apply/`, {}),
+  apply: (id: Id) => http.post<ApplyResult>(`${BASE}${id}/apply/`, {}),
   analyze: (id: Id) => http.post<Opportunity>(`${BASE}${id}/analyze/`, {}),
 }

@@ -479,6 +479,7 @@
     "opportunityDismissed": "Oportunidad descartada.",
     "opportunityRestored": "Oportunidad restaurada.",
     "opportunityApplied": "Postulación creada como borrador.",
+    "opportunityAlreadyTracked": "Ya la tenías en tus postulaciones: quedó vinculada.",
     "opportunityPreferencesSaved": "Preferencias guardadas."
   },
   "errors": {
@@ -992,6 +993,7 @@
       "showDescription": "Ver descripción",
       "hideDescription": "Ocultar descripción",
       "dismissedBecause": "Motivo: {{reason}}",
+      "applicationDeleted": "Su postulación se borró. Podés restaurarla a Nuevas o postular de nuevo.",
       "viewApplication": "Ver postulación",
       "remoteAnywhere": "Desde cualquier lugar"
     },
@@ -1006,6 +1008,7 @@
     },
     "applied": {
       "message": "Se creó la postulación «{{title}}» como borrador.",
+      "alreadyTracked": "Ya tenías una postulación para «{{title}}»; la oportunidad quedó vinculada a ella.",
       "open": "Abrir la postulación",
       "close": "Cerrar aviso"
     },

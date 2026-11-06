@@ -21,6 +21,7 @@ from tracker.models import (
 )
 
 from . import getonboard, matching
+from .links import comparable_url
 from .models import FetchRun, Opportunity, SearchPreferences, Source
 
 logger = logging.getLogger(__name__)
@@ -86,9 +87,6 @@ def cv_skills():
     """The master CV's skill names, the vocabulary of the "cv_skills" reason."""
     return list(Skill.objects.order_by("order", "id").values_list("name", flat=True))
 
-
-def _comparable_url(url):
-    return (url or "").split("#")[0].split("?")[0].rstrip("/").lower()
 
 
 STALE_ERROR = "The run stopped before finishing (its process ended or was killed)."
@@ -184,11 +182,11 @@ def _candidates(postings, prefs):
             "external_id", flat=True
         )
     )
-    tracked = {_comparable_url(u) for u in JobApplication.objects.exclude(job_url="").values_list("job_url", flat=True)}
+    tracked = {comparable_url(u) for u in JobApplication.objects.exclude(job_url="").values_list("job_url", flat=True)}
     skills = cv_skills()
     new, filtered = [], 0
     for external_id, posting in postings.items():
-        if external_id in known or _comparable_url(posting["url"]) in tracked:
+        if external_id in known or comparable_url(posting["url"]) in tracked:
             continue
         if not matching.passes_filters(posting, prefs):
             filtered += 1
@@ -271,11 +269,21 @@ TRANSITIONS = {
 }
 
 
+def has_lost_its_application(opportunity):
+    """Applied, but its application was deleted (the FK is SET_NULL): restore or apply again."""
+    return opportunity.status == Opportunity.Status.APPLIED and opportunity.application_id is None
+
+
+def _allowed(action, opportunity):
+    allowed, _ = TRANSITIONS[action]
+    return opportunity.status in allowed or (action == "restore" and has_lost_its_application(opportunity))
+
+
 @transaction.atomic
 def transition(opportunity, action, reason=""):
-    allowed, target = TRANSITIONS[action]
+    _, target = TRANSITIONS[action]
     current = Opportunity.objects.select_for_update().get(pk=opportunity.pk)
-    if current.status not in allowed:
+    if not _allowed(action, current):
         raise InvalidTransition(f"Cannot {action} an opportunity that is {current.status}.")
     current.status = target
     current.dismiss_reason = reason.strip() if action == "dismiss" else ""
@@ -302,13 +310,19 @@ def _company(name):
     return Company.objects.filter(name__iexact=name).first() or Company.objects.create(name=name)
 
 
-@transaction.atomic
-def apply(opportunity):
-    """Creates a draft application prefilled from the posting and links it back."""
-    current = Opportunity.objects.select_for_update().get(pk=opportunity.pk)
-    if current.status == Opportunity.Status.APPLIED:
-        raise InvalidTransition("This opportunity already has an application.")
-    application = JobApplication.objects.create(
+def _tracked_application(url):
+    """The oldest application whose job URL is this posting's (see links.comparable_url)."""
+    key = comparable_url(url)
+    if not key:
+        return None
+    for application in JobApplication.objects.exclude(job_url="").order_by("id").only("id", "job_url"):
+        if comparable_url(application.job_url) == key:
+            return application
+    return None
+
+
+def _draft_application(current):
+    return JobApplication.objects.create(
         company=_company(current.company_name),
         position_title=current.title[:200],
         job_url=current.url[:500],
@@ -324,8 +338,21 @@ def apply(opportunity):
         seniority=current.seniority,
         job_description=current.description,
     )
+
+
+@transaction.atomic
+def apply(opportunity):
+    """(opportunity, created): links the posting to its application, creating a prefilled
+    draft unless an application already tracks the same URL."""
+    current = Opportunity.objects.select_for_update().get(pk=opportunity.pk)
+    if current.status == Opportunity.Status.APPLIED and not has_lost_its_application(current):
+        raise InvalidTransition("This opportunity already has an application.")
+    application = _tracked_application(current.url)
+    created = application is None
+    if created:
+        application = _draft_application(current)
     current.status = Opportunity.Status.APPLIED
     current.application = application
     current.dismiss_reason = ""
     current.save(update_fields=["status", "application", "dismiss_reason", "updated_at"])
-    return current
+    return current, created

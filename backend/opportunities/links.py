@@ -24,3 +24,37 @@ def safe_http_url(value, max_length=None):
     if parts.scheme.lower() not in SAFE_SCHEMES or not parts.hostname:
         return None
     return value
+
+
+# Query parameters that only say where a click came from, never which posting it is.
+TRACKING_PARAMS = {"ref", "trk", "gclid", "fbclid"}
+TRACKING_PREFIXES = ("utm_",)
+
+
+def _is_tracking(name):
+    name = name.lower()
+    return name in TRACKING_PARAMS or name.startswith(TRACKING_PREFIXES)
+
+
+def comparable_url(url):
+    """A key under which two links to the same posting compare equal.
+
+    Scheme and host are lowercased, the fragment and a trailing slash dropped, and tracking
+    parameters (utm_*, ref, trk, gclid, fbclid) removed. The rest of the query is kept,
+    sorted, since many boards identify the posting with it (?id=123). Paths keep their case.
+    """
+    url = (url or "").strip()
+    if not url:
+        return ""
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError:
+        return url
+    query = sorted(
+        (name, value)
+        for name, value in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        if not _is_tracking(name)
+    )
+    return urllib.parse.urlunsplit(
+        (parts.scheme.lower(), parts.netloc.lower(), parts.path.rstrip("/"), urllib.parse.urlencode(query), "")
+    )
