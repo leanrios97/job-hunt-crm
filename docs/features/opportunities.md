@@ -103,7 +103,11 @@ Missing posting data never excludes a posting; the user decides.
 
 - **Work mode**: the posting's mode must be wanted.
 - **Seniority**: the posting's level must be wanted.
-- **Salary**: the top of the range (max, else min) must reach `min_salary_usd`.
+- **Salary**: the top of the range (max, else min), as gross USD per month, must reach
+  `min_salary_usd`. A yearly USD salary is divided by 12 first. An **hourly** salary or a
+  salary in **another currency** is treated as unknown and never excludes the posting (no
+  safe hours-per-month figure, no exchange rates); it also never earns
+  `salary_meets_minimum`. Get on Board itself always reports USD per month.
 - **Place**: fully remote postings always pass. A remote posting limited to places passes
   when one of its countries is wanted, or one of its regions covers a wanted place (a South
   American country accepts `south_america` and `latam` regions; `latam` accepts any Latin

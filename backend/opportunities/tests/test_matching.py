@@ -45,6 +45,31 @@ def test_minimum_salary_uses_the_top_of_the_range_and_keeps_unpaid_postings():
     assert matching.passes_filters(posting(min_salary=None, max_salary=None), prefs(min_salary_usd=3000))
 
 
+def with_salary(amount, currency="USD", period="monthly"):
+    p = posting()
+    p.update(salary_min=None, salary_max=Decimal(amount), salary_currency=currency, salary_period=period)
+    return p
+
+
+def test_a_yearly_usd_salary_is_compared_per_month():
+    # 30,000 a year is 2,500 a month: below a 3,000 monthly minimum.
+    assert not matching.passes_filters(with_salary("30000", period="yearly"), prefs(min_salary_usd=3000))
+    assert matching.passes_filters(with_salary("48000", period="yearly"), prefs(min_salary_usd=3000))
+    assert matching.top_salary(with_salary("48000", period="yearly")) == Decimal("4000")
+
+
+@pytest.mark.parametrize(("currency", "period"), [("USD", "hourly"), ("EUR", "monthly"), ("ARS", "yearly"), ("", "")])
+def test_hourly_and_non_usd_salaries_are_unknown_and_never_exclude(currency, period):
+    p = with_salary("1", currency=currency, period=period)
+    assert matching.top_salary(p) is None
+    assert matching.passes_filters(p, prefs(min_salary_usd=3000))
+
+
+def test_a_yearly_salary_that_meets_the_minimum_scores_it():
+    reasons = matching.score(with_salary("48000", period="yearly"), prefs(min_salary_usd=3000), skills=[])[1]
+    assert "salary_meets_minimum" in {r["code"] for r in reasons}
+
+
 def test_a_fully_remote_posting_is_open_from_anywhere():
     assert matching.passes_filters(posting(), prefs(countries=["argentina"]))
 

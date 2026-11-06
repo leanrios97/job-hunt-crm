@@ -87,11 +87,19 @@ def _place_ok(posting, wanted):
     return not places or bool(places & wanted)
 
 
+# Salary periods that convert to a monthly amount, and the divisor. Hourly pay has no safe
+# conversion (hours per month vary) and other currencies need exchange rates: both stay
+# "unknown", which never excludes a posting.
+MONTHS_PER_PERIOD = {"monthly": 1, "yearly": 12}
+
+
 def top_salary(posting):
-    """The best monthly USD amount the posting offers, or None."""
-    if posting.get("salary_currency") != "USD" or posting.get("salary_period") != "monthly":
+    """The best monthly USD amount the posting offers (a yearly one divided by 12), or None."""
+    months = MONTHS_PER_PERIOD.get(posting.get("salary_period"))
+    if posting.get("salary_currency") != "USD" or months is None:
         return None
-    return posting.get("salary_max") or posting.get("salary_min")
+    top = posting.get("salary_max") or posting.get("salary_min")
+    return None if top is None else top / months
 
 
 def passes_filters(posting, prefs):
