@@ -11,7 +11,7 @@ import pytest
 from django.utils import timezone
 
 from opportunities import analysis
-from opportunities.models import Opportunity
+from opportunities.models import Lease, Opportunity
 from resume.models import Experience, Profile, Skill
 from usage.models import ModelPrice, UsageRecord
 
@@ -111,17 +111,17 @@ def test_the_daily_cap_refuses_before_calling(client, opportunity, settings):
 
 
 def test_yesterdays_spend_does_not_count(client, opportunity, settings):
-    settings.OPPORTUNITY_AI_DAILY_USD_CAP = "0.0001"
+    settings.OPPORTUNITY_AI_DAILY_USD_CAP = "0.01"
     UsageRecord.objects.create(
         created_at=timezone.now() - dt.timedelta(days=2), model="claude-haiku-5-5", thread_id="opportunity:1",
-        input_tokens=10_000,
+        input_tokens=100_000,
     )
     assert analysis.analyze(opportunity).ai_score == 82
 
 
 def test_the_assistant_spend_does_not_count(client, opportunity, settings):
-    settings.OPPORTUNITY_AI_DAILY_USD_CAP = "0.0001"
-    UsageRecord.objects.create(model="claude-haiku-5-5", thread_id="some-uuid", input_tokens=10_000)
+    settings.OPPORTUNITY_AI_DAILY_USD_CAP = "0.01"
+    UsageRecord.objects.create(model="claude-haiku-5-5", thread_id="some-uuid", input_tokens=100_000)
     assert analysis.analyze(opportunity).ai_score == 82
 
 
@@ -162,3 +162,58 @@ def test_scores_are_clamped_and_lists_trimmed(client, opportunity):
     client.response = message(text=json.dumps({**RESULT, "score": 140, "strengths": [f"s{n}" for n in range(20)]}))
     result = analysis.analyze(opportunity)
     assert result.ai_score == 100 and len(result.ai_strengths) == analysis.MAX_ITEMS
+
+
+# --- Spend cap and serialization ----------------------------------------------
+
+
+def test_the_cap_counts_the_worst_case_cost_of_this_call(client, opportunity, settings):
+    # Nothing spent yet, but MAX_TOKENS of output alone (4000 x $0.50/MTok = $0.002) would
+    # pass a $0.002 cap: the call is refused instead of overshooting.
+    settings.OPPORTUNITY_AI_DAILY_USD_CAP = "0.002"
+    with pytest.raises(analysis.DailyCapReached) as caught:
+        analysis.analyze(opportunity)
+    assert client.requests == [] and caught.value.spent == 0
+    assert caught.value.worst_case > Decimal("0.002")
+
+
+def test_a_call_whose_worst_case_fits_the_cap_runs(client, opportunity, settings):
+    settings.OPPORTUNITY_AI_DAILY_USD_CAP = "0.003"
+    assert analysis.analyze(opportunity).ai_score == 82
+
+
+def test_the_worst_case_covers_max_tokens_and_a_generous_input_estimate():
+    params = {"model": "claude-haiku-5-5", "max_tokens": 4000, "system": "s" * 900, "messages": [
+        {"role": "user", "content": "x" * 2100}]}
+    # Haiku 5.5: $0.10 input, $0.50 output per MTok; input estimated at 1 token per 2 characters.
+    assert analysis.worst_case_cost(params, timezone.now()) == Decimal("0.00215")
+
+
+def test_a_second_analysis_while_one_runs_is_refused(client, opportunity):
+    Lease.objects.create(name=analysis.LEASE_NAME, token="other", expires_at=timezone.now() + dt.timedelta(minutes=1))
+    with pytest.raises(analysis.AnalysisInProgress):
+        analysis.analyze(opportunity)
+    assert client.requests == [] and Lease.objects.get().token == "other"
+
+
+def test_the_lease_is_released_after_success_and_after_failure(client, opportunity):
+    analysis.analyze(opportunity)
+    assert not Lease.objects.exists()
+    client.error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+    with pytest.raises(analysis.AnalysisFailed):
+        analysis.analyze(opportunity)
+    assert not Lease.objects.exists()
+
+
+def test_a_stale_lease_is_taken_over(client, opportunity):
+    Lease.objects.create(name=analysis.LEASE_NAME, token="dead", expires_at=timezone.now() - dt.timedelta(seconds=1))
+    assert analysis.analyze(opportunity).ai_score == 82
+    assert not Lease.objects.exists()
+
+
+def test_the_database_allows_one_lease_per_name():
+    from django.db import IntegrityError, transaction
+
+    Lease.objects.create(name=analysis.LEASE_NAME, token="a", expires_at=timezone.now())
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Lease.objects.create(name=analysis.LEASE_NAME, token="b", expires_at=timezone.now())

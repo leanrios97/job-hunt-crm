@@ -1025,6 +1025,7 @@
       "costHint": "Cada análisis usa {{model}} y se suma al Consumo. Tope diario: {{cap}} (usado hoy: {{spent}}).",
       "capReached": "Se alcanzó el tope diario de gasto en análisis ({{cap}}). Probá de nuevo mañana o subí OPPORTUNITY_AI_DAILY_USD_CAP.",
       "notConfigured": "El análisis necesita una clave de Anthropic (ANTHROPIC_API_KEY) en el servidor.",
+      "inProgress": "Hay otro análisis en curso. Probá de nuevo en unos segundos.",
       "failed": "No se pudo analizar la oportunidad. Probá de nuevo en un momento."
     },
     "run": {

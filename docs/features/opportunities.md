@@ -154,10 +154,18 @@ characters is cut, and the cut is marked in the prompt.
   "Opportunity analysis #id" (the usage summary reports each thread's `origin`). The usage
   app never imports this one. The cost at the time is also stored on the opportunity
   (`ai_cost_usd`) for the note under the analysis.
-- **Daily cap.** `OPPORTUNITY_AI_DAILY_USD_CAP` (default `0.50`): when the analyses since
-  local midnight cost that much (`usage.spend.spent_usd("opportunity:", midnight)`), the
-  request returns `409` with `code: daily_cap_reached`. The check runs before the call, so
-  concurrent requests can overshoot by one analysis.
+- **Daily cap.** `OPPORTUNITY_AI_DAILY_USD_CAP` (default `0.50`): before the call, what the
+  analyses since local midnight cost (`usage.spend.spent_usd("opportunity:", midnight)`)
+  **plus the worst case of this call** must stay within the cap, else `409` with
+  `code: daily_cap_reached`. The worst case is `MAX_TOKENS` (4000) of output plus the
+  prompt estimated at one token per 2 characters (an overestimate), at the model's price in
+  effect now (`analysis.worst_case_cost`). An unpriced model counts as 0, as in the reports.
+  So the cap is never overshot.
+- **One at a time.** Each analysis holds the `opportunity-analysis` lease (an
+  `opportunities.Lease` row with a unique name, inserted atomically; SQLite has no row
+  locks) from the cap check until its usage is recorded, so concurrent requests cannot both
+  pass the check. A second request gets `409`, `code: analysis_in_progress`. The lease
+  expires after 180 s (three times the 60 s request timeout) if its holder dies.
 - **Errors.** No API key: `503`, `code: not_configured`. API failure, refusal, cut-off or
   unreadable answer: `502` with `code` `api_error`, `refused`, `truncated` or
   `invalid_response`. An answer that arrived is recorded in usage even when unusable.

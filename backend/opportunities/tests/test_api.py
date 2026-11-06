@@ -226,6 +226,7 @@ def test_analyze_returns_the_analysis(api, make_opportunity, monkeypatch):
     ("error", "status", "code"),
     [
         (analysis.DailyCapReached(Decimal("0.5"), Decimal("0.51")), 409, "daily_cap_reached"),
+        (analysis.AnalysisInProgress(), 409, "analysis_in_progress"),
         (analysis.AnalysisUnavailable("no key"), 503, "not_configured"),
         (analysis.AnalysisFailed("refused", "declined"), 502, "refused"),
     ],
@@ -240,7 +241,7 @@ def test_analyze_errors(api, make_opportunity, monkeypatch, error, status, code)
     response = api.post(f"{BASE}{o.id}/analyze/")
     assert response.status_code == status
     assert response.json()["code"] == code
-    if status == 409:
+    if code == "daily_cap_reached":
         assert response.json()["daily_cap_usd"] == 0.5
 
 

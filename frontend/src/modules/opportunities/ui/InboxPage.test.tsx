@@ -207,6 +207,16 @@ describe('InboxPage', () => {
     expect(await within(card).findByRole('alert')).toHaveTextContent('Se alcanzó el tope diario de gasto en análisis')
   })
 
+  it('explains when another analysis is running', async () => {
+    const { user } = setup({
+      handler: (url, init) =>
+        init.method === 'POST' && url.endsWith('/analyze/') ? jsonResponse({ code: 'analysis_in_progress', detail: 'busy' }, 409) : undefined,
+    })
+    const card = await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.click(within(card).getByRole('button', { name: 'Analizar con Claude' }))
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Hay otro análisis en curso. Probá de nuevo en unos segundos.')
+  })
+
   it('searches now and reports how many came in', async () => {
     const { fetch, user } = setup({
       handler: (url, init) => (init.method === 'POST' && url === '/api/opportunities/run/' ? jsonResponse({ ...RUN, new_count: 5 }) : undefined),

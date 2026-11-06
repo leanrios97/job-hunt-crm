@@ -220,12 +220,10 @@ function AnalysisList({ title, items }: { title: string; items: string[] }) {
 function AnalysisError({ error, ai }: { error: Error; ai?: OpportunitySummary['ai'] }) {
   const { t, i18n } = useTranslation()
   const code = error instanceof ApiError ? (error.body as { code?: string } | null)?.code : undefined
-  const message =
-    code === 'daily_cap_reached'
-      ? t('opportunities.ai.capReached', { cap: formatAiCost(ai?.daily_cap_usd ?? 0, i18n.resolvedLanguage) })
-      : code === 'not_configured'
-        ? t('opportunities.ai.notConfigured')
-        : t('opportunities.ai.failed')
+  let message = t('opportunities.ai.failed')
+  if (code === 'daily_cap_reached') message = t('opportunities.ai.capReached', { cap: formatAiCost(ai?.daily_cap_usd ?? 0, i18n.resolvedLanguage) })
+  else if (code === 'analysis_in_progress') message = t('opportunities.ai.inProgress')
+  else if (code === 'not_configured') message = t('opportunities.ai.notConfigured')
   return (
     <p role="alert" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
       {message}

@@ -86,6 +86,8 @@ class OpportunityViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             return _conflict(
                 str(exc), "daily_cap_reached", daily_cap_usd=float(exc.cap), spent_today_usd=float(round(exc.spent, 6))
             )
+        except analysis.AnalysisInProgress as exc:
+            return _conflict(str(exc), "analysis_in_progress")
         except analysis.AnalysisUnavailable as exc:
             return Response(
                 {"detail": str(exc), "code": "not_configured"}, status=status.HTTP_503_SERVICE_UNAVAILABLE

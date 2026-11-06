@@ -8,19 +8,22 @@ the thread id "opportunity:<id>", so it shows in Usage and counts against the da
 import datetime as dt
 import json
 import logging
+import math
+import uuid
 from decimal import Decimal
 
 import anthropic
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from assistant import llm
 from resume.models import Experience, Profile, Project, Skill
-from usage.pricing import PriceBook, cost
+from usage.pricing import total_cost
 from usage.recording import record_calls
 from usage.spend import spent_usd
 
-from .models import Opportunity
+from .models import Lease, Opportunity
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +35,14 @@ REQUEST_TIMEOUT_SECONDS = 60.0
 MAX_ITEMS = 6
 MAX_POSTING_CHARS = 15000
 MAX_EXPERIENCES = 8
+# The cap check prices the prompt at one token per this many characters: an overestimate
+# (English runs near 4, Spanish near 3.5), so the worst case is never too low.
+CHARS_PER_TOKEN_ESTIMATE = 2
+# One analysis at a time. The lease outlives the slowest call: the request timeout times
+# the two attempts the client makes (max_retries=1), plus margin. A dead holder stops
+# blocking after it.
+LEASE_NAME = "opportunity-analysis"
+LEASE_TTL = dt.timedelta(seconds=3 * REQUEST_TIMEOUT_SECONDS)
 
 SCHEMA = {
     "type": "object",
@@ -64,10 +75,23 @@ class AnalysisUnavailable(Exception):
 
 
 class DailyCapReached(Exception):
-    def __init__(self, cap, spent):
-        super().__init__(f"Daily AI spend cap reached ({spent} of {cap} USD).")
+    """Today's spend plus this call's worst case would pass the cap."""
+
+    def __init__(self, cap, spent, worst_case=Decimal(0)):
+        super().__init__(
+            f"Daily AI spend cap reached ({round(spent, 6)} of {cap} USD spent; "
+            f"this analysis may cost up to {round(worst_case, 6)} USD)."
+        )
         self.cap = cap
         self.spent = spent
+        self.worst_case = worst_case
+
+
+class AnalysisInProgress(Exception):
+    """Another analysis holds the lease."""
+
+    def __init__(self):
+        super().__init__("Another analysis is running. Try again in a moment.")
 
 
 class AnalysisFailed(Exception):
@@ -181,37 +205,86 @@ def _parse(message):
         raise AnalysisFailed("invalid_response", "The model's answer could not be read.") from exc
 
 
-def analyze(opportunity, now=None):
-    """Runs the analysis and stores it on the opportunity. Raises the errors above."""
-    now = now or timezone.now()
+def _prompt_chars(params):
+    """Characters sent as input: system prompt, messages and the output schema, if any."""
+    chars = len(params.get("system", "")) + sum(len(m["content"]) for m in params["messages"])
+    if "output_config" in params:
+        chars += len(json.dumps(params["output_config"]))
+    return chars
+
+
+def worst_case_cost(params, at, book=None):
+    """The most this request can cost: MAX_TOKENS of output plus a generous input estimate,
+    at the model's price in effect at `at`. 0 for an unpriced model (as in the reports)."""
+    input_tokens = math.ceil(_prompt_chars(params) / CHARS_PER_TOKEN_ESTIMATE)
+    call = {"model": params["model"], "input_tokens": input_tokens, "output_tokens": params["max_tokens"]}
+    return total_cost([call], at=at, book=book)
+
+
+def _check_cap(params, now):
+    """Refuses when what was spent today plus this call's worst case would pass the cap."""
     cap = daily_cap()
     spent = spent_today(now)
-    if spent >= cap:
-        raise DailyCapReached(cap, spent)
+    worst = worst_case_cost(params, now)
+    if spent + worst > cap:
+        raise DailyCapReached(cap, spent, worst)
+
+
+def _acquire_lease(now):
+    """The analysis lease's token. Raises AnalysisInProgress while another analysis holds it."""
+    Lease.objects.filter(name=LEASE_NAME, expires_at__lte=now).delete()
+    token = uuid.uuid4().hex
+    try:
+        with transaction.atomic():
+            Lease.objects.create(name=LEASE_NAME, token=token, expires_at=now + LEASE_TTL)
+    except IntegrityError as exc:
+        raise AnalysisInProgress() from exc
+    return token
+
+
+def _release_lease(token):
+    Lease.objects.filter(name=LEASE_NAME, token=token).delete()
+
+
+def _call(params, opportunity):
     client = make_client()
     try:
-        message = client.messages.create(**request_params(opportunity))
+        return client.messages.create(**params)
     except anthropic.APIError as exc:
         logger.warning("Opportunity %s analysis failed: %s", opportunity.pk, exc)
         raise AnalysisFailed("api_error", "The model service could not be reached.") from exc
-    calls = llm.calls(message)
-    record_calls(f"{THREAD_PREFIX}{opportunity.pk}", calls, now=now)
-    result = _parse(message)
-    book = PriceBook()
-    total = Decimal(0)
-    for call in calls:
-        price = book.resolve(call["model"], now)
-        if price is not None:
-            total += cost(call, price)
+
+
+def _store_result(opportunity, message, result, cost_usd, now):
     Opportunity.objects.filter(pk=opportunity.pk).update(
         ai_score=result["score"],
         ai_summary=result["summary"],
         ai_strengths=result["strengths"],
         ai_gaps=result["gaps"],
-        ai_model=str(message.model or settings.OPPORTUNITY_AI_MODEL)[:100],
-        ai_cost_usd=round(total, 6),
+        ai_model=str(message.model or settings.OPPORTUNITY_AI_MODEL)[: Opportunity._meta.get_field("ai_model").max_length],
+        ai_cost_usd=round(cost_usd, 6),
         ai_analyzed_at=now,
         updated_at=now,
     )
+
+
+def analyze(opportunity, now=None):
+    """Runs the analysis and stores it on the opportunity. Raises the errors above.
+
+    One analysis at a time (the lease), so the cap check below and the usage it checks
+    cannot be raced by a concurrent request.
+    """
+    now = now or timezone.now()
+    params = request_params(opportunity)
+    token = _acquire_lease(now)
+    try:
+        _check_cap(params, now)
+        message = _call(params, opportunity)
+        calls = llm.calls(message)
+        # Recorded before parsing: an unusable answer was still billed.
+        record_calls(f"{THREAD_PREFIX}{opportunity.pk}", calls, now=now)
+        _store_result(opportunity, message, _parse(message), total_cost(calls, at=now), now)
+    finally:
+        _release_lease(token)
     opportunity.refresh_from_db()
     return opportunity

@@ -154,3 +154,19 @@ class FetchRun(models.Model):
 
     def __str__(self):
         return f"{self.source} run at {self.started_at:%Y-%m-%d %H:%M}"
+
+
+class Lease(models.Model):
+    """A named lock that expires on its own (SQLite has no row locks).
+
+    Holding it is having its row: acquiring inserts it, and the unique name makes a second
+    insert fail. A holder that dies without releasing it stops blocking at `expires_at`.
+    Used to run one Claude analysis at a time, so the daily cap check cannot be raced.
+    """
+
+    name = models.CharField(max_length=50, unique=True)
+    token = models.CharField(max_length=32)
+    expires_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.name} until {self.expires_at:%Y-%m-%d %H:%M:%S}"

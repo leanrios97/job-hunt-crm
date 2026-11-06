@@ -1025,6 +1025,7 @@
       "costHint": "Each analysis uses {{model}} and counts in Usage. Daily cap: {{cap}} (spent today: {{spent}}).",
       "capReached": "The daily analysis spend cap ({{cap}}) was reached. Try again tomorrow or raise OPPORTUNITY_AI_DAILY_USD_CAP.",
       "notConfigured": "The analysis needs an Anthropic key (ANTHROPIC_API_KEY) on the server.",
+      "inProgress": "Another analysis is running. Try again in a few seconds.",
       "failed": "The opportunity could not be analyzed. Try again in a moment."
     },
     "run": {
