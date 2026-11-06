@@ -184,7 +184,7 @@ def test_run_now_returns_the_run(api, monkeypatch):
     prefs = SearchPreferences.load()
     prefs.keywords = ["python"]
     prefs.save()
-    monkeypatch.setattr(getonboard, "fetch_page", lambda q, n, remote=None: page([job("a")]))
+    monkeypatch.setattr(getonboard, "fetch_page", lambda q, n, remote=None, **kw: page([job("a")]))
     body = api.post(f"{BASE}run/").json()
     assert body["ok"] is True and body["new_count"] == 1 and body["trigger"] == "manual"
 

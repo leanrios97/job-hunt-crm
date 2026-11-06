@@ -27,7 +27,7 @@ def source(monkeypatch):
     """Serves {keyword: [jobs]} (one page each) and records the queries."""
     state = {"jobs": {}, "queries": [], "fail": {}}
 
-    def fetch_page(query, number, remote=None):
+    def fetch_page(query, number, remote=None, **kwargs):
         state["queries"].append((query, number, remote))
         if query in state["fail"]:
             raise getonboard.SourceError(state["fail"][query])

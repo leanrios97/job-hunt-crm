@@ -12,6 +12,7 @@ Facts this module relies on, checked against the live API and its OpenAPI spec:
 """
 
 import datetime as dt
+import email.utils
 import json
 import time
 import unicodedata
@@ -20,6 +21,7 @@ import urllib.parse
 import urllib.request
 from decimal import Decimal, InvalidOperation
 
+from .links import safe_http_url
 from .text import html_to_text
 
 SOURCE = "getonboard"
@@ -27,10 +29,19 @@ SEARCH_URL = "https://www.getonbrd.com/api/v0/search/jobs"
 JOB_PAGE_URL = "https://www.getonbrd.com/jobs/"
 # Generic on purpose: no contact data in the headers.
 USER_AGENT = "job-hunt-crm"
+# Per socket operation; the run's deadline also caps it (see _request_once).
 TIMEOUT_SECONDS = 10
 PER_PAGE = 50
 MAX_PAGES = 3
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+CHUNK_BYTES = 64 * 1024
+# A 5xx is retried once, after this pause; a 429 is never retried (the run stops).
+SERVER_ERROR_RETRIES = 1
+RETRY_BACKOFF_SECONDS = 2
+# Opportunity.url's max_length (checked by a test): a longer public_url is not used.
+MAX_URL_LENGTH = 500
+# Module-level so tests can replace it.
+sleep = time.sleep
 EXPAND = ["company", "tags", "seniority", "location_regions", "location_tenants", "location_cities"]
 
 SALARY_CURRENCY = "USD"
@@ -67,6 +78,18 @@ class SourceError(Exception):
     """The source could not be read (HTTP error, timeout, unreadable body)."""
 
 
+class ServerError(SourceError):
+    """A 5xx answer: worth one more try after a short pause."""
+
+
+class RateLimited(SourceError):
+    """HTTP 429: the source asks to slow down. `retry_after` is in seconds, or None."""
+
+    def __init__(self, retry_after=None):
+        super().__init__("HTTP 429")
+        self.retry_after = retry_after
+
+
 class DeadlineReached(Exception):
     """The run's time budget ran out; `partial` holds the jobs read so far."""
 
@@ -75,22 +98,82 @@ class DeadlineReached(Exception):
         self.partial = partial
 
 
-def fetch_page(query, number, remote=None):
-    """One page of search results. Raises SourceError, never anything else from I/O."""
+def retry_after_seconds(value, now=None):
+    """A Retry-After header (seconds or an HTTP date) as whole seconds, or None."""
+    if value is None:
+        return None
+    value = str(value).strip()
+    if value.isdigit():
+        return int(value)
+    try:
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.timezone.utc)
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return max(0, int((when - now).total_seconds()))
+
+
+def _remaining(deadline, clock):
+    return None if deadline is None else deadline - clock()
+
+
+def _read_body(response, deadline, clock):
+    """The body in chunks, so neither a slow trickle nor a huge answer can outlive the run."""
+    chunks, size = [], 0
+    while True:
+        if deadline is not None and clock() > deadline:
+            raise DeadlineReached([])
+        chunk = response.read(CHUNK_BYTES)
+        if not chunk:
+            return b"".join(chunks)
+        size += len(chunk)
+        if size > MAX_RESPONSE_BYTES:
+            raise SourceError("response too large")
+        chunks.append(chunk)
+
+
+def _request_once(request, deadline, clock):
+    remaining = _remaining(deadline, clock)
+    if remaining is not None and remaining <= 0:
+        raise DeadlineReached([])
+    timeout = TIMEOUT_SECONDS if remaining is None else min(TIMEOUT_SECONDS, remaining)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return _read_body(response, deadline, clock)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            raise RateLimited(retry_after_seconds((exc.headers or {}).get("Retry-After"))) from exc
+        if exc.code >= 500:
+            raise ServerError(f"HTTP {exc.code}") from exc
+        raise SourceError(f"HTTP {exc.code}") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise SourceError(f"unreachable ({exc.__class__.__name__})") from exc
+
+
+def _request(request, deadline, clock):
+    """The body of `request`; a 5xx is retried SERVER_ERROR_RETRIES times if the deadline allows."""
+    for attempt in range(SERVER_ERROR_RETRIES + 1):
+        try:
+            return _request_once(request, deadline, clock)
+        except ServerError:
+            remaining = _remaining(deadline, clock)
+            if attempt == SERVER_ERROR_RETRIES or (remaining is not None and remaining <= RETRY_BACKOFF_SECONDS):
+                raise
+            sleep(RETRY_BACKOFF_SECONDS)
+    raise AssertionError("unreachable")
+
+
+def fetch_page(query, number, remote=None, deadline=None, clock=time.monotonic):
+    """One page of search results. Raises SourceError (RateLimited on a 429) or
+    DeadlineReached, never anything else from I/O. `deadline` is a `clock()` value."""
     params = {"query": query, "page": number, "per_page": PER_PAGE, "expand": json.dumps(EXPAND)}
     if remote:
         params["remote"] = "true"
     url = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            raw = response.read(MAX_RESPONSE_BYTES + 1)
-    except urllib.error.HTTPError as exc:
-        raise SourceError(f"HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SourceError(f"unreachable ({exc.__class__.__name__})") from exc
-    if len(raw) > MAX_RESPONSE_BYTES:
-        raise SourceError("response too large")
+    raw = _request(request, deadline, clock)
     try:
         body = json.loads(raw)
     except ValueError as exc:
@@ -106,7 +189,10 @@ def search(query, remote=None, deadline=None, clock=time.monotonic):
     for number in range(1, MAX_PAGES + 1):
         if deadline is not None and clock() > deadline:
             raise DeadlineReached(jobs)
-        body = fetch_page(query, number, remote=remote)
+        try:
+            body = fetch_page(query, number, remote=remote, deadline=deadline, clock=clock)
+        except DeadlineReached as exc:
+            raise DeadlineReached(jobs) from exc
         jobs.extend(body["data"])
         total = (body.get("meta") or {}).get("total_pages") or 1
         if number >= total or not body["data"]:
@@ -172,6 +258,13 @@ def _geography(attrs, modality):
     return ", ".join(names), [slug(c) for c in names]
 
 
+def _url(raw):
+    """The posting's public page when it is a safe http(s) URL, else its job page on the site."""
+    links = raw.get("links") if isinstance(raw.get("links"), dict) else {}
+    public = safe_http_url(links.get("public_url"), max_length=MAX_URL_LENGTH)
+    return public or f"{JOB_PAGE_URL}{urllib.parse.quote(str(raw['id']), safe='')}"
+
+
 def normalize(raw):
     """A job payload as the fields of an Opportunity, plus `remote_modality`."""
     attrs = raw.get("attributes") or {}
@@ -184,7 +277,7 @@ def normalize(raw):
     applications = attrs.get("applications_count")
     return {
         "external_id": str(raw["id"]),
-        "url": (raw.get("links") or {}).get("public_url") or f"{JOB_PAGE_URL}{raw['id']}",
+        "url": _url(raw),
         "title": (attrs.get("title") or "").strip()[:300],
         "company_name": _name(_one(attrs, "company"))[:200],
         "description": _description(attrs),

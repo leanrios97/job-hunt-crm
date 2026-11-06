@@ -23,7 +23,7 @@ def source(monkeypatch):
     prefs = SearchPreferences.load()
     prefs.keywords = ["python"]
     prefs.save()
-    monkeypatch.setattr(getonboard, "fetch_page", lambda q, n, remote=None: page([job("a")]))
+    monkeypatch.setattr(getonboard, "fetch_page", lambda q, n, remote=None, **kw: page([job("a")]))
     return prefs
 
 
@@ -55,7 +55,7 @@ def test_if_due_respects_the_daily_switch(source):
 
 
 def test_a_failed_run_is_reported_not_raised(source, monkeypatch):
-    def fail(q, n, remote=None):
+    def fail(q, n, remote=None, **kwargs):
         raise getonboard.SourceError("HTTP 503")
 
     monkeypatch.setattr(getonboard, "fetch_page", fail)
