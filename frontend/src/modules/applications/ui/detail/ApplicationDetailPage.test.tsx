@@ -261,6 +261,21 @@ describe('ApplicationDetailPage posting data', () => {
     expect(screen.getByRole('definition', { name: 'Your salary expectation' })).toHaveTextContent('3000 USD')
   })
 
+  it('links a safe job URL', async () => {
+    application = makeApplication({ job_url: 'https://www.getonbrd.com/jobs/a' })
+    renderDetail()
+    const row = await screen.findByRole('definition', { name: 'Job posting' })
+    expect(within(row).getByRole('link', { name: 'Open posting' })).toHaveAttribute('href', 'https://www.getonbrd.com/jobs/a')
+  })
+
+  it('shows an unsafe job URL as plain text, never as a link', async () => {
+    application = makeApplication({ job_url: 'javascript:alert(1)' })
+    renderDetail()
+    const row = await screen.findByRole('definition', { name: 'Job posting' })
+    expect(within(row).queryByRole('link')).not.toBeInTheDocument()
+    expect(row).toHaveTextContent('javascript:alert(1)')
+  })
+
   it('formats the range in Spanish', async () => {
     const { default: i18n } = await import('../../../../shared/i18n')
     await i18n.changeLanguage('es')

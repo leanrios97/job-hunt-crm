@@ -19,3 +19,4 @@ export { useDebouncedFilter, useUrlFilters, type UrlFilters } from './useUrlFilt
 export { useTodayDefault } from './useTodayDefault'
 export { NEXT_STEP_MAX_LENGTH, nextStepUrgency, type NextStepFlags, type NextStepUrgency } from './nextStep'
 export { settleAll } from './settleAll'
+export { safeHref } from './safeHref'

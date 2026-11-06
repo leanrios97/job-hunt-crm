@@ -223,7 +223,10 @@ backend is healthy). Logs: `docker compose logs scheduler`.
   sort by match or publication date, cards with title, company, salary range (formatted
   like the application detail), work mode, place, seniority, "published 3 hours ago",
   applicants, score badge and reasons, tags, the description on demand and a link to the
-  posting (new tab, `rel="noopener noreferrer"`). The header has **Search now** and the
+  posting (new tab, `rel="noopener noreferrer"`). Every `href` built from stored data goes
+  through `shared/lib/safeHref` (http and https only): the posting link here, the
+  application's job URL and the company website. A value that is not http(s) is shown as
+  plain text, never as a link. The header has **Search now** and the
   last run ("Last search: 3 hours ago · 12 new", or what failed).
 - **Preferences** panel: keyword chips, work mode, places, minimum salary, seniority and the
   daily switch. It opens by itself while the inbox is empty.

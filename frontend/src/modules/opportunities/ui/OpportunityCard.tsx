@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api'
+import { safeHref } from '../../../shared/lib'
 import { formatSalaryRange } from '../../applications'
 import { choiceLabel } from '../../catalogs'
 import { useAnalyzeOpportunity, useApplyOpportunity, useOpportunityStatus } from '../hooks'
@@ -48,6 +49,8 @@ export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
   const analyzed = analyze.data?.id === o.id && analyze.data.ai_analyzed_at ? analyze.data : o
   // Applied, but the application was deleted since: it can be restored or applied again.
   const lostApplication = o.status === 'applied' && o.application === null
+  // The backend only stores http(s) URLs; this guards the href anyway.
+  const postingHref = safeHref(o.url)
 
   const salary = formatSalaryRange(o, lng) ?? t('opportunities.card.noSalary')
   const where = o.location || (o.work_mode === 'remote' ? t('opportunities.card.remoteAnywhere') : '')
@@ -156,15 +159,17 @@ export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
           >
             {showDescription ? t('opportunities.card.hideDescription') : t('opportunities.card.showDescription')}
           </button>
-          <a
-            className="btn-link"
-            href={o.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('opportunities.card.openPostingLabel', { title: o.title })}
-          >
-            {t('opportunities.card.openPosting')}
-          </a>
+          {postingHref && (
+            <a
+              className="btn-link"
+              href={postingHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('opportunities.card.openPostingLabel', { title: o.title })}
+            >
+              {t('opportunities.card.openPosting')}
+            </a>
+          )}
         </span>
       </div>
       {ai && !analyzed.ai_analyzed_at && o.status !== 'dismissed' && (

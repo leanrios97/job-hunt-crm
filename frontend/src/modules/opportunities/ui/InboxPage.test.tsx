@@ -137,6 +137,12 @@ describe('InboxPage', () => {
     expect(screen.getByRole('tab', { name: 'Nuevas (1)' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('never links a posting URL that is not http(s)', async () => {
+    setup({ items: [opportunity({ url: 'data:text/html,<script>alert(1)</script>' })] })
+    const card = await screen.findByRole('article', { name: 'Senior Python Developer' })
+    expect(within(card).queryByRole('link', { name: /Ver aviso en Get on Board/ })).not.toBeInTheDocument()
+  })
+
   it('shows the first-run message and the preferences when nothing was found yet', async () => {
     setup({ data: summary({ counts: { new: 0, saved: 0, dismissed: 0, applied: 0 }, latest_run: null }), items: [] })
     expect(

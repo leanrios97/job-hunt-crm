@@ -5,6 +5,7 @@ import { companies } from '../api/hooks'
 import { Card, Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SortHeader, TextField } from '../components/ui'
 import { useDebounced } from '../lib/useDebounced'
 import { toggleOrdering } from '../lib/query'
+import { safeHref } from '../shared/lib'
 import { CompanyForm } from './CompanyForm'
 
 export function CompaniesPage() {
@@ -74,12 +75,13 @@ export function CompaniesPage() {
                     <td>{c.location || '—'}</td>
                     <td>{c.application_count ?? 0}</td>
                     <td className="max-w-56 truncate">
-                      {c.website ? (
-                        <a className="btn-link" href={c.website} target="_blank" rel="noreferrer">
+                      {safeHref(c.website) ? (
+                        <a className="btn-link" href={safeHref(c.website)} target="_blank" rel="noopener noreferrer">
                           {c.website.replace(/^https?:\/\//, '')}
                         </a>
                       ) : (
-                        '—'
+                        // Not an http(s) URL: shown as text, never as a clickable href.
+                        c.website || '—'
                       )}
                     </td>
                   </tr>

@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { choiceLabel, useLocalizedChoices } from '../../../catalogs'
-import { formatDate } from '../../../../shared/lib'
+import { formatDate, safeHref } from '../../../../shared/lib'
 import { Card, DetailSkeleton, Empty, ErrorMessage, PageHeader, useConfirm } from '../../../../shared/ui'
 import { useApplication, useApplicationEvents, useDeleteApplication } from '../../hooks'
 import { LinkedConversations } from '../../legacy'
@@ -25,6 +25,7 @@ export function ApplicationDetailPage() {
 
   if (isLoading) return <DetailSkeleton />
   if (error || !app) return <ErrorMessage error={error} />
+  const jobHref = safeHref(app.job_url)
 
   return (
     <>
@@ -96,11 +97,14 @@ export function ApplicationDetailPage() {
                 ) : null}
               </Row>
               <Row label={t('applications.jobPosting')}>
-                {app.job_url ? (
-                  <a className="btn-link break-all" href={app.job_url} target="_blank" rel="noreferrer">
+                {jobHref ? (
+                  <a className="btn-link break-all" href={jobHref} target="_blank" rel="noopener noreferrer">
                     {t('applications.openPosting')}
                   </a>
-                ) : null}
+                ) : (
+                  // Not an http(s) URL: shown as text, never as a clickable href.
+                  app.job_url && <span className="break-all">{app.job_url}</span>
+                )}
               </Row>
             </dl>
             {app.notes && <p className="mt-3 whitespace-pre-line border-t border-slate-100 pt-3 text-slate-700">{app.notes}</p>}
