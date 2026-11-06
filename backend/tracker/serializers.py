@@ -410,14 +410,14 @@ class NotificationProspectSerializer(serializers.ModelSerializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
-    # Exactly one of the two is set; the other is null.
+    # At most one of the two is set (none for new opportunities); the other is null.
     application = NotificationApplicationSerializer(read_only=True)
     prospect = NotificationProspectSerializer(read_only=True)
 
     class Meta:
         model = Notification
         fields = [
-            "id", "kind", "application", "prospect", "reference_date", "created_at",
+            "id", "kind", "application", "prospect", "reference_date", "count", "created_at",
             "read_at", "dismissed_at",
         ]
 

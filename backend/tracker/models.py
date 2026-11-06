@@ -643,6 +643,7 @@ class NotificationQuerySet(models.QuerySet):
         - Next action due: the application still has that same due date, a non-empty next
           step and an open status. Completing, clearing or moving the step hides it.
         - Prospect follow-up due: same rule as next action, for an open prospect.
+        - New opportunities: for NEW_OPPORTUNITIES_VISIBLE_DAYS after the run that found them.
 
         Nothing touches the rows; the condition is re-evaluated on every read.
         """
@@ -661,7 +662,11 @@ class NotificationQuerySet(models.QuerySet):
             prospect__in=Prospect.objects.with_next_action(),
             reference_date=models.F("prospect__next_action_due"),
         )
-        return self.filter(stale | next_action | prospect, dismissed_at__isnull=True)
+        opportunities = models.Q(
+            kind=Notification.Kind.NEW_OPPORTUNITIES,
+            reference_date__gte=local_today() - dt.timedelta(days=NEW_OPPORTUNITIES_VISIBLE_DAYS),
+        )
+        return self.filter(stale | next_action | prospect | opportunities, dismissed_at__isnull=True)
 
     def unread(self):
         return self.filter(read_at__isnull=True)
@@ -672,9 +677,11 @@ class Notification(models.Model):
         STALE_APPLICATION = "stale_application", "Stale application"
         NEXT_ACTION_DUE = "next_action_due", "Next action due"
         PROSPECT_FOLLOW_UP_DUE = "prospect_follow_up_due", "Prospect follow-up due"
+        # Raised by the opportunities inbox; it points at the inbox, not at a record.
+        NEW_OPPORTUNITIES = "new_opportunities", "New opportunities"
 
     # Exactly one target (DB-enforced): an application for the stale and next-action kinds,
-    # a prospect for the prospect kind.
+    # a prospect for the prospect kind, none for new opportunities.
     application = models.ForeignKey(
         JobApplication,
         null=True,
@@ -687,8 +694,10 @@ class Notification(models.Model):
     )
     kind = models.CharField(max_length=30, choices=Kind.choices, default=Kind.STALE_APPLICATION)
     # Stale: the application's reference date when generated. Next action and prospect
-    # follow-up: the due date.
+    # follow-up: the due date. New opportunities: the day of the run.
     reference_date = models.DateField()
+    # New opportunities only: how many good matches the day's runs found.
+    count = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     read_at = models.DateTimeField(null=True, blank=True)
     dismissed_at = models.DateTimeField(null=True, blank=True)
@@ -700,8 +709,12 @@ class Notification(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=(
-                    models.Q(application__isnull=False, prospect__isnull=True)
-                    | models.Q(application__isnull=True, prospect__isnull=False)
+                    ~models.Q(kind="new_opportunities")
+                    & (
+                        models.Q(application__isnull=False, prospect__isnull=True)
+                        | models.Q(application__isnull=True, prospect__isnull=False)
+                    )
+                    | models.Q(kind="new_opportunities", application__isnull=True, prospect__isnull=True)
                 ),
                 name="notification_single_target",
             ),
@@ -718,10 +731,16 @@ class Notification(models.Model):
                 condition=models.Q(dismissed_at__isnull=True, prospect__isnull=False),
                 name="unique_open_prospect_notification",
             ),
+            models.UniqueConstraint(
+                fields=["kind", "reference_date"],
+                condition=models.Q(dismissed_at__isnull=True, kind="new_opportunities"),
+                name="unique_open_opportunities_notification",
+            ),
         ]
 
     def __str__(self):
-        return f"{self.get_kind_display()}: {self.application or self.prospect}"
+        target = self.application or self.prospect
+        return f"{self.get_kind_display()}: {target if target else self.count}"
 
     def mark_read(self):
         if self.read_at is None:
@@ -738,6 +757,34 @@ class Notification(models.Model):
         if self.reference_date != reference_date:
             return True
         return self.dismissed_at is not None and timezone.localdate(self.dismissed_at) <= cutoff
+
+
+# How long a "new opportunities" notification stays in the bell when nobody dismisses it.
+NEW_OPPORTUNITIES_VISIBLE_DAYS = 7
+
+
+@transaction.atomic
+def notify_new_opportunities(count, today=None):
+    """Adds `count` good matches to today's open "new opportunities" notification.
+
+    One open row per day: a second run the same day raises its count (and marks it unread
+    again). Returns the notification, or None when there is nothing to report.
+    """
+    if count <= 0:
+        return None
+    today = today or local_today()
+    kind = Notification.Kind.NEW_OPPORTUNITIES
+    notification = (
+        Notification.objects.select_for_update()
+        .filter(kind=kind, reference_date=today, dismissed_at__isnull=True)
+        .first()
+    )
+    if notification is None:
+        return Notification.objects.create(kind=kind, reference_date=today, count=count)
+    notification.count = (notification.count or 0) + count
+    notification.read_at = None
+    notification.save(update_fields=["count", "read_at"])
+    return notification
 
 
 def sync_stale_notifications():
