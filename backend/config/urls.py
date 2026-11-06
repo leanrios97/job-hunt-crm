@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 
 from assistant import api as assistant_api
 from assistant import views as assistant_views
+from opportunities import api as opportunities_api
 from resume import views as resume_views
 from tracker import views as tracker_views
 from usage import api as usage_api
@@ -31,6 +32,7 @@ router.register("profile/skills", resume_views.SkillViewSet, basename="skill")
 router.register("profile/projects", resume_views.ProjectViewSet, basename="project")
 router.register("cv-variants", resume_views.CVVariantViewSet)
 router.register("assistant/conversations", assistant_api.ConversationViewSet)
+router.register("opportunities", opportunities_api.OpportunityViewSet)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -46,5 +48,10 @@ urlpatterns = [
     path("api/usage/summary/", usage_api.usage_summary, name="usage-summary"),
     path("api/usage/prices/", usage_api.price_list, name="usage-prices"),
     path("api/usage/prices/refresh/", usage_api.price_refresh, name="usage-prices-refresh"),
+    # Before the router, whose opportunity detail route would match these segments.
+    path("api/opportunities/summary/", opportunities_api.summary, name="opportunities-summary"),
+    path("api/opportunities/preferences/", opportunities_api.preferences, name="opportunities-preferences"),
+    path("api/opportunities/run/", opportunities_api.run_now, name="opportunities-run"),
+    path("api/opportunities/runs/latest/", opportunities_api.latest_run, name="opportunities-latest-run"),
     path("api/", include(router.urls)),
 ]

@@ -1,0 +1,128 @@
+"""Preference filters and the rule score (pure functions over normalized postings)."""
+
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+
+from opportunities import getonboard, matching
+from opportunities.tests.fixtures import job
+
+
+def prefs(**kwargs):
+    base = {"keywords": ["python"], "work_modes": [], "countries": [], "min_salary_usd": None, "seniorities": []}
+    return SimpleNamespace(**{**base, **kwargs})
+
+
+def posting(**kwargs):
+    return getonboard.normalize(job(**kwargs))
+
+
+# --- Filters ----------------------------------------------------------------
+
+
+def test_no_preferences_keep_everything():
+    assert matching.passes_filters(posting(), prefs())
+
+
+def test_work_mode_filter():
+    assert matching.passes_filters(posting(), prefs(work_modes=["remote"]))
+    assert not matching.passes_filters(posting(remote_modality="hybrid"), prefs(work_modes=["remote"]))
+    # Unknown modality: kept, the user decides.
+    assert matching.passes_filters(posting(remote_modality="weird"), prefs(work_modes=["remote"]))
+
+
+def test_seniority_filter_keeps_postings_without_one():
+    assert matching.passes_filters(posting(), prefs(seniorities=["senior"]))
+    assert not matching.passes_filters(posting(seniority="junior"), prefs(seniorities=["senior", "semi_senior"]))
+    assert matching.passes_filters(posting(seniority=None), prefs(seniorities=["senior"]))
+
+
+def test_minimum_salary_uses_the_top_of_the_range_and_keeps_unpaid_postings():
+    assert matching.passes_filters(posting(min_salary=2000, max_salary=3500), prefs(min_salary_usd=3000))
+    assert not matching.passes_filters(posting(min_salary=1500, max_salary=2000), prefs(min_salary_usd=3000))
+    assert not matching.passes_filters(posting(min_salary=1500, max_salary=None), prefs(min_salary_usd=3000))
+    assert matching.passes_filters(posting(min_salary=None, max_salary=None), prefs(min_salary_usd=3000))
+
+
+def test_a_fully_remote_posting_is_open_from_anywhere():
+    assert matching.passes_filters(posting(), prefs(countries=["argentina"]))
+
+
+@pytest.mark.parametrize(
+    ("tenants", "regions", "wanted", "kept"),
+    [
+        (["argentina"], [], ["argentina"], True),
+        (["peru"], [], ["argentina"], False),
+        (["peru"], [], ["argentina", "latam"], False),
+        ([], ["south_america"], ["argentina"], True),
+        ([], ["central_america"], ["argentina"], False),
+        ([], ["central_america"], ["latam"], True),
+        ([], ["europe"], ["latam"], False),
+    ],
+)
+def test_a_remote_posting_limited_to_places(tenants, regions, wanted, kept):
+    remote_local = posting(remote_modality="remote_local", tenants=tenants, regions=regions)
+    assert matching.passes_filters(remote_local, prefs(countries=wanted)) is kept
+
+
+def test_an_office_posting_must_be_in_a_wanted_country():
+    office = posting(remote_modality="no_remote", cities=[("Santiago", "Chile")])
+    assert not matching.passes_filters(office, prefs(countries=["argentina", "latam"]))
+    assert matching.passes_filters(office, prefs(countries=["chile"]))
+
+
+# --- Score ------------------------------------------------------------------
+
+
+def codes(reasons):
+    return [r["code"] for r in reasons]
+
+
+def test_a_strong_match_scores_high_with_reasons():
+    score, reasons = matching.score(
+        posting(), prefs(keywords=["python", "react"], work_modes=["remote"], seniorities=["senior"], min_salary_usd=3000),
+        skills=["Python", "Django", "PostgreSQL", "Docker", "Kubernetes"],
+    )
+    assert codes(reasons) == [
+        "keyword_in_title", "keyword_in_tags", "cv_skills", "salary_listed", "salary_meets_minimum", "remote",
+        "seniority_match",
+    ]
+    assert reasons[0]["params"] == {"keywords": ["python"]}
+    assert reasons[2]["params"] == {"skills": ["Python", "Django", "PostgreSQL", "Docker"], "count": 4}
+    assert score == 100
+
+
+def test_a_weak_match_scores_low():
+    weak = posting(title="Backend Developer", tags=["PHP"], description="<p>PHP y algo de python</p>",
+                   min_salary=None, max_salary=None, remote_modality="no_remote", seniority=None)
+    score, reasons = matching.score(weak, prefs(keywords=["python"]), skills=["Go"])
+    assert codes(reasons) == ["keyword_in_description"]
+    assert score == matching.POINTS["keyword_in_description"]
+
+
+def test_keywords_and_skills_match_whole_words_without_accents_or_case():
+    p = posting(title="Ingeniero de IA", tags=["Node.js"], description="<p>Ingeniería de datos</p>")
+    score, reasons = matching.score(p, prefs(keywords=["ia", "ingenieria"]), skills=["node.js", "Go"])
+    assert reasons[0] == {"code": "keyword_in_title", "params": {"keywords": ["ia"]}}
+    assert {"code": "keyword_in_description", "params": {"keywords": ["ingenieria"]}} not in reasons
+    assert reasons[1]["code"] == "cv_skills" and reasons[1]["params"]["skills"] == ["node.js"]
+    # "Go" must not match inside other words.
+    assert matching.score(posting(title="Google Ads"), prefs(keywords=[]), skills=["Go"])[1] == [
+        {"code": "salary_listed", "params": {}},
+    ]
+
+
+def test_skill_points_are_capped_and_the_score_never_exceeds_100():
+    many = [f"skill{n}" for n in range(20)]
+    p = posting(tags=many)
+    score, reasons = matching.score(p, prefs(keywords=["python"]), skills=many)
+    skills = next(r for r in reasons if r["code"] == "cv_skills")
+    assert skills["params"]["count"] == 20 and len(skills["params"]["skills"]) == matching.MAX_LISTED_SKILLS
+    assert 0 <= score <= 100
+
+
+def test_score_is_an_int_from_decimal_salaries():
+    p = posting()
+    p["salary_max"] = Decimal("4000.50")
+    assert isinstance(matching.score(p, prefs(min_salary_usd=4000), skills=[])[0], int)

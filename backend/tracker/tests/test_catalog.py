@@ -34,8 +34,9 @@ def test_migrations_seed_the_builtin_catalog_in_order():
     assert list(ApplicationStatus.objects.values_list("key", flat=True)) == [
         s["key"] for s in BUILTIN_STATUSES
     ]
+    # The opportunities app adds its own source after the built-ins (its migration 0002).
     assert list(ApplicationSource.objects.values_list("key", flat=True)) == [
-        s["key"] for s in BUILTIN_SOURCES
+        *(s["key"] for s in BUILTIN_SOURCES), "getonboard"
     ]
     assert list(ApplicationStage.objects.values_list("key", flat=True)) == [
         s["key"] for s in BUILTIN_STAGES

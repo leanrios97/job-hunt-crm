@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "resume",
     "assistant",
     "usage",
+    "opportunities",
 ]
 
 MIDDLEWARE = [
@@ -153,3 +154,11 @@ MEDIA_ROOT = os.environ.get("DJANGO_MEDIA_ROOT") or Path(DATABASES["default"]["N
 ASSISTANT_DB_PATH = os.environ.get("ASSISTANT_DB_PATH") or (
     Path(DATABASES["default"]["NAME"]).parent / "assistant.sqlite3"
 )
+
+# Opportunities inbox. The scheduler service runs the search once per interval (when the
+# daily search is on in the preferences); "Search now" runs it on demand.
+OPPORTUNITY_FETCH_INTERVAL_HOURS = int(os.environ.get("OPPORTUNITY_FETCH_INTERVAL_HOURS", "24"))
+# On-demand fit analysis with Claude: the cheapest priced model, and a daily spend cap
+# (USD, local day) above which analysis requests are refused with a 409.
+OPPORTUNITY_AI_MODEL = os.environ.get("OPPORTUNITY_AI_MODEL", "claude-haiku-5-5")
+OPPORTUNITY_AI_DAILY_USD_CAP = os.environ.get("OPPORTUNITY_AI_DAILY_USD_CAP", "0.50")
