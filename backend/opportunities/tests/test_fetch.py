@@ -31,7 +31,8 @@ def source(monkeypatch):
     def fetch_page(query, number, remote=None, **kwargs):
         state["queries"].append((query, number, remote))
         if query in state["fail"]:
-            raise getonboard.SourceError(state["fail"][query])
+            failure = state["fail"][query]
+            raise failure if isinstance(failure, Exception) else getonboard.SourceError(failure)
         return page(state["jobs"].get(query, []), number=number, total_pages=1)
 
     monkeypatch.setattr(getonboard, "fetch_page", fetch_page)
@@ -98,11 +99,11 @@ def test_filters_drop_postings(prefs, source):
 def test_a_failing_keyword_is_recorded_and_the_others_still_run(prefs, source):
     prefs.keywords = ["python", "react"]
     prefs.save()
-    source["fail"]["python"] = "HTTP 429"
+    source["fail"]["python"] = "HTTP 404"
     source["jobs"]["react"] = [job("r")]
     run = service.fetch_opportunities()
     assert not run.ok and run.error_code == FetchRun.ErrorCode.SOURCE_ERROR
-    assert run.error == "python: HTTP 429"
+    assert run.error == "python: HTTP 404"
     assert run.new_count == 1 and run.finished_at is not None
 
 
@@ -190,6 +191,81 @@ def test_a_recent_open_run_is_not_closed_as_stale():
     FetchRun.objects.create()
     assert service.close_stale_runs() == 0
     assert FetchRun.objects.get().finished_at is None
+
+
+def test_a_429_stops_the_run_and_records_when_to_retry(prefs, source):
+    prefs.keywords = ["python", "react", "django"]
+    prefs.save()
+    source["jobs"]["react"] = [job("r")]
+    source["fail"]["python"] = getonboard.RateLimited(retry_after=7200)
+    before = timezone.now()
+    run = service.fetch_opportunities()
+    # The remaining keywords are not requested: the source asked to slow down.
+    assert [q for q, _, _ in source["queries"]] == ["python"]
+    assert not run.ok and run.error_code == FetchRun.ErrorCode.RATE_LIMITED
+    assert run.error == "python: HTTP 429"
+    assert run.retry_at >= before + dt.timedelta(seconds=7200)
+
+
+def test_a_429_without_retry_after_waits_the_minimum_backoff(prefs, source):
+    source["fail"]["python"] = getonboard.RateLimited()
+    before = timezone.now()
+    run = service.fetch_opportunities()
+    assert before + service.RETRY_BACKOFF <= run.retry_at <= timezone.now() + service.RETRY_BACKOFF
+
+
+def test_a_short_retry_after_still_waits_the_minimum_backoff(prefs, source):
+    source["fail"]["python"] = getonboard.RateLimited(retry_after=30)
+    run = service.fetch_opportunities()
+    assert run.retry_at >= run.started_at + service.RETRY_BACKOFF
+
+
+def ago(**delta):
+    return timezone.now() - dt.timedelta(**delta)
+
+
+def test_only_a_successful_run_counts_toward_the_daily_interval(prefs):
+    FetchRun.objects.create(started_at=ago(hours=3), finished_at=ago(hours=3), ok=False, error_code="source_error")
+    assert service.is_due()
+
+
+def test_a_failed_run_is_retried_on_the_next_hourly_check_not_sooner(prefs):
+    FetchRun.objects.create(started_at=ago(minutes=30), finished_at=ago(minutes=29), ok=False, error_code="source_error")
+    assert not service.is_due()
+    FetchRun.objects.update(started_at=ago(minutes=61), finished_at=ago(minutes=60))
+    assert service.is_due()
+
+
+def test_a_partial_run_is_retried_with_the_same_backoff(prefs):
+    FetchRun.objects.create(started_at=ago(minutes=61), finished_at=ago(minutes=60), ok=False, error_code="time_budget")
+    assert service.is_due()
+    FetchRun.objects.update(started_at=ago(minutes=5))
+    assert not service.is_due()
+
+
+def test_a_crashed_run_is_retried_after_the_backoff(prefs):
+    # Never finished: its process died. Recent, it still blocks; later it is closed as stale.
+    FetchRun.objects.create(started_at=ago(minutes=20))
+    assert not service.is_due()
+    FetchRun.objects.update(started_at=ago(minutes=70))
+    assert service.is_due()
+    assert FetchRun.objects.get().error_code == FetchRun.ErrorCode.STALE
+
+
+def test_a_rate_limited_run_waits_for_its_retry_at(prefs):
+    FetchRun.objects.create(
+        started_at=ago(hours=2), finished_at=ago(hours=2), ok=False, error_code="rate_limited",
+        retry_at=timezone.now() + dt.timedelta(hours=1),
+    )
+    assert not service.is_due()
+    FetchRun.objects.update(retry_at=ago(minutes=1))
+    assert service.is_due()
+
+
+def test_a_recent_success_wins_over_a_later_failure(prefs):
+    FetchRun.objects.create(started_at=ago(hours=5), finished_at=ago(hours=5), ok=True)
+    FetchRun.objects.create(started_at=ago(hours=2), finished_at=ago(hours=2), ok=False, error_code="source_error")
+    assert not service.is_due()
 
 
 def test_a_daily_run_is_due_once_a_day_and_only_when_enabled(prefs):

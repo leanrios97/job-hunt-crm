@@ -29,7 +29,7 @@ class FetchRunSerializer(serializers.ModelSerializer):
         model = FetchRun
         fields = [
             "id", "source", "trigger", "started_at", "finished_at", "ok", "fetched_count", "new_count",
-            "filtered_count", "high_score_count", "error_code", "error",
+            "filtered_count", "high_score_count", "error_code", "error", "retry_at",
         ]
         read_only_fields = fields
 

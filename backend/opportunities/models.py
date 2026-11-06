@@ -122,6 +122,8 @@ class FetchRun(models.Model):
         UNEXPECTED = "unexpected", "Unexpected error"
         # Still open RUN_STALE_MINUTES after it started: its process died mid-way.
         STALE = "stale", "Stopped before finishing"
+        # HTTP 429: the run stopped at once; `retry_at` says when the scheduler may try again.
+        RATE_LIMITED = "rate_limited", "Rate limited"
 
     source = models.CharField(max_length=20, choices=Source.choices, default=Source.GETONBOARD)
     trigger = models.CharField(max_length=10, choices=Trigger.choices, default=Trigger.MANUAL)
@@ -137,6 +139,8 @@ class FetchRun(models.Model):
     error_code = models.CharField(max_length=20, choices=ErrorCode.choices, blank=True)
     # English detail for the log and the UI tooltip (e.g. "python: HTTP 429").
     error = models.TextField(blank=True)
+    # Rate limited runs only: the scheduler does not try again before this.
+    retry_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-started_at", "-id"]

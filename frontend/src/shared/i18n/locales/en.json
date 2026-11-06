@@ -1039,7 +1039,8 @@
         "source_error": "Get on Board partly failed ({{detail}})",
         "time_budget": "Stopped for time; the rest comes in the next search",
         "unexpected": "Unexpected error ({{detail}})",
-        "stale": "Stopped before finishing; the next search starts over"
+        "stale": "Stopped before finishing; the next search starts over",
+        "rate_limited": "Get on Board asked to slow down ({{detail}}); the next search waits at least an hour"
       },
       "result_one": "Search done: {{count}} new opportunity.",
       "result_other": "Search done: {{count}} new opportunities."

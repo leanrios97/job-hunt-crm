@@ -53,14 +53,28 @@ Public API, no authentication: `GET https://www.getonbrd.com/api/v0/search/jobs`
 | --- | --- |
 | Request | `query=<keyword>&page=&per_page=50&expand=["company","tags","seniority","location_regions","location_tenants","location_cities"]`, plus `remote=true` when the only wanted work mode is remote. |
 | Response | JSON:API `{data: [job], meta: {page, per_page, total_pages}}`. `expand` inlines company, tag, seniority and location names, so no lookup endpoints (and no lookup cache) are needed. |
-| URL | `links.public_url`; fallback `https://www.getonbrd.com/jobs/<id>`. |
+| URL | `links.public_url` when it is a safe http(s) URL (see below); fallback `https://www.getonbrd.com/jobs/<id>`. |
 | Salary | `min_salary` / `max_salary` have no unit in the API or its OpenAPI spec. The public job page marks them as **gross USD per month** (schema.org `currency=USD`, `unitText=MONTH`, "Gross salary ... USD/month"), so they are stored as `USD` / `monthly`. |
 | Work mode | `remote_modality`: `fully_remote`, `remote_local`, `temporarily_remote` map to remote; `hybrid` to hybrid; `no_remote` to on-site. |
 | Places | `remote_local` lists the countries (`location_tenants`) and regions (`location_regions`, e.g. `south_america`) a remote job is open to; office jobs list cities with their country. |
 | Seniority | `locale_key`: `no_experience` and `junior` map to junior, `semi_senior`, `senior`; `expert` maps to lead (the closest CRM level above senior). |
 
-Politeness: generic `User-Agent: job-hunt-crm` (no contact data), 10 s timeout per request,
-at most 3 pages per keyword, 5 MB per response, and a 90 s budget for the whole run.
+Politeness: generic `User-Agent: job-hunt-crm` (no contact data), 10 s timeout per socket
+operation, at most 3 pages per keyword, 5 MB per response, and a 90 s budget for the whole
+run. The budget is a real deadline: the socket timeout never exceeds the time left, and the
+body is read in 64 KB chunks that check both the deadline and the 5 MB cap, so a slow
+trickle cannot keep a request alive past the run.
+
+- **429**: the run stops at once (the remaining keywords are not requested), with
+  `error_code: rate_limited` and `retry_at` = now + the `Retry-After` header (seconds or an
+  HTTP date), but at least one hour.
+- **5xx**: retried once after 2 s (`RETRY_BACKOFF_SECONDS`) when the deadline allows; a
+  second failure records that keyword as `source_error` and the run moves on.
+
+`links.public_url` is used only when it is an absolute `http://` or `https://` URL with a
+host, no whitespace or control characters, and at most 500 characters (the field's length).
+Anything else (`javascript:`, `data:`, relative or protocol-relative links) falls back to
+`https://www.getonbrd.com/jobs/<id>` with the id URL-quoted.
 
 ## Preferences
 
@@ -160,9 +174,17 @@ characters is cut, and the cut is marked in the prompt.
 
 The `scheduler` compose service uses the backend image with `scheduler-loop.sh`: every
 `SCHEDULER_CHECK_SECONDS` (default 3600) it runs `python manage.py fetch_opportunities
---if-due`. The command runs only when the daily search is on and no run (manual or
-scheduled) started in the last `OPPORTUNITY_FETCH_INTERVAL_HOURS` (default 24) minus one
-hour of slack, so restarts never cause extra runs. It mounts the `crm-data` volume
+--if-due`. The command (`service.is_due`) runs only when:
+
+1. the daily search is on;
+2. no **successful** run (manual or scheduled, `ok = true`) started in the last
+   `OPPORTUNITY_FETCH_INTERVAL_HOURS` (default 24) minus one hour of slack; and
+3. if the latest run did not succeed (failed, partial `time_budget`, `stale` or
+   `rate_limited`), at least `RETRY_BACKOFF` (one hour) has passed since it started, and
+   its `retry_at` (after a 429) has passed too.
+
+So a failed run is retried on the next hourly check, never more than once an hour, and
+restarts never cause extra runs. It mounts the `crm-data` volume
 read-write and never migrates (the backend does, and the scheduler starts after the
 backend is healthy). Logs: `docker compose logs scheduler`.
 
@@ -183,8 +205,10 @@ backend is healthy). Logs: `docker compose logs scheduler`.
 
 | Failure | What happens |
 | --- | --- |
-| Get on Board returns 429 or 5xx, times out, or sends something that is not JSON | That keyword is skipped and recorded (`error_code: source_error`, e.g. `python: HTTP 429`); the other keywords still run and their postings are stored. |
-| The 90 s budget runs out | The run stops and keeps what it read (`time_budget`); the next run picks up the rest. |
+| Get on Board returns 429 | The run stops at once and keeps what it read (`error_code: rate_limited`, `retry_at` from `Retry-After`, at least one hour away); the scheduler waits for it. |
+| Get on Board returns 5xx | Retried once after 2 s; if it fails again, that keyword is recorded (`source_error`, e.g. `python: HTTP 503`) and the other keywords still run. |
+| Get on Board times out, answers 4xx, or sends something that is not JSON or over 5 MB | That keyword is skipped and recorded (`source_error`); the other keywords still run and their postings are stored. |
+| The 90 s budget runs out (also in the middle of a response) | The run stops and keeps what it read (`time_budget`); the scheduler retries an hour later. |
 | No keywords | No request is made (`no_keywords`). |
 | An unexpected bug | The run is closed with `unexpected` and the error; nothing is raised to the scheduler loop. |
 | The process dies mid-run | The open run blocks new ones for 10 minutes, then is closed with `error_code: stale` by the next start or the next summary read. |
@@ -198,5 +222,5 @@ backend is healthy). Logs: `docker compose logs scheduler`.
   the posting; the Claude analysis is the deeper (paid, on demand) check.
 - The skill vocabulary is the CV's skill names only; synonyms ("JS" vs "JavaScript") do
   not match.
-- A manual run resets the daily timer.
+- A successful manual run resets the daily timer; a failed one does not.
 - Dismiss reasons are stored but do not tune the filters yet.

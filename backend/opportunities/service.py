@@ -4,6 +4,7 @@ inbox actions (save, dismiss, restore, apply)."""
 import datetime as dt
 import logging
 import time
+from dataclasses import dataclass, field
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -31,8 +32,11 @@ HIGH_SCORE = 70
 RUN_BUDGET_SECONDS = 90
 # A run still open after this long was killed mid-way: it no longer blocks a new one.
 RUN_STALE_MINUTES = 10
-# The scheduler checks every hour; a run counts as "today's" within this slack.
+# The scheduler checks every hour; a successful run counts as "today's" within this slack.
 DUE_SLACK = dt.timedelta(hours=1)
+# After a run that did not succeed, the scheduler tries again no sooner than this (at most
+# once per hourly check). After a 429, also no sooner than the source's Retry-After.
+RETRY_BACKOFF = dt.timedelta(hours=1)
 
 # The catalog source applications created from Get on Board use (seeded by migration 0002).
 GETONBOARD_SOURCE_KEY = "getonboard"
@@ -54,13 +58,28 @@ def fetch_interval():
     return dt.timedelta(hours=settings.OPPORTUNITY_FETCH_INTERVAL_HOURS)
 
 
+def _retry_not_before(run):
+    """When the scheduler may try again after `run`, which did not succeed."""
+    earliest = run.started_at + RETRY_BACKOFF
+    return max(earliest, run.retry_at) if run.retry_at else earliest
+
+
 def is_due(now=None):
-    """Whether the daily run should happen now: enabled, and no run in the last interval."""
+    """Whether the scheduled run should happen now.
+
+    Only a successful run counts toward the daily interval. After a failed, partial, stale
+    or rate limited one the next hourly check tries again, but no sooner than RETRY_BACKOFF
+    after it started (or its retry_at, after a 429).
+    """
     if not SearchPreferences.load().enabled:
         return False
     now = now or timezone.now()
-    last = FetchRun.objects.order_by("-started_at").values_list("started_at", flat=True).first()
-    return last is None or now - last >= fetch_interval() - DUE_SLACK
+    close_stale_runs(now)
+    last_success = FetchRun.objects.filter(ok=True).order_by("-started_at").values_list("started_at", flat=True).first()
+    if last_success is not None and now - last_success < fetch_interval() - DUE_SLACK:
+        return False
+    last = FetchRun.objects.order_by("-started_at", "-id").first()
+    return last is None or last.ok or now >= _retry_not_before(last)
 
 
 def cv_skills():
@@ -102,29 +121,60 @@ def _finish(run, **fields):
     return run
 
 
+@dataclass
+class _Reading:
+    """What the source returned for every keyword, and why reading stopped early, if it did."""
+
+    postings: dict = field(default_factory=dict)  # external_id -> normalized posting
+    errors: list = field(default_factory=list)
+    timed_out: bool = False
+    rate_limited: getonboard.RateLimited | None = None
+
+
 def _read_source(prefs, deadline, clock):
-    """({external_id: posting}, errors, timed_out) for every keyword."""
     remote = prefs.work_modes == ["remote"] or None
-    postings, errors, timed_out = {}, [], False
+    reading = _Reading()
     for keyword in prefs.keywords:
         try:
             jobs = getonboard.search(keyword, remote=remote, deadline=deadline, clock=clock)
+        except getonboard.RateLimited as exc:
+            # The source asked to slow down: the other keywords wait for the next run.
+            logger.warning("Get on Board rate limited the search for %r (Retry-After %s)", keyword, exc.retry_after)
+            reading.errors.append(f"{keyword}: {exc}")
+            reading.rate_limited = exc
+            break
         except getonboard.SourceError as exc:
             logger.warning("Get on Board search for %r failed: %s", keyword, exc)
-            errors.append(f"{keyword}: {exc}")
+            reading.errors.append(f"{keyword}: {exc}")
             continue
         except getonboard.DeadlineReached as exc:
-            jobs, timed_out = exc.partial, True
+            jobs, reading.timed_out = exc.partial, True
         for raw in jobs:
             try:
                 posting = getonboard.normalize(raw)
             except (KeyError, TypeError, ValueError, AttributeError):
                 logger.warning("Skipped an unreadable Get on Board job: %r", str(raw)[:200])
                 continue
-            postings.setdefault(posting["external_id"], posting)
-        if timed_out:
+            reading.postings.setdefault(posting["external_id"], posting)
+        if reading.timed_out:
             break
-    return postings, errors, timed_out
+    return reading
+
+
+def _error_code(reading):
+    if reading.rate_limited:
+        return FetchRun.ErrorCode.RATE_LIMITED
+    if reading.timed_out:
+        return FetchRun.ErrorCode.TIME_BUDGET
+    return FetchRun.ErrorCode.SOURCE_ERROR if reading.errors else ""
+
+
+def _retry_at(reading, now):
+    """After a 429: Retry-After, but never sooner than RETRY_BACKOFF."""
+    if not reading.rate_limited:
+        return None
+    wait = dt.timedelta(seconds=reading.rate_limited.retry_after or 0)
+    return now + max(wait, RETRY_BACKOFF)
 
 
 def _store(postings, prefs):
@@ -160,23 +210,23 @@ def fetch_opportunities(trigger=FetchRun.Trigger.MANUAL, clock=time.monotonic):
         if not prefs.keywords:
             return _finish(run, ok=False, error_code=FetchRun.ErrorCode.NO_KEYWORDS, error="No keywords to search.")
         deadline = clock() + RUN_BUDGET_SECONDS
-        postings, errors, timed_out = _read_source(prefs, deadline, clock)
-        new, filtered = _store(postings, prefs)
+        reading = _read_source(prefs, deadline, clock)
+        new, filtered = _store(reading.postings, prefs)
         high = sum(1 for o in new if o.score >= HIGH_SCORE)
         if high:
             notify_new_opportunities(high)
-        if timed_out:
-            errors.append(f"Stopped after {RUN_BUDGET_SECONDS} s; the rest is read on the next run.")
-        code = FetchRun.ErrorCode.TIME_BUDGET if timed_out else FetchRun.ErrorCode.SOURCE_ERROR if errors else ""
+        if reading.timed_out:
+            reading.errors.append(f"Stopped after {RUN_BUDGET_SECONDS} s; the rest is read on the next run.")
         return _finish(
             run,
-            ok=not errors,
-            fetched_count=len(postings),
+            ok=not reading.errors,
+            fetched_count=len(reading.postings),
             new_count=len(new),
             filtered_count=filtered,
             high_score_count=high,
-            error_code=code,
-            error="; ".join(errors),
+            error_code=_error_code(reading),
+            error="; ".join(reading.errors),
+            retry_at=_retry_at(reading, timezone.now()),
         )
     except Exception as exc:
         logger.exception("Opportunities run %s failed", run.pk)

@@ -11,12 +11,12 @@ class Command(BaseCommand):
         parser.add_argument(
             "--if-due",
             action="store_true",
-            help="Scheduler mode: run only when the daily search is on and no run happened in the last interval.",
+            help="Scheduler mode: run only when the daily search is on, no run succeeded in the last interval and no retry backoff is pending.",
         )
 
     def handle(self, *args, if_due=False, **options):
         if if_due and not service.is_due():
-            self.stdout.write("Not due: the daily search is off or already ran in this interval.")
+            self.stdout.write("Not due: the daily search is off, already succeeded in this interval, or waits to retry.")
             return
         trigger = FetchRun.Trigger.SCHEDULED if if_due else FetchRun.Trigger.MANUAL
         try:

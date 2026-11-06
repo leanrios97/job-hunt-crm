@@ -63,6 +63,7 @@ const RUN: FetchRun = {
   high_score_count: 4,
   error_code: '',
   error: '',
+  retry_at: null,
 }
 
 const summary = (extra: Partial<OpportunitySummary> = {}): OpportunitySummary => ({

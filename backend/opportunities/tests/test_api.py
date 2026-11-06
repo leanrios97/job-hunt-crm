@@ -91,6 +91,7 @@ def test_latest_run(api):
     FetchRun.objects.create(error_code="source_error", error="python: HTTP 429", finished_at=timezone.now())
     run = api.get(f"{BASE}runs/latest/").json()["run"]
     assert run["error_code"] == "source_error" and run["error"] == "python: HTTP 429"
+    assert run["retry_at"] is None
 
 
 # --- Actions ----------------------------------------------------------------

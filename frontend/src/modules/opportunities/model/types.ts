@@ -51,7 +51,7 @@ export interface Opportunity extends SalaryRange {
 
 export type OpportunityPage = Paginated<Opportunity>
 
-export type RunErrorCode = 'no_keywords' | 'source_error' | 'time_budget' | 'unexpected' | 'stale' | ''
+export type RunErrorCode = 'no_keywords' | 'source_error' | 'time_budget' | 'unexpected' | 'stale' | 'rate_limited' | ''
 
 export interface FetchRun {
   id: Id
@@ -66,6 +66,8 @@ export interface FetchRun {
   high_score_count: number
   error_code: RunErrorCode
   error: string
+  /** After a 429: the scheduler does not try again before this. */
+  retry_at: string | null
 }
 
 export interface OpportunitySummary {

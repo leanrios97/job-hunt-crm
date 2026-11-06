@@ -1039,7 +1039,8 @@
         "source_error": "Get on Board falló en parte ({{detail}})",
         "time_budget": "Se cortó por tiempo; el resto entra en la próxima búsqueda",
         "unexpected": "Error inesperado ({{detail}})",
-        "stale": "Se cortó antes de terminar; la próxima búsqueda empieza de nuevo"
+        "stale": "Se cortó antes de terminar; la próxima búsqueda empieza de nuevo",
+        "rate_limited": "Get on Board pidió bajar el ritmo ({{detail}}); la próxima búsqueda espera al menos una hora"
       },
       "result_one": "Búsqueda lista: {{count}} oportunidad nueva.",
       "result_other": "Búsqueda lista: {{count}} oportunidades nuevas."

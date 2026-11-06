@@ -18,6 +18,7 @@ const run = (extra: Partial<FetchRun> = {}): FetchRun => ({
   high_score_count: 3,
   error_code: '',
   error: '',
+  retry_at: null,
   ...extra,
 })
 
@@ -58,6 +59,12 @@ describe('opportunity descriptions', () => {
   it('explains a run closed because its process died', () => {
     expect(runStatus(run({ ok: false, error_code: 'stale', new_count: 0 }), NOW, 'en')).toBe(
       'Last search: 3 hours ago · 0 new · Stopped before finishing; the next search starts over',
+    )
+  })
+
+  it('explains a run the source rate limited', () => {
+    expect(runStatus(run({ ok: false, error_code: 'rate_limited', error: 'python: HTTP 429', new_count: 0 }), NOW, 'en')).toBe(
+      'Last search: 3 hours ago · 0 new · Get on Board asked to slow down (python: HTTP 429); the next search waits at least an hour',
     )
   })
 
