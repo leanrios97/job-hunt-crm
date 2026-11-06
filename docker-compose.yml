@@ -69,6 +69,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Opportunities inbox: searches Get on Board once a day (scheduler-loop.sh checks hourly
+  # whether a run is due; the daily switch is in the inbox preferences). Same image and data
+  # volume as the backend, which applies the migrations first; this service never migrates.
+  scheduler:
+    build: ./backend
+    entrypoint: ["sh", "./scheduler-loop.sh"]
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-docker-local-only-change-me}
+      DJANGO_DEBUG: "0"
+      DJANGO_ENV: production
+      SQLITE_PATH: /data/db.sqlite3
+      ASSISTANT_DB_PATH: /data/assistant.sqlite3
+      DJANGO_MEDIA_ROOT: /data/media
+      DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-America/Argentina/Cordoba}
+      SCHEDULER_CHECK_SECONDS: ${SCHEDULER_CHECK_SECONDS:-3600}
+      OPPORTUNITY_FETCH_INTERVAL_HOURS: ${OPPORTUNITY_FETCH_INTERVAL_HOURS:-24}
+    volumes:
+      - crm-data:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
   frontend:
     build: ./frontend
     # Loopback only: the app has no login, so anyone reaching this port reads every file.
