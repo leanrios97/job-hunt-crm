@@ -5,7 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -773,18 +773,29 @@ def notify_new_opportunities(count, today=None):
     if count <= 0:
         return None
     today = today or local_today()
-    kind = Notification.Kind.NEW_OPPORTUNITIES
-    notification = (
-        Notification.objects.select_for_update()
-        .filter(kind=kind, reference_date=today, dismissed_at__isnull=True)
-        .first()
-    )
+    notification = _open_opportunities_notification(today)
     if notification is None:
-        return Notification.objects.create(kind=kind, reference_date=today, count=count)
-    notification.count = (notification.count or 0) + count
-    notification.read_at = None
-    notification.save(update_fields=["count", "read_at"])
+        try:
+            # A savepoint: a concurrent run that inserted first must not break the caller's
+            # transaction. The unique_open_opportunities_notification constraint decides.
+            with transaction.atomic():
+                return Notification.objects.create(
+                    kind=Notification.Kind.NEW_OPPORTUNITIES, reference_date=today, count=count
+                )
+        except IntegrityError:
+            notification = _open_opportunities_notification(today)
+            if notification is None:  # Dismissed in between: nothing left to add to.
+                raise
+    # One UPDATE, so a concurrent increment is never lost (no read-modify-write).
+    Notification.objects.filter(pk=notification.pk).update(count=Coalesce("count", 0) + count, read_at=None)
+    notification.refresh_from_db(fields=["count", "read_at"])
     return notification
+
+
+def _open_opportunities_notification(today):
+    return Notification.objects.filter(
+        kind=Notification.Kind.NEW_OPPORTUNITIES, reference_date=today, dismissed_at__isnull=True
+    ).first()
 
 
 def sync_stale_notifications():

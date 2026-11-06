@@ -141,6 +141,48 @@ def test_good_matches_raise_one_notification(prefs, source, skills):
     assert notification.kind == Notification.Kind.NEW_OPPORTUNITIES and notification.count == 2
 
 
+def test_counts_and_the_bell_only_include_rows_this_run_inserted(prefs, source, skills, monkeypatch):
+    # Another writer stores "b" after this run decided it was new: it must not be counted.
+    source["jobs"]["python"] = [job("a"), job("b")]
+    real_score = service.matching.score
+
+    def score_and_race(posting, *args):
+        if posting["external_id"] == "a":
+            Opportunity.objects.create(source="getonboard", external_id="b", url="https://x.example/b", title="B")
+        return real_score(posting, *args)
+
+    monkeypatch.setattr(service.matching, "score", score_and_race)
+    run = service.fetch_opportunities()
+    assert run.ok and (run.new_count, run.high_score_count) == (1, 1)
+    assert Notification.objects.get().count == 1
+    assert Opportunity.objects.get(external_id="b").title == "B"
+
+
+def test_a_failing_notification_keeps_the_run_stats(prefs, source, skills, monkeypatch):
+    source["jobs"]["python"] = [job("a"), job("b")]
+
+    def broken(count):
+        raise IntegrityError("unique_open_opportunities_notification")
+
+    monkeypatch.setattr(service, "notify_new_opportunities", broken)
+    run = service.fetch_opportunities()
+    assert run.ok and run.error_code == ""
+    assert (run.new_count, run.high_score_count) == (2, 2)
+    assert Opportunity.objects.count() == 2
+
+
+def test_an_unexpected_error_after_storing_still_records_the_counts(prefs, source, skills, monkeypatch):
+    source["jobs"]["python"] = [job("a")]
+
+    def bug(count):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(service, "notify_new_opportunities", bug)
+    run = service.fetch_opportunities()
+    assert run.error_code == FetchRun.ErrorCode.UNEXPECTED
+    assert (run.fetched_count, run.new_count, run.high_score_count) == (1, 1, 1)
+
+
 def test_no_notification_without_good_matches(prefs, source):
     source["jobs"]["python"] = [job("weak", title="Recepcionista", tags=[], min_salary=None, max_salary=None)]
     service.fetch_opportunities()

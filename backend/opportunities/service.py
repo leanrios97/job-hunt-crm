@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass, field
 
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Max
 from django.utils import timezone
 
@@ -177,8 +177,8 @@ def _retry_at(reading, now):
     return now + max(wait, RETRY_BACKOFF)
 
 
-def _store(postings, prefs):
-    """(new opportunities, how many the filters dropped) of postings not seen before."""
+def _candidates(postings, prefs):
+    """(unsaved new opportunities, how many the filters dropped) of postings not seen before."""
     known = set(
         Opportunity.objects.filter(source=Source.GETONBOARD, external_id__in=list(postings)).values_list(
             "external_id", flat=True
@@ -196,14 +196,44 @@ def _store(postings, prefs):
         score, reasons = matching.score(posting, prefs, skills)
         fields = {k: v for k, v in posting.items() if k != "remote_modality"}
         new.append(Opportunity(source=Source.GETONBOARD, score=score, reasons=reasons, **fields))
-    # A concurrent run may have stored some of them first: those rows are skipped.
-    Opportunity.objects.bulk_create(new, ignore_conflicts=True)
     return new, filtered
+
+
+@transaction.atomic
+def _insert(candidates):
+    """The candidates this run actually inserted.
+
+    Each insert is its own savepoint: a row another writer stored after `_candidates` looked
+    (unique_opportunity_per_source) is skipped and never counted or notified. bulk_create
+    with ignore_conflicts would hide which rows were skipped.
+    """
+    inserted = []
+    for opportunity in candidates:
+        try:
+            with transaction.atomic():
+                opportunity.save(force_insert=True)
+        except IntegrityError:
+            logger.info("Opportunity %s was stored by another writer first", opportunity.external_id)
+            continue
+        inserted.append(opportunity)
+    return inserted
+
+
+def _notify(high):
+    """The bell is best effort: a failure here never turns a good run into an error."""
+    if not high:
+        return
+    try:
+        notify_new_opportunities(high)
+    except DatabaseError:
+        logger.exception("Could not add %s good matches to the new opportunities notification", high)
 
 
 def fetch_opportunities(trigger=FetchRun.Trigger.MANUAL, clock=time.monotonic):
     """One run. Never raises for source or data problems: they end up in the FetchRun."""
     run = _start_run(trigger)
+    # The counts known so far: an unexpected error after storing still records them.
+    stats = {}
     try:
         prefs = SearchPreferences.load()
         prefs.keywords = [k.strip() for k in prefs.keywords if isinstance(k, str) and k.strip()]
@@ -211,26 +241,25 @@ def fetch_opportunities(trigger=FetchRun.Trigger.MANUAL, clock=time.monotonic):
             return _finish(run, ok=False, error_code=FetchRun.ErrorCode.NO_KEYWORDS, error="No keywords to search.")
         deadline = clock() + RUN_BUDGET_SECONDS
         reading = _read_source(prefs, deadline, clock)
-        new, filtered = _store(reading.postings, prefs)
-        high = sum(1 for o in new if o.score >= HIGH_SCORE)
-        if high:
-            notify_new_opportunities(high)
+        stats["fetched_count"] = len(reading.postings)
+        candidates, stats["filtered_count"] = _candidates(reading.postings, prefs)
+        new = _insert(candidates)
+        stats["new_count"] = len(new)
+        stats["high_score_count"] = sum(1 for o in new if o.score >= HIGH_SCORE)
+        _notify(stats["high_score_count"])
         if reading.timed_out:
             reading.errors.append(f"Stopped after {RUN_BUDGET_SECONDS} s; the rest is read on the next run.")
         return _finish(
             run,
             ok=not reading.errors,
-            fetched_count=len(reading.postings),
-            new_count=len(new),
-            filtered_count=filtered,
-            high_score_count=high,
             error_code=_error_code(reading),
             error="; ".join(reading.errors),
             retry_at=_retry_at(reading, timezone.now()),
+            **stats,
         )
     except Exception as exc:
         logger.exception("Opportunities run %s failed", run.pk)
-        return _finish(run, ok=False, error_code=FetchRun.ErrorCode.UNEXPECTED, error=str(exc)[:500])
+        return _finish(run, ok=False, error_code=FetchRun.ErrorCode.UNEXPECTED, error=str(exc)[:500], **stats)
 
 
 # --- Inbox actions ----------------------------------------------------------

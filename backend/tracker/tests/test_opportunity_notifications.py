@@ -72,3 +72,22 @@ def test_mark_all_read_covers_it(api):
     api.post(f"{NOTIFICATIONS}read-all/")
     assert Notification.objects.get().read_at is not None
     assert Notification.objects.get().read_at <= timezone.now()
+
+
+def test_a_concurrent_create_adds_to_the_row_the_other_run_opened(monkeypatch):
+    # Both runs saw no open notification; the other one inserted first.
+    import tracker.models as tracker_models
+
+    real = tracker_models._open_opportunities_notification
+    calls = {"n": 0}
+
+    def lookup(today):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            Notification.objects.create(kind=Notification.Kind.NEW_OPPORTUNITIES, reference_date=today, count=2)
+            return None
+        return real(today)
+
+    monkeypatch.setattr(tracker_models, "_open_opportunities_notification", lookup)
+    notify_new_opportunities(3)
+    assert Notification.objects.get().count == 5

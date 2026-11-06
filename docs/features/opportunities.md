@@ -41,9 +41,16 @@ flowchart LR
 3. **Deduplicate.** A posting found by several keywords is stored once. A posting already
    stored (any status, dismissed included) is skipped, so dismissed postings never return.
    A posting whose URL matches an application's `job_url` is skipped too.
-4. **Filter** and **score** (`opportunities/matching.py`, pure functions), then store.
+4. **Filter** and **score** (`opportunities/matching.py`, pure functions), then store. Each
+   row is inserted in its own savepoint: a posting another writer stored first (the
+   `unique_opportunity_per_source` constraint) is skipped, so `new_count`,
+   `high_score_count` and the notification count only the rows this run inserted.
 5. **Notify.** New postings with a rule score of at least 70 (`service.HIGH_SCORE`) add to
-   one open "new opportunities" notification per day, linking to the inbox.
+   one open "new opportunities" notification per day, linking to the inbox. Two runs racing
+   to open it are settled by the `unique_open_opportunities_notification` constraint: the
+   loser adds to the row the winner created (one `UPDATE`, no lost increment). The bell is
+   best effort: a database error there is logged and the run keeps its stats and its `ok`.
+   Any unexpected error after storing still records the counts known so far.
 
 ## Source: Get on Board
 
