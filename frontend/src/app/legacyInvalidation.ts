@@ -36,5 +36,8 @@ dependsOn('applications:any', [
 /** Due prospect follow-ups ring the bell; the outreach metrics count prospects. */
 dependsOn('prospects:any', [notificationKeys.all, metricsKeys.scope('prospects')])
 
+/** A search run can raise the "new opportunities" notification; applying creates an application. */
+dependsOn('opportunities:any', [notificationKeys.all, dashboardKeys.all])
+
 /** Every turn saves the conversation (its title and last message) in the list. */
 dependsOn('assistant:turn', [CONVERSATIONS_KEY])

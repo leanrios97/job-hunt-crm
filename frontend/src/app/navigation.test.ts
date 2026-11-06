@@ -12,7 +12,7 @@ describe('module navigation config', () => {
     const tabs = Object.fromEntries(MODULES.map((m) => [m.id, m.tabs.map((t) => t.to)]))
     expect(tabs).toEqual({
       home: ['/', '/metrics'],
-      jobSearch: ['/applications', '/prospects'],
+      jobSearch: ['/applications', '/prospects', '/opportunities'],
       network: ['/companies', '/contacts'],
       assistant: ['/conversations', '/usage'],
       myCv: ['/profile', '/cv-variants'],

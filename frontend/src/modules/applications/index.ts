@@ -19,4 +19,7 @@ export { useApplications } from './hooks'
 // The backend's max_length of a position title (the prospect conversion asks for one).
 export { POSITION_TITLE_MAX_LENGTH } from './model/form'
 
+// The posted salary range as the detail page shows it (the opportunities inbox reuses it).
+export { formatSalaryRange, type SalaryRange } from './model/posting'
+
 export type { ApplicationEvent, ApplicationStatus, Attachment, JobApplication } from './model/types'

@@ -121,9 +121,10 @@ describe('Layout module tabs', () => {
   it('shows the module tabs on a sub-module list page', () => {
     renderLayout('/applications')
     const tabs = screen.getByRole('navigation', { name: 'Job search' })
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Applications', 'Prospects'])
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Applications', 'Prospects', 'Opportunities'])
     expect(within(tabs).getByRole('link', { name: 'Applications' })).toHaveAttribute('aria-current', 'page')
     expect(within(tabs).getByRole('link', { name: 'Prospects' })).toHaveAttribute('href', '/prospects')
+    expect(within(tabs).getByRole('link', { name: 'Opportunities' })).toHaveAttribute('href', '/opportunities')
     expect(screen.getByRole('main')).toContainElement(tabs)
   })
 

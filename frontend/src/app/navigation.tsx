@@ -52,6 +52,7 @@ export const MODULES: ModuleNav[] = [
     tabs: [
       { to: '/applications', key: 'nav.applications' },
       { to: '/prospects', key: 'nav.prospects' },
+      { to: '/opportunities', key: 'nav.opportunities' },
     ],
   },
   {

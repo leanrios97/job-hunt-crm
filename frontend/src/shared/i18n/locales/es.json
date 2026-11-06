@@ -67,7 +67,8 @@
       "assistant": "Asistente",
       "myCv": "Mi CV"
     },
-    "usage": "Consumo"
+    "usage": "Consumo",
+    "opportunities": "Oportunidades"
   },
   "pagination": {
     "label": "Paginación",
@@ -122,7 +123,10 @@
     "dueToday": "vence hoy",
     "overdueSince": "vencido desde el {{date}}",
     "dueOn": "vence el {{date}}",
-    "prospectMessage": "Prospección: {{action}} — {{who}} · {{when}}"
+    "prospectMessage": "Prospección: {{action}} — {{who}} · {{when}}",
+    "opportunitiesMessage_one": "Búsqueda diaria: {{count}} oportunidad nueva que encaja con tu perfil",
+    "opportunitiesMessage_other": "Búsqueda diaria: {{count}} oportunidades nuevas que encajan con tu perfil",
+    "opportunitiesTitle": "Oportunidades nuevas"
   },
   "dashboard": {
     "title": "Panel",
@@ -470,7 +474,12 @@
     "conversationUpdated": "Conversación actualizada.",
     "conversationDeleted": "Conversación eliminada.",
     "repeated": "(mostrado {{count}} veces)",
-    "priceAdded": "Precio agregado."
+    "priceAdded": "Precio agregado.",
+    "opportunitySaved": "Oportunidad guardada.",
+    "opportunityDismissed": "Oportunidad descartada.",
+    "opportunityRestored": "Oportunidad restaurada.",
+    "opportunityApplied": "Postulación creada como borrador.",
+    "opportunityPreferencesSaved": "Preferencias guardadas."
   },
   "errors": {
     "generic": "Algo salió mal.",
@@ -895,7 +904,8 @@
       "cacheReads": "Lecturas de caché",
       "cost": "Costo",
       "conversation": "Conversación",
-      "deletedConversation": "Conversación eliminada"
+      "deletedConversation": "Conversación eliminada",
+      "opportunityAnalysis": "Análisis de oportunidad #{{id}}"
     },
     "rates": {
       "input_per_mtok": "Entrada",
@@ -940,6 +950,161 @@
         "required": "Obligatorio.",
         "invalid": "Ingresá un número mayor o igual a 0."
       }
+    }
+  },
+  "opportunities": {
+    "title": "Oportunidades",
+    "searchNow": "Buscar ahora",
+    "searching": "Buscando…",
+    "preferences": "Preferencias",
+    "hidePreferences": "Ocultar preferencias",
+    "statusTabs": "Estado",
+    "status": {
+      "new": "Nuevas",
+      "saved": "Guardadas",
+      "dismissed": "Descartadas",
+      "applied": "Postuladas"
+    },
+    "tabCount": "{{label}} ({{count}})",
+    "sort": {
+      "label": "Ordenar por",
+      "score": "Coincidencia",
+      "date": "Fecha de publicación"
+    },
+    "loading": "Cargando oportunidades",
+    "empty": "Todavía no hay oportunidades. Configurá tus preferencias y apretá Buscar ahora.",
+    "emptyStatus": {
+      "new": "No hay oportunidades nuevas. Apretá Buscar ahora o esperá a la búsqueda diaria.",
+      "saved": "No guardaste ninguna oportunidad.",
+      "dismissed": "No descartaste ninguna oportunidad.",
+      "applied": "Todavía no te postulaste desde acá."
+    },
+    "card": {
+      "listLabel": "Oportunidades",
+      "published": "Publicado {{when}}",
+      "applicants_one": "{{count}} postulante",
+      "applicants_other": "{{count}} postulantes",
+      "noSalary": "Sin salario publicado",
+      "score": "Coincidencia {{score}}/100",
+      "reasons": "Por qué",
+      "openPosting": "Ver aviso",
+      "openPostingLabel": "Ver aviso en Get on Board: {{title}} (se abre en otra pestaña)",
+      "showDescription": "Ver descripción",
+      "hideDescription": "Ocultar descripción",
+      "dismissedBecause": "Motivo: {{reason}}",
+      "viewApplication": "Ver postulación",
+      "remoteAnywhere": "Desde cualquier lugar"
+    },
+    "actions": {
+      "apply": "Postular",
+      "save": "Guardar",
+      "dismiss": "Descartar",
+      "restore": "Restaurar",
+      "analyze": "Analizar con Claude",
+      "reanalyze": "Volver a analizar",
+      "analyzing": "Analizando…"
+    },
+    "applied": {
+      "message": "Se creó la postulación «{{title}}» como borrador.",
+      "open": "Abrir la postulación",
+      "close": "Cerrar aviso"
+    },
+    "dismissDialog": {
+      "title": "Descartar oportunidad",
+      "message": "«{{title}}» no va a volver a aparecer.",
+      "reason": "Motivo (opcional)",
+      "reasonHint": "Por ejemplo: pide inglés avanzado, salario bajo, stack que no te interesa.",
+      "confirm": "Descartar"
+    },
+    "ai": {
+      "title": "Análisis con Claude",
+      "score": "Encaje según Claude: {{score}}/100",
+      "strengths": "Fortalezas",
+      "gaps": "Brechas",
+      "costNote": "Este análisis costó {{cost}} ({{model}}). Tope diario: {{cap}}.",
+      "costHint": "Cada análisis usa {{model}} y se suma al Consumo. Tope diario: {{cap}} (usado hoy: {{spent}}).",
+      "capReached": "Se alcanzó el tope diario de gasto en análisis ({{cap}}). Probá de nuevo mañana o subí OPPORTUNITY_AI_DAILY_USD_CAP.",
+      "notConfigured": "El análisis necesita una clave de Anthropic (ANTHROPIC_API_KEY) en el servidor.",
+      "failed": "No se pudo analizar la oportunidad. Probá de nuevo en un momento."
+    },
+    "run": {
+      "never": "Todavía no se buscó",
+      "last": "Última búsqueda: {{when}}",
+      "running": "en curso",
+      "newCount_one": "{{count}} nueva",
+      "newCount_other": "{{count}} nuevas",
+      "inProgress": "Ya hay una búsqueda en curso. Probá de nuevo en un minuto.",
+      "errors": {
+        "no_keywords": "Agregá al menos una palabra clave",
+        "source_error": "Get on Board falló en parte ({{detail}})",
+        "time_budget": "Se cortó por tiempo; el resto entra en la próxima búsqueda",
+        "unexpected": "Error inesperado ({{detail}})"
+      },
+      "result_one": "Búsqueda lista: {{count}} oportunidad nueva.",
+      "result_other": "Búsqueda lista: {{count}} oportunidades nuevas."
+    },
+    "prefs": {
+      "title": "Preferencias de búsqueda",
+      "intro": "Se buscan avisos en Get on Board por cada palabra clave. Los salarios de Get on Board son brutos, en USD por mes.",
+      "keywords": "Palabras clave",
+      "keywordsHint": "Separalas con comas y apretá Enter. Cada una es una búsqueda.",
+      "addKeyword": "Agregar",
+      "removeKeyword": "Quitar {{keyword}}",
+      "workModes": "Modalidad",
+      "countries": "Desde dónde podés trabajar",
+      "countriesHint": "Los avisos 100 % remotos siempre entran. Sin selección, entra todo.",
+      "minSalary": "Salario mínimo (USD brutos por mes)",
+      "minSalaryHint": "Los avisos sin salario publicado se muestran igual.",
+      "seniorities": "Seniority",
+      "anyHint": "Sin selección, entra todo.",
+      "enabled": "Búsqueda diaria automática",
+      "enabledHint": "Una vez por día, en segundo plano. «Buscar ahora» funciona siempre.",
+      "save": "Guardar preferencias",
+      "invalidSalary": "Ingresá un número entero, sin puntos."
+    },
+    "geo": {
+      "latam": "Remoto LATAM (toda la región)",
+      "argentina": "Argentina",
+      "bolivia": "Bolivia",
+      "brazil": "Brasil",
+      "canada": "Canadá",
+      "chile": "Chile",
+      "colombia": "Colombia",
+      "costa_rica": "Costa Rica",
+      "dominican_republic": "República Dominicana",
+      "ecuador": "Ecuador",
+      "el_salvador": "El Salvador",
+      "guatemala": "Guatemala",
+      "honduras": "Honduras",
+      "mexico": "México",
+      "nicaragua": "Nicaragua",
+      "panama": "Panamá",
+      "paraguay": "Paraguay",
+      "peru": "Perú",
+      "portugal": "Portugal",
+      "spain": "España",
+      "united_states": "Estados Unidos",
+      "uruguay": "Uruguay",
+      "venezuela": "Venezuela"
+    },
+    "reasons": {
+      "keyword_in_title": "Título: {{keywords}}",
+      "keyword_in_tags": "Tags: {{keywords}}",
+      "keyword_in_description": "Descripción: {{keywords}}",
+      "cv_skills_one": "Tu CV: {{skills}} ({{count}} habilidad)",
+      "cv_skills_other": "Tu CV: {{skills}} ({{count}} habilidades)",
+      "salary_listed": "Salario publicado",
+      "salary_meets_minimum": "Salario ≥ USD {{amount}}",
+      "remote": "Remoto, como buscás",
+      "seniority_match": "Seniority: {{seniority}}"
+    },
+    "time": {
+      "justNow": "hace instantes"
+    },
+    "dashboard": {
+      "title": "Oportunidades nuevas",
+      "count": "Oportunidades nuevas: {{count}}",
+      "open": "Ver oportunidades"
     }
   }
 }

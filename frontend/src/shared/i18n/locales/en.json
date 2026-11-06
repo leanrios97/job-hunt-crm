@@ -67,7 +67,8 @@
       "assistant": "Assistant",
       "myCv": "My CV"
     },
-    "usage": "Usage"
+    "usage": "Usage",
+    "opportunities": "Opportunities"
   },
   "pagination": {
     "label": "Pagination",
@@ -122,7 +123,10 @@
     "dueToday": "due today",
     "overdueSince": "overdue since {{date}}",
     "dueOn": "due {{date}}",
-    "prospectMessage": "Outreach: {{action}} — {{who}} · {{when}}"
+    "prospectMessage": "Outreach: {{action}} — {{who}} · {{when}}",
+    "opportunitiesMessage_one": "Daily search: {{count}} new opportunity that fits your profile",
+    "opportunitiesMessage_other": "Daily search: {{count}} new opportunities that fit your profile",
+    "opportunitiesTitle": "New opportunities"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -470,7 +474,12 @@
     "conversationUpdated": "Conversation updated.",
     "conversationDeleted": "Conversation deleted.",
     "repeated": "(shown {{count}} times)",
-    "priceAdded": "Price added."
+    "priceAdded": "Price added.",
+    "opportunitySaved": "Opportunity saved.",
+    "opportunityDismissed": "Opportunity dismissed.",
+    "opportunityRestored": "Opportunity restored.",
+    "opportunityApplied": "Application created as a draft.",
+    "opportunityPreferencesSaved": "Preferences saved."
   },
   "errors": {
     "generic": "Something went wrong.",
@@ -895,7 +904,8 @@
       "cacheReads": "Cache reads",
       "cost": "Cost",
       "conversation": "Conversation",
-      "deletedConversation": "Deleted conversation"
+      "deletedConversation": "Deleted conversation",
+      "opportunityAnalysis": "Opportunity analysis #{{id}}"
     },
     "rates": {
       "input_per_mtok": "Input",
@@ -940,6 +950,161 @@
         "required": "Required.",
         "invalid": "Enter a number of 0 or more."
       }
+    }
+  },
+  "opportunities": {
+    "title": "Opportunities",
+    "searchNow": "Search now",
+    "searching": "Searching…",
+    "preferences": "Preferences",
+    "hidePreferences": "Hide preferences",
+    "statusTabs": "Status",
+    "status": {
+      "new": "New",
+      "saved": "Saved",
+      "dismissed": "Dismissed",
+      "applied": "Applied"
+    },
+    "tabCount": "{{label}} ({{count}})",
+    "sort": {
+      "label": "Sort by",
+      "score": "Match",
+      "date": "Publication date"
+    },
+    "loading": "Loading opportunities",
+    "empty": "No opportunities yet. Set your preferences and press Search now.",
+    "emptyStatus": {
+      "new": "No new opportunities. Press Search now or wait for the daily search.",
+      "saved": "You have not saved any opportunity.",
+      "dismissed": "You have not dismissed any opportunity.",
+      "applied": "You have not applied from here yet."
+    },
+    "card": {
+      "listLabel": "Opportunities",
+      "published": "Published {{when}}",
+      "applicants_one": "{{count}} applicant",
+      "applicants_other": "{{count}} applicants",
+      "noSalary": "No salary listed",
+      "score": "Match {{score}}/100",
+      "reasons": "Why",
+      "openPosting": "View posting",
+      "openPostingLabel": "View posting on Get on Board: {{title}} (opens in a new tab)",
+      "showDescription": "Show description",
+      "hideDescription": "Hide description",
+      "dismissedBecause": "Reason: {{reason}}",
+      "viewApplication": "View application",
+      "remoteAnywhere": "From anywhere"
+    },
+    "actions": {
+      "apply": "Apply",
+      "save": "Save",
+      "dismiss": "Dismiss",
+      "restore": "Restore",
+      "analyze": "Analyze with Claude",
+      "reanalyze": "Analyze again",
+      "analyzing": "Analyzing…"
+    },
+    "applied": {
+      "message": "The application “{{title}}” was created as a draft.",
+      "open": "Open the application",
+      "close": "Close notice"
+    },
+    "dismissDialog": {
+      "title": "Dismiss opportunity",
+      "message": "“{{title}}” will not show up again.",
+      "reason": "Reason (optional)",
+      "reasonHint": "For example: asks for advanced English, low salary, a stack you do not want.",
+      "confirm": "Dismiss"
+    },
+    "ai": {
+      "title": "Claude analysis",
+      "score": "Fit according to Claude: {{score}}/100",
+      "strengths": "Strengths",
+      "gaps": "Gaps",
+      "costNote": "This analysis cost {{cost}} ({{model}}). Daily cap: {{cap}}.",
+      "costHint": "Each analysis uses {{model}} and counts in Usage. Daily cap: {{cap}} (spent today: {{spent}}).",
+      "capReached": "The daily analysis spend cap ({{cap}}) was reached. Try again tomorrow or raise OPPORTUNITY_AI_DAILY_USD_CAP.",
+      "notConfigured": "The analysis needs an Anthropic key (ANTHROPIC_API_KEY) on the server.",
+      "failed": "The opportunity could not be analyzed. Try again in a moment."
+    },
+    "run": {
+      "never": "No search yet",
+      "last": "Last search: {{when}}",
+      "running": "in progress",
+      "newCount_one": "{{count}} new",
+      "newCount_other": "{{count}} new",
+      "inProgress": "A search is already running. Try again in a minute.",
+      "errors": {
+        "no_keywords": "Add at least one keyword",
+        "source_error": "Get on Board partly failed ({{detail}})",
+        "time_budget": "Stopped for time; the rest comes in the next search",
+        "unexpected": "Unexpected error ({{detail}})"
+      },
+      "result_one": "Search done: {{count}} new opportunity.",
+      "result_other": "Search done: {{count}} new opportunities."
+    },
+    "prefs": {
+      "title": "Search preferences",
+      "intro": "Get on Board is searched once per keyword. Get on Board salaries are gross, in USD per month.",
+      "keywords": "Keywords",
+      "keywordsHint": "Separate them with commas and press Enter. Each one is a search.",
+      "addKeyword": "Add",
+      "removeKeyword": "Remove {{keyword}}",
+      "workModes": "Work mode",
+      "countries": "Where you can work from",
+      "countriesHint": "Fully remote postings always pass. With nothing selected, everything passes.",
+      "minSalary": "Minimum salary (gross USD per month)",
+      "minSalaryHint": "Postings without a listed salary are still shown.",
+      "seniorities": "Seniority",
+      "anyHint": "With nothing selected, everything passes.",
+      "enabled": "Automatic daily search",
+      "enabledHint": "Once a day, in the background. “Search now” always works.",
+      "save": "Save preferences",
+      "invalidSalary": "Enter a whole number, without separators."
+    },
+    "geo": {
+      "latam": "Remote LATAM (whole region)",
+      "argentina": "Argentina",
+      "bolivia": "Bolivia",
+      "brazil": "Brazil",
+      "canada": "Canada",
+      "chile": "Chile",
+      "colombia": "Colombia",
+      "costa_rica": "Costa Rica",
+      "dominican_republic": "Dominican Republic",
+      "ecuador": "Ecuador",
+      "el_salvador": "El Salvador",
+      "guatemala": "Guatemala",
+      "honduras": "Honduras",
+      "mexico": "Mexico",
+      "nicaragua": "Nicaragua",
+      "panama": "Panama",
+      "paraguay": "Paraguay",
+      "peru": "Peru",
+      "portugal": "Portugal",
+      "spain": "Spain",
+      "united_states": "United States",
+      "uruguay": "Uruguay",
+      "venezuela": "Venezuela"
+    },
+    "reasons": {
+      "keyword_in_title": "Title: {{keywords}}",
+      "keyword_in_tags": "Tags: {{keywords}}",
+      "keyword_in_description": "Description: {{keywords}}",
+      "cv_skills_one": "Your CV: {{skills}} ({{count}} skill)",
+      "cv_skills_other": "Your CV: {{skills}} ({{count}} skills)",
+      "salary_listed": "Salary listed",
+      "salary_meets_minimum": "Salary ≥ USD {{amount}}",
+      "remote": "Remote, as you want",
+      "seniority_match": "Seniority: {{seniority}}"
+    },
+    "time": {
+      "justNow": "just now"
+    },
+    "dashboard": {
+      "title": "New opportunities",
+      "count": "New opportunities: {{count}}",
+      "open": "View opportunities"
     }
   }
 }
