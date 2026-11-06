@@ -5,7 +5,7 @@ Prioritized plan, highest first. Each item lists why it matters, what it covers 
 | # | Item | State |
 | --- | --- | --- |
 | 1 | [Posting data on applications](#1-posting-data-on-applications) | In progress |
-| 2 | [Opportunities inbox](#2-opportunities-inbox-job-discovery-agent) | Planned |
+| 2 | [Opportunities inbox](#2-opportunities-inbox-job-discovery-agent) | MVP done (Get on Board); next: Tavily |
 | 3 | [Dashboard trends](#3-dashboard-trends) | Planned |
 | 4 | [Assistant: postings, CV tailoring, interview prep](#4-assistant-postings-cv-tailoring-interview-prep) | Planned |
 | 5 | [Interviews](#5-interviews) | Planned |
@@ -24,6 +24,8 @@ Prioritized plan, highest first. Each item lists why it matters, what it covers 
 - A job description field, so the posting text survives when the link goes offline.
 
 ## 2. Opportunities inbox (job discovery agent)
+
+**Status:** MVP done (Get on Board); next: Tavily. How it works: [docs/features/opportunities.md](features/opportunities.md).
 
 **Why.** Finding postings is manual today. A daily inbox of postings that already match the master CV, with the reason for each match, turns discovery into review.
 

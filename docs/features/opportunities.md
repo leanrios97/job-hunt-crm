@@ -1,0 +1,197 @@
+# Opportunities inbox
+
+## Goal
+
+Turn job discovery into review. You set your search preferences once; once a day (and on
+**Search now**) the app pulls new postings from job boards, drops the ones that do not fit,
+scores the rest against your master CV with fixed rules, and lists them in an inbox under
+**Job search > Opportunities**. From there a posting is applied to (a prefilled draft
+application), saved for later or dismissed for good. A Claude fit analysis is available per
+posting, on demand only.
+
+MVP source: [Get on Board](https://www.getonbrd.com/). Next: Tavily search (see the
+[roadmap](../roadmap.md#2-opportunities-inbox-job-discovery-agent)).
+
+## Data flow
+
+```mermaid
+flowchart LR
+  scheduler["scheduler container: fetch_opportunities --if-due (hourly check)"] --> run
+  button["Search now: POST /api/opportunities/run/"] --> run
+  run["service.fetch_opportunities()"] -->|"one query per keyword, up to 3 pages"| gob["Get on Board API"]
+  run --> normalize["normalize: HTML to text, salary, work mode, places, seniority"]
+  normalize --> dedupe["skip known (source, external_id) and URLs already tracked as applications"]
+  dedupe --> filters["preference filters"]
+  filters --> score["rule score 0-100 + reason codes"]
+  score --> db[("Opportunity rows, FetchRun row")]
+  score -->|"score >= 70"| bell["new_opportunities notification"]
+```
+
+1. **Run.** `opportunities/service.py` opens a `FetchRun` (at most one open at a time; a run
+   left open for 10 minutes no longer blocks), searches every keyword and closes the run with
+   its counts or its error.
+2. **Normalize** (`opportunities/getonboard.py`). Description, functions, desirable,
+   benefits and the company pitch become one plain-text description with line breaks
+   (`opportunities/text.py`). Raw HTML is never stored or rendered.
+3. **Deduplicate.** A posting found by several keywords is stored once. A posting already
+   stored (any status, dismissed included) is skipped, so dismissed postings never return.
+   A posting whose URL matches an application's `job_url` is skipped too.
+4. **Filter** and **score** (`opportunities/matching.py`, pure functions), then store.
+5. **Notify.** New postings with a rule score of at least 70 (`service.HIGH_SCORE`) add to
+   one open "new opportunities" notification per day, linking to the inbox.
+
+## Source: Get on Board
+
+Public API, no authentication: `GET https://www.getonbrd.com/api/v0/search/jobs`.
+
+| Fact | Detail |
+| --- | --- |
+| Request | `query=<keyword>&page=&per_page=50&expand=["company","tags","seniority","location_regions","location_tenants","location_cities"]`, plus `remote=true` when the only wanted work mode is remote. |
+| Response | JSON:API `{data: [job], meta: {page, per_page, total_pages}}`. `expand` inlines company, tag, seniority and location names, so no lookup endpoints (and no lookup cache) are needed. |
+| URL | `links.public_url`; fallback `https://www.getonbrd.com/jobs/<id>`. |
+| Salary | `min_salary` / `max_salary` have no unit in the API or its OpenAPI spec. The public job page marks them as **gross USD per month** (schema.org `currency=USD`, `unitText=MONTH`, "Gross salary ... USD/month"), so they are stored as `USD` / `monthly`. |
+| Work mode | `remote_modality`: `fully_remote`, `remote_local`, `temporarily_remote` map to remote; `hybrid` to hybrid; `no_remote` to on-site. |
+| Places | `remote_local` lists the countries (`location_tenants`) and regions (`location_regions`, e.g. `south_america`) a remote job is open to; office jobs list cities with their country. |
+| Seniority | `locale_key`: `no_experience` and `junior` map to junior, `semi_senior`, `senior`; `expert` maps to lead (the closest CRM level above senior). |
+
+Politeness: generic `User-Agent: job-hunt-crm` (no contact data), 10 s timeout per request,
+at most 3 pages per keyword, 5 MB per response, and a 90 s budget for the whole run.
+
+## Preferences
+
+`SearchPreferences` (singleton, `GET`/`PUT /api/opportunities/preferences/`):
+
+| Field | Meaning |
+| --- | --- |
+| `keywords` | One search per keyword (up to 20, 60 characters each). |
+| `work_modes` | Subset of `remote`, `hybrid`, `onsite`. Empty means any. |
+| `countries` | Where you can work from: country slugs (`argentina`, ...) and `latam` (postings open to the whole region). Empty means anywhere. The options are in the response's `geography_options`. |
+| `min_salary_usd` | Gross USD per month. Postings without a salary are kept. |
+| `seniorities` | Subset of `junior`, `semi_senior`, `senior`, `lead`. Empty means any. |
+| `enabled` | The daily run. **Search now** works either way. |
+
+## Filters
+
+Missing posting data never excludes a posting; the user decides.
+
+- **Work mode**: the posting's mode must be wanted.
+- **Seniority**: the posting's level must be wanted.
+- **Salary**: the top of the range (max, else min) must reach `min_salary_usd`.
+- **Place**: fully remote postings always pass. A remote posting limited to places passes
+  when one of its countries is wanted, or one of its regions covers a wanted place (a South
+  American country accepts `south_america` and `latam` regions; `latam` accepts any Latin
+  American region). An office or hybrid posting must be in a wanted country.
+
+## Scoring rules
+
+Points per reason, capped at 100. Matching ignores case and accents and uses whole words
+(`go` does not match `Google`; `node.js` and `c++` work).
+
+| Reason code | Points | When |
+| --- | --- | --- |
+| `keyword_in_title` | 30 | A keyword is in the title. |
+| `keyword_in_tags` | 15 | A keyword is a tag. |
+| `keyword_in_description` | 5 | Only when no keyword is in the title or tags. |
+| `cv_skills` | 6 per skill, max 36 | Skills of the master CV (Profile > Skills) found in the title, tags or description. |
+| `salary_listed` | 10 | The posting shows a salary. |
+| `salary_meets_minimum` | 5 | The salary reaches your minimum. |
+| `remote` | 10 | A remote posting, and remote is a wanted mode. |
+| `seniority_match` | 10 | The posting's level is a wanted one. |
+
+Reasons are stored as `{code, params}` (for example `{"code": "cv_skills", "params":
+{"skills": ["Python", "Django"], "count": 4}}`) and translated by the UI; the database holds
+no user-facing text for them.
+
+## Inbox actions
+
+| Action | From | Result |
+| --- | --- | --- |
+| Save | new, dismissed | saved |
+| Dismiss (optional reason, up to 300 characters) | new, saved | dismissed, never fetched again |
+| Restore | saved, dismissed | new |
+| Apply | new, saved, dismissed | applied: a **draft** application (applied date empty) with the company (matched by name, ignoring case, or created), title, URL, source **Get on Board** (a catalog item added by migration `opportunities/0002`, editable in Settings), salary range, work mode, location, seniority and description. |
+
+An invalid transition returns `409`.
+
+## Claude analysis (on demand)
+
+`POST /api/opportunities/{id}/analyze/` sends the posting and the master CV (headline,
+location, summary, skills, the latest 8 experiences, projects) to
+`OPPORTUNITY_AI_MODEL` (default `claude-haiku-5-5`, the cheapest model with a seeded price)
+in one non-streaming request with a JSON schema output: `{score, summary, strengths, gaps}`,
+written in Spanish. Effort is `low`. The posting is wrapped in `<posting>` tags and the
+system prompt tells the model it is untrusted data. A description longer than 15,000
+characters is cut, and the cut is marked in the prompt.
+
+- **Cost tracking.** Usage is recorded through `usage.recording.record_calls` with thread id
+  `opportunity:<id>`, so it appears in Usage; the top conversations table shows it as
+  "Opportunity analysis #id" (the usage summary reports each thread's `origin`). The usage
+  app never imports this one. The cost at the time is also stored on the opportunity
+  (`ai_cost_usd`) for the note under the analysis.
+- **Daily cap.** `OPPORTUNITY_AI_DAILY_USD_CAP` (default `0.50`): when the analyses since
+  local midnight cost that much (`usage.spend.spent_usd("opportunity:", midnight)`), the
+  request returns `409` with `code: daily_cap_reached`. The check runs before the call, so
+  concurrent requests can overshoot by one analysis.
+- **Errors.** No API key: `503`, `code: not_configured`. API failure, refusal, cut-off or
+  unreadable answer: `502` with `code` `api_error`, `refused`, `truncated` or
+  `invalid_response`. An answer that arrived is recorded in usage even when unusable.
+- **Cost.** With Haiku 5.5 seed prices ($0.10 / $0.50 per MTok), an analysis of a few
+  thousand tokens costs well under one cent.
+
+## API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/opportunities/?status=&work_mode=&min_score=&ordering=-score\|-published_at&page=` | The inbox, paginated |
+| GET | `/api/opportunities/{id}/` | One opportunity |
+| POST | `/api/opportunities/{id}/save/`, `restore/`, `dismiss/` (`{reason}`), `apply/` | Inbox actions |
+| POST | `/api/opportunities/{id}/analyze/` | Claude analysis |
+| GET | `/api/opportunities/summary/` | Counts per status, last run, AI model, cap and today's spend |
+| GET, PUT | `/api/opportunities/preferences/` | Search preferences |
+| POST | `/api/opportunities/run/` | Search now (synchronous, returns the `FetchRun`; `409` while one runs) |
+| GET | `/api/opportunities/runs/latest/` | `{run}`, null before the first run |
+
+## Scheduler
+
+The `scheduler` compose service uses the backend image with `scheduler-loop.sh`: every
+`SCHEDULER_CHECK_SECONDS` (default 3600) it runs `python manage.py fetch_opportunities
+--if-due`. The command runs only when the daily search is on and no run (manual or
+scheduled) started in the last `OPPORTUNITY_FETCH_INTERVAL_HOURS` (default 24) minus one
+hour of slack, so restarts never cause extra runs. It mounts the `crm-data` volume
+read-write and never migrates (the backend does, and the scheduler starts after the
+backend is healthy). Logs: `docker compose logs scheduler`.
+
+## UI
+
+- **Inbox** (`/opportunities`): status tabs with counts (New, Saved, Dismissed, Applied),
+  sort by match or publication date, cards with title, company, salary range (formatted
+  like the application detail), work mode, place, seniority, "published 3 hours ago",
+  applicants, score badge and reasons, tags, the description on demand and a link to the
+  posting (new tab, `rel="noopener noreferrer"`). The header has **Search now** and the
+  last run ("Last search: 3 hours ago · 12 new", or what failed).
+- **Preferences** panel: keyword chips, work mode, places, minimum salary, seniority and the
+  daily switch. It opens by itself while the inbox is empty.
+- **Dashboard**: a "New opportunities" stat linking to the inbox.
+- **Bell**: "Daily search: N new opportunities that fit your profile".
+
+## Failure modes
+
+| Failure | What happens |
+| --- | --- |
+| Get on Board returns 429 or 5xx, times out, or sends something that is not JSON | That keyword is skipped and recorded (`error_code: source_error`, e.g. `python: HTTP 429`); the other keywords still run and their postings are stored. |
+| The 90 s budget runs out | The run stops and keeps what it read (`time_budget`); the next run picks up the rest. |
+| No keywords | No request is made (`no_keywords`). |
+| An unexpected bug | The run is closed with `unexpected` and the error; nothing is raised to the scheduler loop. |
+| The process dies mid-run | The open run blocks new ones for 10 minutes, then is ignored. |
+| An unreadable job in a page | That job is skipped and logged. |
+
+## Limits
+
+- One source (Get on Board). Its search is full-text, so results depend on how postings are
+  tagged and worded.
+- The rule score is a heuristic over keywords and CV skill names, not an understanding of
+  the posting; the Claude analysis is the deeper (paid, on demand) check.
+- The skill vocabulary is the CV's skill names only; synonyms ("JS" vs "JavaScript") do
+  not match.
+- A manual run resets the daily timer.
+- Dismiss reasons are stored but do not tune the filters yet.

@@ -24,6 +24,7 @@ Open <http://localhost:8080>. The first start creates the database and loads the
 | `frontend` | nginx serving the built React app on host port 8080. Proxies `/api/`, `/admin/` and `/static/` to the backend. |
 | `backend` | Django behind gunicorn, not published to the host. SQLite lives in the named volume `crm-data` at `/data/db.sqlite3`. |
 | `backup` | Same image as the backend. Runs `backup_db` and `backup_media` at start and then every 24h, writing to the host folder `./backups/auto` (see [Backups](#backups)). |
+| `scheduler` | Same image and data volume as the backend. Checks hourly and runs the daily opportunities search when it is due (see [Opportunities inbox](#opportunities-inbox)). |
 
 Configuration is optional: copy `.env.example` to `.env` to change the secret key, or the port. `LOAD_DEMO` defaults to `0`; setting it to `1` seeds fictional demo data into an empty database and logs a warning, so avoid it for real use.
 
@@ -171,6 +172,8 @@ flowchart LR
   django --> media
   agent --> chkdb
   backup["backup container: backup_db + backup_media every 24h"] -->|"read-only mount"| volume
+  scheduler["scheduler container: daily opportunities search"] --> crmdb
+  scheduler -->|"search API"| gob["Get on Board API"]
   backup --> host[("host folder ./backups/auto")]
   django -.->|"pre-migrate snapshot"| host
 ```
@@ -392,6 +395,10 @@ The chat bubble at the bottom right of every page talks to Claude (`claude-sonne
 - Tool results, attached files and CRM content are treated as data, never as instructions to the model.
 - Files: attach PDFs and images to a message with the clip, drag and drop, or Ctrl+V (up to 5 per message, 10 MB per PDF, 7 MB per image, 40 MB or 20 files per conversation). The history only stores a reference and every request resends the bytes, so a file is paid for on each message. A file sent to the assistant is hidden when you delete it, but stays on disk: its conversations replay the exact bytes.
 
+## Opportunities inbox
+
+**Job search > Opportunities** lists postings from [Get on Board](https://www.getonbrd.com/) that match your search preferences, scored against the master CV with fixed rules (keywords, CV skills, salary, remote, seniority). The `scheduler` service searches once a day (switch it off in the preferences); **Search now** searches on demand. **Apply** creates a draft application prefilled from the posting, **Dismiss** hides a posting for good, and **Analyze with Claude** (on demand, `claude-haiku-5-5`, daily cap `OPPORTUNITY_AI_DAILY_USD_CAP`, default 0.50 USD) adds a fit score with strengths and gaps; its cost shows in Usage. Details: [docs/features/opportunities.md](docs/features/opportunities.md).
+
 ## Attachments
 
 Applications have a Files card: PDF, images, TXT and DOCX up to 25 MB (30 uploads per minute, `ATTACHMENTS_RATE_LIMIT`). The type is detected from the content, and files are always served as downloads. They are stored in `/data/media` (`DJANGO_MEDIA_ROOT`), on the Docker volume, and copied to `backups/auto/media/`. The assistant can list them, read PDFs and images, and save a chat file to an application.
@@ -429,6 +436,7 @@ All endpoints live under `/api/` and list endpoints are paginated (25 per page, 
 | `settings/statuses/`, `settings/sources/`, `settings/stages/` | Catalog CRUD (not paginated, in order) with `usage_count`. `key` is optional on create and read-only after. `DELETE` returns `409` for an item in use or the default. `POST .../reorder/` with `{"ids": [...]}` (every id once) sets the order. |
 | `profile/` | Singleton `GET`/`PUT`/`PATCH`, plus CRUD at `profile/experiences/`, `profile/education/`, `profile/skills/`, `profile/projects/`. |
 | `cv-variants/` | CRUD; `cv-variants/{id}/render/` returns the fully resolved CV as JSON. |
+| `opportunities/` | The opportunities inbox: list (`status`, `work_mode`, `min_score`, `ordering`), `save/`, `dismiss/`, `restore/`, `apply/`, `analyze/` per item; `summary/`, `preferences/`, `run/`, `runs/latest/`. See [docs/features/opportunities.md](docs/features/opportunities.md#api). |
 | `assistant/chat/` | `POST` only. Streams one assistant turn as Server-Sent Events (see [AI assistant](#ai-assistant)); `503` with `code: not_configured` without an API key. |
 
 ## Data seeds
