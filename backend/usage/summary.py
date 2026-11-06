@@ -74,6 +74,19 @@ def _aggregate(first, last, book):
     return totals, by_model, by_day, by_thread, unpriced
 
 
+# The origin of an assistant thread (a UUID, no separator). Other features key their calls
+# "<origin>:<subject id>" (e.g. "opportunity:42"), so the UI can name them without usage
+# knowing those features.
+ASSISTANT_ORIGIN = "assistant"
+ORIGIN_SEPARATOR = ":"
+
+
+def _origin(thread_id):
+    """(origin, subject id) of a thread id; the assistant's own threads have no subject."""
+    origin, separator, subject = thread_id.partition(ORIGIN_SEPARATOR)
+    return (origin, subject or None) if separator else (ASSISTANT_ORIGIN, None)
+
+
 def _top_conversations(by_thread, top):
     """The `top` costliest threads, with their conversation's id and title when it still exists."""
     ranked = sorted(by_thread.items(), key=lambda item: item[1]["cost_usd"], reverse=True)[:top]
@@ -85,9 +98,12 @@ def _top_conversations(by_thread, top):
     conversations = []
     for thread_id, bucket in ranked:
         row = rows.get(thread_id)
+        origin, subject_id = _origin(thread_id)
         conversations.append(
             {
                 "thread_id": thread_id,
+                "origin": origin,
+                "subject_id": subject_id,
                 "conversation_id": row.id if row else None,
                 "title": row.title if row else None,
                 **_out(bucket),

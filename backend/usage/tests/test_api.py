@@ -249,3 +249,13 @@ def test_a_refresh_while_another_runs_is_a_409(api, monkeypatch):
     finally:
         usage_api.REFRESH_LOCK.release()
     assert response.status_code == 409 and response.json()["detail"]
+
+
+def test_threads_of_other_features_are_reported_with_their_origin(api, test_price, today):
+    Conversation.objects.create(thread_id="t1", title="Prep for Acme")
+    record(local(today), thread_id="t1", input_tokens=1_000_000)
+    record(local(today), thread_id="opportunity:42", input_tokens=2_000_000)
+    top = api.get("/api/usage/summary/", {"period": "today"}).json()["top_conversations"]
+    assert [(c["thread_id"], c["origin"], c["subject_id"]) for c in top] == [
+        ("opportunity:42", "opportunity", "42"), ("t1", "assistant", None),
+    ]
