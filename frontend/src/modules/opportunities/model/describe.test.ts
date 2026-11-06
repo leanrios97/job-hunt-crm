@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import i18n from '../../../shared/i18n'
-import { addKeywords, reasonText, relativeTime, runStatus } from './describe'
+import { addKeywords, buildFacts, reasonText, relativeTime, runStatus } from './describe'
 import type { FetchRun } from './types'
 
 const NOW = new Date('2026-11-05T15:00:00Z')
@@ -71,5 +71,33 @@ describe('opportunity descriptions', () => {
   it('adds typed keywords once, split by commas', () => {
     expect(addKeywords(['python'], ' React, python ,, IA ')).toEqual(['python', 'React', 'IA'])
     expect(addKeywords(['Python'], 'python')).toEqual(['Python'])
+  })
+})
+
+describe('buildFacts', () => {
+  const base = {
+    work_mode: 'remote',
+    location: '',
+    seniority: 'senior',
+    published_at: '2026-11-05T12:00:00Z',
+    applications_count: 12,
+  } as const
+
+  it('lists work mode, place, seniority, publication and applicants', () => {
+    expect(buildFacts({ ...base, location: 'Argentina' }, NOW, 'es')).toEqual([
+      'Remoto',
+      'Argentina',
+      'Senior',
+      'Publicado hace 3 horas',
+      '12 postulantes',
+    ])
+  })
+
+  it('says a remote posting without places is open anywhere, and skips what is missing', () => {
+    expect(buildFacts({ ...base, seniority: '', published_at: null, applications_count: null }, NOW, 'en')).toEqual([
+      'Remote',
+      'From anywhere',
+    ])
+    expect(buildFacts({ ...base, work_mode: '', seniority: '', published_at: null, applications_count: null }, NOW, 'en')).toEqual([])
   })
 })

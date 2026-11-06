@@ -1,6 +1,6 @@
 import i18n, { localeFor } from '../../../shared/i18n'
 import { choiceLabel } from '../../catalogs'
-import type { FetchRun, Reason } from './types'
+import type { FetchRun, Opportunity, Reason } from './types'
 
 const SECOND = 1000
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -52,6 +52,21 @@ export function reasonText(reason: Reason, lng?: string): string {
     case 'remote':
       return i18n.t(`opportunities.reasons.${reason.code}`, { lng: l })
   }
+}
+
+type FactFields = Pick<Opportunity, 'work_mode' | 'location' | 'seniority' | 'published_at' | 'applications_count'>
+
+/** The short facts under a card's salary: work mode, place, seniority, when, applicants. */
+export function buildFacts(o: FactFields, now: Date = new Date(), lng?: string): string[] {
+  const l = lang(lng)
+  const where = o.location || (o.work_mode === 'remote' ? i18n.t('opportunities.card.remoteAnywhere', { lng: l }) : '')
+  return [
+    o.work_mode && choiceLabel('work_mode', o.work_mode, undefined, l),
+    where,
+    o.seniority && choiceLabel('seniority', o.seniority, undefined, l),
+    o.published_at && i18n.t('opportunities.card.published', { when: relativeTime(o.published_at, now, l), lng: l }),
+    o.applications_count !== null && i18n.t('opportunities.card.applicants', { count: o.applications_count, lng: l }),
+  ].filter((fact): fact is string => Boolean(fact))
 }
 
 /** "Última búsqueda: hace 3 h · 12 nuevas", plus what went wrong, if anything. */

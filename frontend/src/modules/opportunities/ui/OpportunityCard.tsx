@@ -1,15 +1,13 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api'
 import { safeHref } from '../../../shared/lib'
 import { formatSalaryRange } from '../../applications'
-import { choiceLabel } from '../../catalogs'
-import { useAnalyzeOpportunity, useApplyOpportunity, useOpportunityStatus } from '../hooks'
-import { formatAiCost, reasonText, relativeTime } from '../model/describe'
+import { useAnalyzeOpportunity } from '../hooks'
+import { buildFacts, formatAiCost, reasonText } from '../model/describe'
 import { scoreLevel, type ScoreLevel, type ScoreThresholds } from '../model/score'
 import type { ApplyResult, Opportunity, OpportunitySummary } from '../model/types'
-import { DismissDialog } from './DismissDialog'
+import { OpportunityActions } from './OpportunityActions'
 
 const SCORE_TONES: Record<ScoreLevel, string> = {
   high: 'bg-emerald-100 text-emerald-900 ring-emerald-300',
@@ -42,33 +40,14 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
   const headingId = useId()
   const descriptionId = useId()
   const [showDescription, setShowDescription] = useState(false)
-  const [dismissing, setDismissing] = useState(false)
-  const save = useOpportunityStatus('save')
-  const restore = useOpportunityStatus('restore')
-  const apply = useApplyOpportunity()
   const analyze = useAnalyzeOpportunity()
-  const busy = save.isPending || restore.isPending || apply.isPending
   // The analysis just returned shows at once, before the list refetches.
   const analyzed = analyze.data?.id === o.id && analyze.data.ai_analyzed_at ? analyze.data : o
   // Applied, but the application was deleted since: it can be restored or applied again.
   const lostApplication = o.status === 'applied' && o.application === null
   // The backend only stores http(s) URLs; this guards the href anyway.
   const postingHref = safeHref(o.url)
-
   const salary = formatSalaryRange(o, lng) ?? t('opportunities.card.noSalary')
-  const where = o.location || (o.work_mode === 'remote' ? t('opportunities.card.remoteAnywhere') : '')
-  const facts = [
-    o.work_mode && choiceLabel('work_mode', o.work_mode, undefined, lng),
-    where,
-    o.seniority && choiceLabel('seniority', o.seniority, undefined, lng),
-    o.published_at && t('opportunities.card.published', { when: relativeTime(o.published_at, undefined, lng) }),
-    o.applications_count !== null && t('opportunities.card.applicants', { count: o.applications_count }),
-  ].filter(Boolean) as string[]
-
-  async function applyNow() {
-    const updated = await apply.mutateAsync(o.id)
-    onApplied(updated)
-  }
 
   return (
     <article aria-labelledby={headingId} className="card p-4">
@@ -84,7 +63,7 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
 
       <p className="mt-2 text-sm font-medium text-slate-800">{salary}</p>
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
-        {facts.map((fact) => (
+        {buildFacts(o, undefined, lng).map((fact) => (
           <li key={fact}>{fact}</li>
         ))}
       </ul>
@@ -118,40 +97,11 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {(o.status === 'new' || o.status === 'saved' || lostApplication) && (
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void applyNow().catch(() => undefined)}>
-            {t('opportunities.actions.apply')}
-          </button>
-        )}
-        {(o.status === 'new' || o.status === 'dismissed') && (
-          <button type="button" className="btn" disabled={busy} onClick={() => save.mutate({ id: o.id })}>
-            {t('opportunities.actions.save')}
-          </button>
-        )}
-        {(o.status === 'new' || o.status === 'saved') && (
-          <button type="button" className="btn" disabled={busy} onClick={() => setDismissing(true)}>
-            {t('opportunities.actions.dismiss')}
-          </button>
-        )}
-        {(o.status === 'saved' || o.status === 'dismissed' || lostApplication) && (
-          <button type="button" className="btn" disabled={busy} onClick={() => restore.mutate({ id: o.id })}>
-            {t('opportunities.actions.restore')}
-          </button>
-        )}
-        {o.status === 'applied' && o.application !== null && (
-          <Link className="btn" to={`/applications/${o.application}`}>
-            {t('opportunities.card.viewApplication')}
-          </Link>
-        )}
-        {o.status !== 'dismissed' && (
-          <button type="button" className="btn" disabled={analyze.isPending} onClick={() => analyze.mutate(o.id)}>
-            {analyze.isPending
-              ? t('opportunities.actions.analyzing')
-              : analyzed.ai_analyzed_at
-                ? t('opportunities.actions.reanalyze')
-                : t('opportunities.actions.analyze')}
-          </button>
-        )}
+        <OpportunityActions
+          opportunity={o}
+          analysis={{ pending: analyze.isPending, done: Boolean(analyzed.ai_analyzed_at), run: () => analyze.mutate(o.id) }}
+          onApplied={onApplied}
+        />
         <span className="ml-auto flex items-center gap-3 text-sm">
           <button
             type="button"
@@ -184,8 +134,6 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
           })}
         </p>
       )}
-
-      {dismissing && <DismissDialog opportunity={o} onClose={() => setDismissing(false)} />}
     </article>
   )
 }
