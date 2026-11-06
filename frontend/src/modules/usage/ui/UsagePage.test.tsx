@@ -37,8 +37,9 @@ function summary(extra: Partial<UsageSummary> = {}): UsageSummary {
       { date: '2026-11-03', ...bucket({ cost_usd: 1, calls: 2 }) },
     ],
     top_conversations: [
-      { thread_id: 't1', conversation_id: 7, title: 'Prep for Acme', ...bucket({ cost_usd: 1, calls: 2 }) },
-      { thread_id: 't2', conversation_id: null, title: null, ...bucket({ cost_usd: 0.234, calls: 1 }) },
+      { thread_id: 't1', origin: 'assistant', subject_id: null, conversation_id: 7, title: 'Prep for Acme', ...bucket({ cost_usd: 1, calls: 2 }) },
+      { thread_id: 't2', origin: 'assistant', subject_id: null, conversation_id: null, title: null, ...bucket({ cost_usd: 0.234, calls: 1 }) },
+      { thread_id: 'opportunity:9', origin: 'opportunity', subject_id: '9', conversation_id: null, title: null, ...bucket({ cost_usd: 0.0002, calls: 1 }) },
     ],
     unpriced_models: [],
     ...extra,
@@ -129,6 +130,7 @@ describe('UsagePage', () => {
     expect(within(models).getByRole('rowheader', { name: 'claude-sonnet-5-5' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Prep for Acme' })).toHaveAttribute('href', '/conversations?search=Prep%20for%20Acme')
     expect(screen.getByText('Deleted conversation')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Opportunity analysis #9' })).toHaveAttribute('href', '/opportunities')
     expect(summaryCalls()).toEqual([`${SUMMARY}?period=30d`])
   })
 

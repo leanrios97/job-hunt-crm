@@ -19,7 +19,14 @@ export interface UsageSummary {
   totals: UsageBucket
   by_model: (UsageBucket & { model: string })[]
   by_day: (UsageBucket & { date: string })[]
-  top_conversations: (UsageBucket & { thread_id: string; conversation_id: number | null; title: string | null })[]
+  top_conversations: (UsageBucket & {
+    thread_id: string
+    /** "assistant" for chat threads; other features key their calls "<origin>:<subject id>". */
+    origin: string
+    subject_id: string | null
+    conversation_id: number | null
+    title: string | null
+  })[]
   /** Models with calls but no price version in effect (counted at 0 USD). */
   unpriced_models: string[]
 }

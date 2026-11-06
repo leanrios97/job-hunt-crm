@@ -17,5 +17,8 @@ export const usageKeys = {
 // Costs are derived from the price versions, never stored.
 dependsOn('usage:prices', [usageKeys.summaries(), usageKeys.prices()])
 
+// An opportunity analysis records its billed call under an "opportunity:<id>" thread.
+dependsOn('opportunities:analysis', [usageKeys.summaries()])
+
 // Each assistant turn records its billed calls before it reports the turn as over.
 dependsOn('assistant:turn', [usageKeys.summaries()])
