@@ -110,7 +110,8 @@ def _latest_run():
 
 @api_view(["GET"])
 def summary(request):
-    """Counts per status (the inbox tabs and the dashboard card), the last run, AI spend."""
+    """Counts per status (the inbox tabs and the dashboard card), the last run, the score
+    thresholds the UI colors with, AI spend."""
     counts = dict.fromkeys(Opportunity.Status.values, 0)
     for row in Opportunity.objects.values("status").annotate(n=Count("id")):
         counts[row["status"]] = row["n"]
@@ -118,6 +119,7 @@ def summary(request):
         {
             "counts": counts,
             "latest_run": _latest_run(),
+            "score_thresholds": {"high": service.HIGH_SCORE, "medium": service.MEDIUM_SCORE},
             "ai": {
                 "model": settings.OPPORTUNITY_AI_MODEL,
                 "daily_cap_usd": float(analysis.daily_cap()),

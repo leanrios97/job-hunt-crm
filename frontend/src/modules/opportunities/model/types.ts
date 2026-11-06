@@ -1,5 +1,6 @@
 import type { Id, Paginated } from '../../../shared/api'
 import type { SalaryRange } from '../../applications'
+import type { ScoreThresholds } from './score'
 
 export type OpportunityStatus = 'new' | 'saved' | 'dismissed' | 'applied'
 export const OPPORTUNITY_STATUSES: readonly OpportunityStatus[] = ['new', 'saved', 'dismissed', 'applied']
@@ -78,6 +79,8 @@ export interface FetchRun {
 export interface OpportunitySummary {
   counts: Record<OpportunityStatus, number>
   latest_run: FetchRun | null
+  /** The rule scores at which a match counts as high (rings the bell) or medium. */
+  score_thresholds: ScoreThresholds
   ai: { model: string; daily_cap_usd: number; spent_today_usd: number }
 }
 

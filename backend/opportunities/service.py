@@ -26,8 +26,10 @@ from .models import FetchRun, Opportunity, SearchPreferences, Source
 
 logger = logging.getLogger(__name__)
 
-# New postings at or above this rule score ring the bell.
+# New postings at or above this rule score ring the bell. The UI colors scores with these
+# thresholds too (the summary sends them): high from HIGH_SCORE, medium from MEDIUM_SCORE.
 HIGH_SCORE = 70
+MEDIUM_SCORE = 40
 # A whole run (every keyword, every page) stops reading the source after this long. The
 # "Search now" request waits for it, so it stays well below nginx's 300 s proxy timeout.
 RUN_BUDGET_SECONDS = 90

@@ -76,6 +76,8 @@ def test_summary_counts_each_status_and_shows_the_last_run(api, make_opportunity
     assert body["latest_run"]["new_count"] == 2 and body["latest_run"]["ok"] is True
     assert body["ai"]["model"] == "claude-haiku-5-5"
     assert body["ai"]["daily_cap_usd"] == 0.5 and body["ai"]["spent_today_usd"] == 0.0
+    # The UI colors scores with the same thresholds the bell uses.
+    assert body["score_thresholds"] == {"high": service.HIGH_SCORE, "medium": service.MEDIUM_SCORE} == {"high": 70, "medium": 40}
 
 
 def test_the_summary_never_shows_an_abandoned_run_as_running(api):

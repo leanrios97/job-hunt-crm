@@ -7,19 +7,20 @@ import { formatSalaryRange } from '../../applications'
 import { choiceLabel } from '../../catalogs'
 import { useAnalyzeOpportunity, useApplyOpportunity, useOpportunityStatus } from '../hooks'
 import { formatAiCost, reasonText, relativeTime } from '../model/describe'
+import { scoreLevel, type ScoreLevel, type ScoreThresholds } from '../model/score'
 import type { ApplyResult, Opportunity, OpportunitySummary } from '../model/types'
 import { DismissDialog } from './DismissDialog'
 
-/** Badge tone of a 0-100 score: good matches stand out. */
-function scoreTone(score: number): string {
-  if (score >= 70) return 'bg-emerald-100 text-emerald-900 ring-emerald-300'
-  if (score >= 40) return 'bg-amber-50 text-amber-900 ring-amber-200'
-  return 'bg-slate-100 text-slate-700 ring-slate-200'
+const SCORE_TONES: Record<ScoreLevel, string> = {
+  high: 'bg-emerald-100 text-emerald-900 ring-emerald-300',
+  medium: 'bg-amber-50 text-amber-900 ring-amber-200',
+  low: 'bg-slate-100 text-slate-700 ring-slate-200',
 }
 
-function ScoreBadge({ score, label }: { score: number; label: string }) {
+function ScoreBadge({ score, label, thresholds }: { score: number; label: string; thresholds?: ScoreThresholds }) {
+  const level = scoreLevel(score, thresholds)
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-sm font-semibold ring-1 ${scoreTone(score)}`}>
+    <span data-level={level} className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-sm font-semibold ring-1 ${SCORE_TONES[level]}`}>
       <span className="sr-only">{label}</span>
       <span aria-hidden="true">{score}</span>
     </span>
@@ -29,11 +30,13 @@ function ScoreBadge({ score, label }: { score: number; label: string }) {
 interface CardProps {
   opportunity: Opportunity
   ai?: OpportunitySummary['ai']
+  /** From the summary; the model's defaults until it loads. */
+  thresholds?: ScoreThresholds
   onApplied: (result: ApplyResult) => void
 }
 
 /** One posting of the inbox: what it offers, why it matches, and what to do with it. */
-export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
+export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: CardProps) {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage
   const headingId = useId()
@@ -76,7 +79,7 @@ export function OpportunityCard({ opportunity: o, ai, onApplied }: CardProps) {
           </h3>
           <p className="text-sm text-slate-600">{o.company_name}</p>
         </div>
-        <ScoreBadge score={o.score} label={t('opportunities.card.score', { score: o.score })} />
+        <ScoreBadge score={o.score} thresholds={thresholds} label={t('opportunities.card.score', { score: o.score })} />
       </div>
 
       <p className="mt-2 text-sm font-medium text-slate-800">{salary}</p>

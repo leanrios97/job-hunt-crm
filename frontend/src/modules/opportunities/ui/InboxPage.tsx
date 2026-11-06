@@ -120,7 +120,7 @@ export function InboxPage() {
             id: status,
             label: counts ? t('opportunities.tabCount', { label, count: counts[status] }) : label,
             content: (
-              <OpportunityList key={`${status}${ordering}`} status={status} ordering={ordering} ai={summary.data?.ai} empty={total === 0} onApplied={onApplied} />
+              <OpportunityList key={`${status}${ordering}`} status={status} ordering={ordering} ai={summary.data?.ai} thresholds={summary.data?.score_thresholds} empty={total === 0} onApplied={onApplied} />
             ),
           }
         })}
@@ -133,12 +133,13 @@ interface ListProps {
   status: OpportunityStatus
   ordering: Ordering
   ai?: OpportunitySummary['ai']
+  thresholds?: OpportunitySummary['score_thresholds']
   /** Nothing in any status yet: the first-run message instead of the per-status one. */
   empty: boolean
   onApplied: (result: ApplyResult) => void
 }
 
-function OpportunityList({ status, ordering, ai, empty, onApplied }: ListProps) {
+function OpportunityList({ status, ordering, ai, thresholds, empty, onApplied }: ListProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
   const list = useOpportunities({ status, ordering, page: String(page) })
@@ -151,7 +152,7 @@ function OpportunityList({ status, ordering, ai, empty, onApplied }: ListProps) 
       <ul aria-label={t('opportunities.card.listLabel')} className="space-y-3">
         {list.data.results.map((opportunity) => (
           <li key={opportunity.id}>
-            <OpportunityCard opportunity={opportunity} ai={ai} onApplied={onApplied} />
+            <OpportunityCard opportunity={opportunity} ai={ai} thresholds={thresholds} onApplied={onApplied} />
           </li>
         ))}
       </ul>

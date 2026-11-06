@@ -194,7 +194,7 @@ characters is cut, and the cut is marked in the prompt.
 | GET | `/api/opportunities/{id}/` | One opportunity |
 | POST | `/api/opportunities/{id}/save/`, `restore/`, `dismiss/` (`{reason}`), `apply/` | Inbox actions |
 | POST | `/api/opportunities/{id}/analyze/` | Claude analysis |
-| GET | `/api/opportunities/summary/` | Counts per status, last run, AI model, cap and today's spend |
+| GET | `/api/opportunities/summary/` | Counts per status, last run, `score_thresholds` (`{high: 70, medium: 40}`, `service.HIGH_SCORE` / `MEDIUM_SCORE`, which the score badge colors with; the UI falls back to the same values in `model/score.ts` until it loads), AI model, cap and today's spend |
 | GET, PUT | `/api/opportunities/preferences/` | Search preferences |
 | POST | `/api/opportunities/run/` | Search now (synchronous, returns the `FetchRun`; `409` while one runs) |
 | GET | `/api/opportunities/runs/latest/` | `{run}`, null before the first run |

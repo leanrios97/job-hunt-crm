@@ -69,6 +69,7 @@ const RUN: FetchRun = {
 const summary = (extra: Partial<OpportunitySummary> = {}): OpportunitySummary => ({
   counts: { new: 1, saved: 0, dismissed: 0, applied: 0 },
   latest_run: RUN,
+  score_thresholds: { high: 70, medium: 40 },
   ai: { model: 'claude-haiku-5-5', daily_cap_usd: 0.5, spent_today_usd: 0.01 },
   ...extra,
 })
@@ -135,6 +136,12 @@ describe('InboxPage', () => {
     expect(link.getAttribute('rel')).toContain('noopener')
     expect(screen.getByText('Última búsqueda: hace 3 horas · 12 nuevas')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Nuevas (1)' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('colors the score with the thresholds the summary sends', async () => {
+    setup({ data: summary({ score_thresholds: { high: 90, medium: 50 } }) })
+    const card = await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await waitFor(() => expect(within(card).getByText('Coincidencia 82/100').parentElement).toHaveAttribute('data-level', 'medium'))
   })
 
   it('never links a posting URL that is not http(s)', async () => {
