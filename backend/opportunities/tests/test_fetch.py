@@ -326,3 +326,18 @@ def test_a_tracked_url_with_tracking_params_and_other_case_host_is_skipped(prefs
     source["jobs"]["python"] = [job("a"), job("b")]
     service.fetch_opportunities()
     assert list(Opportunity.objects.values_list("external_id", flat=True)) == ["b"]
+
+
+def test_long_source_texts_are_cut_to_the_model_fields(prefs, source):
+    source["jobs"]["python"] = [job("a", title="python " + "x" * 400, company="C" * 300)]
+    service.fetch_opportunities()
+    a = Opportunity.objects.get()
+    assert len(a.title) == Opportunity._meta.get_field("title").max_length
+    assert len(a.company_name) == Opportunity._meta.get_field("company_name").max_length
+
+
+def test_keywords_are_trimmed_and_blank_or_non_text_ones_dropped(prefs, source):
+    prefs.keywords = ["  python ", "", "   ", 42, "react"]
+    prefs.save()
+    service.fetch_opportunities()
+    assert [q for q, _, _ in source["queries"]] == ["python", "react"]

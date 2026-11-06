@@ -1054,6 +1054,7 @@
       "intro": "Se buscan avisos en Get on Board por cada palabra clave. Los salarios de Get on Board son brutos, en USD por mes.",
       "keywords": "Palabras clave",
       "keywordsHint": "Separalas con comas y apretá Enter. Cada una es una búsqueda.",
+      "keywordsPlaceholder": "python, django, react",
       "addKeyword": "Agregar",
       "removeKeyword": "Quitar {{keyword}}",
       "workModes": "Modalidad",

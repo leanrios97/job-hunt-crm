@@ -94,7 +94,7 @@ function PreferencesForm({ initial, onSaved }: { initial: SearchPreferences; onS
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             onKeyDown={onKeywordKey}
-            placeholder="python, django, react"
+            placeholder={t('opportunities.prefs.keywordsPlaceholder')}
           />
           <button type="button" className="btn mb-5" onClick={commitTyped}>
             {t('opportunities.prefs.addKeyword')}

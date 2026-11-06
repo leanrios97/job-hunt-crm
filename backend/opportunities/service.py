@@ -47,6 +47,10 @@ GETONBOARD_SOURCE_LABEL = "Get on Board"
 # Status of an application created from the inbox: the user still has to send it.
 DRAFT_STATUS_KEY = "draft"
 UNKNOWN_COMPANY = "Unknown company"
+# FetchRun.error is a TextField: an unexpected error's text is cut here to keep it readable.
+MAX_ERROR_CHARS = 500
+# How much of an unreadable job payload the log shows.
+LOG_SNIPPET_CHARS = 200
 
 
 class RunInProgress(Exception):
@@ -83,6 +87,21 @@ def is_due(now=None):
         return False
     last = FetchRun.objects.order_by("-started_at", "-id").first()
     return last is None or last.ok or now >= _retry_not_before(last)
+
+
+def fit_to_fields(model, values):
+    """`values` with every string cut to its `model` field's max_length (fields without one,
+    like TextField, are left whole). Keeps the limits in the models, not in literals here."""
+    fitted = {}
+    for name, value in values.items():
+        max_length = getattr(model._meta.get_field(name), "max_length", None)
+        fitted[name] = value[:max_length] if isinstance(value, str) and max_length else value
+    return fitted
+
+
+def _clean_keywords(prefs):
+    """The preferences' keywords, trimmed, without blank or non-text entries."""
+    return [k.strip() for k in prefs.keywords if isinstance(k, str) and k.strip()]
 
 
 def cv_skills():
@@ -153,7 +172,7 @@ def _read_source(prefs, deadline, clock):
             try:
                 posting = getonboard.normalize(raw)
             except (KeyError, TypeError, ValueError, AttributeError):
-                logger.warning("Skipped an unreadable Get on Board job: %r", str(raw)[:200])
+                logger.warning("Skipped an unreadable Get on Board job: %r", str(raw)[:LOG_SNIPPET_CHARS])
                 continue
             reading.postings.setdefault(posting["external_id"], posting)
         if reading.timed_out:
@@ -194,7 +213,7 @@ def _candidates(postings, prefs):
             filtered += 1
             continue
         score, reasons = matching.score(posting, prefs, skills)
-        fields = {k: v for k, v in posting.items() if k != "remote_modality"}
+        fields = fit_to_fields(Opportunity, {k: v for k, v in posting.items() if k != "remote_modality"})
         new.append(Opportunity(source=Source.GETONBOARD, score=score, reasons=reasons, **fields))
     return new, filtered
 
@@ -236,7 +255,7 @@ def fetch_opportunities(trigger=FetchRun.Trigger.MANUAL, clock=time.monotonic):
     stats = {}
     try:
         prefs = SearchPreferences.load()
-        prefs.keywords = [k.strip() for k in prefs.keywords if isinstance(k, str) and k.strip()]
+        prefs.keywords = _clean_keywords(prefs)
         if not prefs.keywords:
             return _finish(run, ok=False, error_code=FetchRun.ErrorCode.NO_KEYWORDS, error="No keywords to search.")
         deadline = clock() + RUN_BUDGET_SECONDS
@@ -259,7 +278,7 @@ def fetch_opportunities(trigger=FetchRun.Trigger.MANUAL, clock=time.monotonic):
         )
     except Exception as exc:
         logger.exception("Opportunities run %s failed", run.pk)
-        return _finish(run, ok=False, error_code=FetchRun.ErrorCode.UNEXPECTED, error=str(exc)[:500], **stats)
+        return _finish(run, ok=False, error_code=FetchRun.ErrorCode.UNEXPECTED, error=str(exc)[:MAX_ERROR_CHARS], **stats)
 
 
 # --- Inbox actions ----------------------------------------------------------
@@ -308,7 +327,7 @@ def _draft_status_key():
 
 
 def _company(name):
-    name = (name or "").strip()[:200] or UNKNOWN_COMPANY
+    name = fit_to_fields(Company, {"name": (name or "").strip()})["name"] or UNKNOWN_COMPANY
     return Company.objects.filter(name__iexact=name).first() or Company.objects.create(name=name)
 
 
@@ -324,10 +343,11 @@ def _tracked_application(url):
 
 
 def _draft_application(current):
+    texts = fit_to_fields(
+        JobApplication, {"position_title": current.title, "job_url": current.url, "location": current.location}
+    )
     return JobApplication.objects.create(
         company=_company(current.company_name),
-        position_title=current.title[:200],
-        job_url=current.url[:500],
         source_id=_getonboard_source().key,
         status_id=_draft_status_key(),
         applied_at=None,
@@ -336,9 +356,9 @@ def _draft_application(current):
         salary_currency=current.salary_currency,
         salary_period=current.salary_period,
         work_mode=current.work_mode,
-        location=current.location[:120],
         seniority=current.seniority,
         job_description=current.description,
+        **texts,
     )
 
 

@@ -1054,6 +1054,7 @@
       "intro": "Get on Board is searched once per keyword. Get on Board salaries are gross, in USD per month.",
       "keywords": "Keywords",
       "keywordsHint": "Separate them with commas and press Enter. Each one is a search.",
+      "keywordsPlaceholder": "python, django, react",
       "addKeyword": "Add",
       "removeKeyword": "Remove {{keyword}}",
       "workModes": "Work mode",

@@ -240,14 +240,21 @@ def _description(attrs):
     return "\n\n".join(blocks)
 
 
-def _geography(attrs, modality):
-    """(location text, country and region slugs) of a posting."""
-    if modality == "fully_remote":
-        return "", []
-    if modality == "remote_local":
-        places = _many(attrs, "location_tenants") + _many(attrs, "location_regions")
-        named = [p for p in places if _name(p)]
-        return ", ".join(_name(p) for p in named), [str(p.get("id") or slug(_name(p))) for p in named]
+def _remote_places(attrs):
+    """(text, slugs) of where a remote_local posting is open: its countries and regions.
+
+    The slug is the relationship's id ("argentina", "south_america"): Get on Board's ids are
+    already its slugs and, unlike the names, do not change with the site's language.
+    slug(name) only covers an item without an id.
+    """
+    places = [p for p in _many(attrs, "location_tenants") + _many(attrs, "location_regions") if _name(p)]
+    return ", ".join(_name(p) for p in places), [str(p.get("id") or slug(_name(p))) for p in places]
+
+
+def _office_places(attrs):
+    """(text, slugs) of where an office or hybrid posting is: its first city with its country,
+    and the slug of every city's country. City ids are numeric, so countries are slugged by
+    name. Without cities, the plain `countries` list (minus the "Remote" marker)."""
     cities = [c for c in _many(attrs, "location_cities") if c.get("attributes")]
     if cities:
         first = cities[0]["attributes"]
@@ -258,6 +265,15 @@ def _geography(attrs, modality):
     return ", ".join(names), [slug(c) for c in names]
 
 
+def _geography(attrs, modality):
+    """(location text, country and region slugs) of a posting."""
+    if modality == "fully_remote":
+        return "", []
+    if modality == "remote_local":
+        return _remote_places(attrs)
+    return _office_places(attrs)
+
+
 def _url(raw):
     """The posting's public page when it is a safe http(s) URL, else its job page on the site."""
     links = raw.get("links") if isinstance(raw.get("links"), dict) else {}
@@ -266,7 +282,8 @@ def _url(raw):
 
 
 def normalize(raw):
-    """A job payload as the fields of an Opportunity, plus `remote_modality`."""
+    """A job payload as the fields of an Opportunity, plus `remote_modality`. Texts are not
+    cut here: the service fits them to the model fields."""
     attrs = raw.get("attributes") or {}
     modality = attrs.get("remote_modality") or ""
     location, countries = _geography(attrs, modality)
@@ -278,8 +295,8 @@ def normalize(raw):
     return {
         "external_id": str(raw["id"]),
         "url": _url(raw),
-        "title": (attrs.get("title") or "").strip()[:300],
-        "company_name": _name(_one(attrs, "company"))[:200],
+        "title": (attrs.get("title") or "").strip(),
+        "company_name": _name(_one(attrs, "company")),
         "description": _description(attrs),
         "salary_min": salary_min,
         "salary_max": salary_max,
@@ -287,7 +304,7 @@ def normalize(raw):
         "salary_period": SALARY_PERIOD if has_salary else "",
         "work_mode": WORK_MODES.get(modality, ""),
         "remote_modality": modality,
-        "location": location[:200],
+        "location": location,
         "countries": countries,
         "seniority": SENIORITIES.get(seniority_key, ""),
         "tags": [_name(t) for t in _many(attrs, "tags") if _name(t)],

@@ -285,3 +285,13 @@ def test_analyze_errors(api, make_opportunity, monkeypatch, error, status, code)
 
 def test_service_constants_are_sane():
     assert 0 < service.HIGH_SCORE <= 100
+
+
+def test_apply_cuts_long_texts_to_the_application_fields(api, make_opportunity, catalog):
+    from tracker.models import Company
+
+    o = make_opportunity(title="T" * 300, location="L" * 200, company_name="C" * 200)
+    application = JobApplication.objects.get(pk=api.post(f"{BASE}{o.id}/apply/").json()["application"])
+    assert len(application.position_title) == JobApplication._meta.get_field("position_title").max_length
+    assert len(application.location) == JobApplication._meta.get_field("location").max_length
+    assert len(application.company.name) == Company._meta.get_field("name").max_length
