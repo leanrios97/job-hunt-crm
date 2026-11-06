@@ -27,9 +27,14 @@ flowchart LR
   score -->|"score >= 70"| bell["new_opportunities notification"]
 ```
 
-1. **Run.** `opportunities/service.py` opens a `FetchRun` (at most one open at a time; a run
-   left open for 10 minutes no longer blocks), searches every keyword and closes the run with
-   its counts or its error.
+1. **Run.** `opportunities/service.py` opens a `FetchRun`, searches every keyword and closes
+   the run with its counts or its error. The lock is the database itself: the
+   `one_open_run_per_source` unique constraint (on `source`, where `finished_at` is null)
+   allows one open run per source, so starting a run is inserting its open row and a second
+   insert fails (`409`, `code: run_in_progress`). There is no check-then-insert window
+   (SQLite has no `SELECT ... FOR UPDATE`). Before inserting, runs still open 10 minutes
+   (`RUN_STALE_MINUTES`) after they started are closed as `stale`; the summary and
+   `runs/latest/` do the same, so an abandoned run never shows as running forever.
 2. **Normalize** (`opportunities/getonboard.py`). Description, functions, desirable,
    benefits and the company pitch become one plain-text description with line breaks
    (`opportunities/text.py`). Raw HTML is never stored or rendered.
@@ -182,7 +187,7 @@ backend is healthy). Logs: `docker compose logs scheduler`.
 | The 90 s budget runs out | The run stops and keeps what it read (`time_budget`); the next run picks up the rest. |
 | No keywords | No request is made (`no_keywords`). |
 | An unexpected bug | The run is closed with `unexpected` and the error; nothing is raised to the scheduler loop. |
-| The process dies mid-run | The open run blocks new ones for 10 minutes, then is ignored. |
+| The process dies mid-run | The open run blocks new ones for 10 minutes, then is closed with `error_code: stale` by the next start or the next summary read. |
 | An unreadable job in a page | That job is skipped and logged. |
 
 ## Limits

@@ -78,6 +78,14 @@ def test_summary_counts_each_status_and_shows_the_last_run(api, make_opportunity
     assert body["ai"]["daily_cap_usd"] == 0.5 and body["ai"]["spent_today_usd"] == 0.0
 
 
+def test_the_summary_never_shows_an_abandoned_run_as_running(api):
+    FetchRun.objects.create()
+    FetchRun.objects.update(started_at=timezone.now() - dt.timedelta(minutes=service.RUN_STALE_MINUTES + 1))
+    run = api.get(f"{BASE}summary/").json()["latest_run"]
+    assert run["finished_at"] is not None and run["error_code"] == "stale" and run["ok"] is False
+    assert api.get(f"{BASE}runs/latest/").json()["run"]["error_code"] == "stale"
+
+
 def test_latest_run(api):
     assert api.get(f"{BASE}runs/latest/").json() == {"run": None}
     FetchRun.objects.create(error_code="source_error", error="python: HTTP 429", finished_at=timezone.now())

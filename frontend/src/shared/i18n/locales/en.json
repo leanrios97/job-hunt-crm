@@ -1038,7 +1038,8 @@
         "no_keywords": "Add at least one keyword",
         "source_error": "Get on Board partly failed ({{detail}})",
         "time_budget": "Stopped for time; the rest comes in the next search",
-        "unexpected": "Unexpected error ({{detail}})"
+        "unexpected": "Unexpected error ({{detail}})",
+        "stale": "Stopped before finishing; the next search starts over"
       },
       "result_one": "Search done: {{count}} new opportunity.",
       "result_other": "Search done: {{count}} new opportunities."

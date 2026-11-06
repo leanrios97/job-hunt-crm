@@ -3,6 +3,7 @@
 import datetime as dt
 
 import pytest
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from opportunities import getonboard, service
@@ -149,9 +150,46 @@ def test_a_run_in_progress_blocks_another(prefs, source):
     FetchRun.objects.create()
     with pytest.raises(service.RunInProgress):
         service.fetch_opportunities()
-    # An abandoned run (process killed) stops blocking after a while.
+    assert source["queries"] == [] and FetchRun.objects.count() == 1
+
+
+def test_the_database_allows_one_open_run_per_source():
+    # The lock is the constraint itself, not a check-then-insert: a second open run that
+    # slips past any check still cannot be stored.
+    FetchRun.objects.create()
+    with pytest.raises(IntegrityError), transaction.atomic():
+        FetchRun.objects.create()
+    FetchRun.objects.create(finished_at=timezone.now())
+    assert FetchRun.objects.count() == 2
+
+
+def test_a_second_start_racing_the_first_is_a_run_in_progress(prefs, source, monkeypatch):
+    # The other run is inserted between the stale cleanup and our insert.
+    real = service.close_stale_runs
+
+    def cleanup_then_race(now=None):
+        real(now)
+        FetchRun.objects.create()
+
+    monkeypatch.setattr(service, "close_stale_runs", cleanup_then_race)
+    with pytest.raises(service.RunInProgress):
+        service.fetch_opportunities()
+
+
+def test_a_stale_open_run_is_closed_and_stops_blocking(prefs, source):
+    abandoned = FetchRun.objects.create()
     FetchRun.objects.update(started_at=timezone.now() - dt.timedelta(minutes=service.RUN_STALE_MINUTES + 1))
-    assert service.fetch_opportunities().finished_at is not None
+    run = service.fetch_opportunities()
+    assert run.finished_at is not None and run.ok
+    abandoned.refresh_from_db()
+    assert abandoned.finished_at is not None and not abandoned.ok
+    assert abandoned.error_code == FetchRun.ErrorCode.STALE
+
+
+def test_a_recent_open_run_is_not_closed_as_stale():
+    FetchRun.objects.create()
+    assert service.close_stale_runs() == 0
+    assert FetchRun.objects.get().finished_at is None
 
 
 def test_a_daily_run_is_due_once_a_day_and_only_when_enabled(prefs):

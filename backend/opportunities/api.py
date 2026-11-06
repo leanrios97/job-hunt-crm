@@ -96,6 +96,8 @@ class OpportunityViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
 
 
 def _latest_run():
+    # An abandoned run would otherwise read "running" forever.
+    service.close_stale_runs()
     run = FetchRun.objects.order_by("-started_at", "-id").first()
     return FetchRunSerializer(run).data if run else None
 

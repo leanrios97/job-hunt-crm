@@ -51,7 +51,7 @@ export interface Opportunity extends SalaryRange {
 
 export type OpportunityPage = Paginated<Opportunity>
 
-export type RunErrorCode = 'no_keywords' | 'source_error' | 'time_budget' | 'unexpected' | ''
+export type RunErrorCode = 'no_keywords' | 'source_error' | 'time_budget' | 'unexpected' | 'stale' | ''
 
 export interface FetchRun {
   id: Id

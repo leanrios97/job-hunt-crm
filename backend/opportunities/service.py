@@ -6,7 +6,7 @@ import logging
 import time
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Max
 from django.utils import timezone
 
@@ -72,12 +72,26 @@ def _comparable_url(url):
     return (url or "").split("#")[0].split("?")[0].rstrip("/").lower()
 
 
-@transaction.atomic
+STALE_ERROR = "The run stopped before finishing (its process ended or was killed)."
+
+
+def close_stale_runs(now=None):
+    """Closes the runs still open RUN_STALE_MINUTES after they started. Returns how many."""
+    now = now or timezone.now()
+    cutoff = now - dt.timedelta(minutes=RUN_STALE_MINUTES)
+    return FetchRun.objects.filter(finished_at__isnull=True, started_at__lt=cutoff).update(
+        finished_at=now, ok=False, error_code=FetchRun.ErrorCode.STALE, error=STALE_ERROR
+    )
+
+
 def _start_run(trigger):
-    stale = timezone.now() - dt.timedelta(minutes=RUN_STALE_MINUTES)
-    if FetchRun.objects.select_for_update().filter(finished_at__isnull=True, started_at__gte=stale).exists():
-        raise RunInProgress()
-    return FetchRun.objects.create(trigger=trigger, source=Source.GETONBOARD)
+    """Inserts the run's open row; the one_open_run_per_source constraint is the lock."""
+    close_stale_runs()
+    try:
+        with transaction.atomic():
+            return FetchRun.objects.create(trigger=trigger, source=Source.GETONBOARD)
+    except IntegrityError as exc:
+        raise RunInProgress() from exc
 
 
 def _finish(run, **fields):

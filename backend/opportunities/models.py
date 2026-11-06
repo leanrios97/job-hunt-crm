@@ -120,6 +120,8 @@ class FetchRun(models.Model):
         SOURCE_ERROR = "source_error", "Source error"
         TIME_BUDGET = "time_budget", "Time budget reached"
         UNEXPECTED = "unexpected", "Unexpected error"
+        # Still open RUN_STALE_MINUTES after it started: its process died mid-way.
+        STALE = "stale", "Stopped before finishing"
 
     source = models.CharField(max_length=20, choices=Source.choices, default=Source.GETONBOARD)
     trigger = models.CharField(max_length=10, choices=Trigger.choices, default=Trigger.MANUAL)
@@ -138,6 +140,13 @@ class FetchRun(models.Model):
 
     class Meta:
         ordering = ["-started_at", "-id"]
+        constraints = [
+            # The run lock: starting a run is inserting its open row, so two runs of one
+            # source can never overlap (SQLite has no SELECT ... FOR UPDATE).
+            models.UniqueConstraint(
+                fields=["source"], condition=models.Q(finished_at__isnull=True), name="one_open_run_per_source"
+            ),
+        ]
 
     def __str__(self):
         return f"{self.source} run at {self.started_at:%Y-%m-%d %H:%M}"

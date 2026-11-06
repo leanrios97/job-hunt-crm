@@ -1038,7 +1038,8 @@
         "no_keywords": "Agregá al menos una palabra clave",
         "source_error": "Get on Board falló en parte ({{detail}})",
         "time_budget": "Se cortó por tiempo; el resto entra en la próxima búsqueda",
-        "unexpected": "Error inesperado ({{detail}})"
+        "unexpected": "Error inesperado ({{detail}})",
+        "stale": "Se cortó antes de terminar; la próxima búsqueda empieza de nuevo"
       },
       "result_one": "Búsqueda lista: {{count}} oportunidad nueva.",
       "result_other": "Búsqueda lista: {{count}} oportunidades nuevas."

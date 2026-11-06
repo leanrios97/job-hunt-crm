@@ -55,6 +55,12 @@ describe('opportunity descriptions', () => {
     expect(runStatus(null, NOW, 'es')).toBe('Todavía no se buscó')
   })
 
+  it('explains a run closed because its process died', () => {
+    expect(runStatus(run({ ok: false, error_code: 'stale', new_count: 0 }), NOW, 'en')).toBe(
+      'Last search: 3 hours ago · 0 new · Stopped before finishing; the next search starts over',
+    )
+  })
+
   it('adds typed keywords once, split by commas', () => {
     expect(addKeywords(['python'], ' React, python ,, IA ')).toEqual(['python', 'React', 'IA'])
     expect(addKeywords(['Python'], 'python')).toEqual(['Python'])
