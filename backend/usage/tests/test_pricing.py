@@ -2,11 +2,12 @@
 
 import datetime as dt
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 
 from usage.models import ModelPrice
-from usage.pricing import PriceBook, cost
+from usage.pricing import PriceBook, cost, priced_cost, total_cost
 
 UTC = dt.timezone.utc
 JAN = dt.datetime(2026, 1, 1, tzinfo=UTC)
@@ -102,3 +103,28 @@ def test_seed_prices_the_assistant_model():
     assert seeded.source == ModelPrice.Source.SEED
     assert (seeded.input_per_mtok, seeded.output_per_mtok) == (Decimal("2"), Decimal("10"))
     assert seeded.cache_read_per_mtok == Decimal("0.10")
+
+
+def test_total_cost_prices_calls_at_one_moment_and_skips_unpriced_models():
+    book = PriceBook([price(effective_from=JAN), price(effective_from=JUN, input_per_mtok=Decimal("6"))])
+    calls = [
+        {"model": "test-model", "input_tokens": 1_000_000},
+        {"model": "test-model-20260101", "output_tokens": 1_000_000},
+        {"model": "unknown", "input_tokens": 10**9},
+    ]
+    assert total_cost(calls, at=JAN, book=book) == Decimal("18")
+    assert total_cost(calls, at=JUN, book=book) == Decimal("21")
+    assert total_cost([], at=JAN, book=book) == Decimal(0)
+
+
+def test_total_cost_prices_records_at_their_own_time():
+    book = PriceBook([price(effective_from=JAN), price(effective_from=JUN, input_per_mtok=Decimal("6"))])
+    early = SimpleNamespace(model="test-model", created_at=JAN, input_tokens=1_000_000)
+    late = SimpleNamespace(model="test-model", created_at=JUN, input_tokens=1_000_000)
+    assert total_cost([early, late], book=book) == Decimal("9")
+
+
+def test_priced_cost_is_none_for_an_unpriced_model():
+    book = PriceBook([price()])
+    assert priced_cost({"model": "unknown", "input_tokens": 5}, book, at=JUN) is None
+    assert priced_cost({"model": "test-model", "input_tokens": 1_000_000}, book, at=JUN) == Decimal("3")

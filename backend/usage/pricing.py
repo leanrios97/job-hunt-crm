@@ -26,6 +26,27 @@ def cost(tokens, price):
     return Decimal(total) / MILLION
 
 
+def _field(item, name):
+    return item.get(name) if isinstance(item, dict) else getattr(item, name, None)
+
+
+def priced_cost(item, book, at=None):
+    """USD cost of a record or a call dict (with `model`), or None when its model has no price.
+
+    Priced at `at`, or at the item's own `created_at` when `at` is None (records)."""
+    price = book.resolve(_field(item, "model"), at if at is not None else _field(item, "created_at"))
+    return None if price is None else cost(item, price)
+
+
+def total_cost(items, at=None, book=None):
+    """Unrounded USD cost of `items` (see priced_cost). Unpriced models count as 0, as in the reports."""
+    book = book or PriceBook()
+    total = Decimal(0)
+    for item in items:
+        total += priced_cost(item, book, at) or Decimal(0)
+    return total
+
+
 class PriceBook:
     """All price versions in memory, resolved by model and time."""
 

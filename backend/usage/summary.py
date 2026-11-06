@@ -12,7 +12,7 @@ from django.apps import apps
 from django.utils import timezone
 
 from .models import CURRENCY, TOKEN_FIELDS, UsageRecord
-from .pricing import PriceBook, cost
+from .pricing import PriceBook, priced_cost
 
 DEFAULT_TOP = 10
 MAX_TOP = 50
@@ -60,10 +60,10 @@ def _aggregate(first, last, book):
     by_thread = defaultdict(_empty)
     unpriced = set()
     for record in records.iterator():
-        price = book.resolve(record.model, record.created_at)
-        if price is None:
+        amount = priced_cost(record, book)
+        if amount is None:
             unpriced.add(record.model)
-        amount = cost(record, price) if price is not None else Decimal(0)
+            amount = Decimal(0)
         _add(totals, record, amount)
         _add(by_model[record.model], record, amount)
         day = timezone.localtime(record.created_at).date()
