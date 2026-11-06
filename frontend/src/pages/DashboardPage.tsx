@@ -5,6 +5,7 @@ import type { Dashboard } from '../api/types'
 import { EventList, NextActionIndicator, StaleIndicator, StatusBadge, type ApplicationStatus } from '../modules/applications'
 import { Card, Empty, ErrorMessage, CardSkeleton, PageHeader } from '../components/ui'
 import { choiceLabel, useLocalizedChoices } from '../modules/catalogs'
+import { NewOpportunitiesCard } from '../modules/opportunities'
 import { formatDate, formatDayMonth } from '../lib/format'
 
 export function DashboardPage() {
@@ -36,6 +37,7 @@ export function DashboardPage() {
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label={t('dashboard.total')} value={data.total} to="/applications" />
         <Stat label={t('dashboard.stale')} value={data.stale_count} to="/applications?is_stale=true" tone="text-orange-700" />
+        <NewOpportunitiesCard />
         {(Object.entries(data.status_counts) as [ApplicationStatus, number][])
           .filter(([, n]) => n > 0)
           .map(([status, n]) => (

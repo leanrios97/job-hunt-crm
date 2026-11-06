@@ -56,6 +56,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('NotificationBell', () => {
+  it('links the new opportunities of the daily search to the inbox', async () => {
+    list = notificationList([
+      { ...makeNotification({ id: 5 }), kind: 'new_opportunities', application: null, prospect: null, count: 3 } as never,
+    ])
+    const user = userEvent.setup()
+    renderBell()
+    await user.click(await screen.findByRole('button', { name: 'Notifications (1 unread)' }))
+    const link = await screen.findByRole('link', { name: /Daily search: 3 new opportunities that fit your profile/ })
+    expect(link).toHaveAttribute('href', '/opportunities')
+    expect(screen.getByRole('button', { name: 'Dismiss: New opportunities' })).toBeInTheDocument()
+  })
+
   it('shows the unread count in the badge', async () => {
     list = notificationList([makeNotification({ id: 1 }), makeNotification({ id: 2 }), makeNotification({ id: 3, read_at: '2026-10-20T00:00:00Z' })])
     renderBell()

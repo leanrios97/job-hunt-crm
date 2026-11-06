@@ -49,6 +49,25 @@ describe('DashboardPage metrics link', () => {
   })
 })
 
+describe('DashboardPage new opportunities', () => {
+  it('links the count of new opportunities to the inbox', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        jsonResponse(
+          url.startsWith('/api/choices/')
+            ? makeChoices()
+            : url.startsWith('/api/opportunities/summary/')
+              ? { counts: { new: 4, saved: 0, dismissed: 0, applied: 0 }, latest_run: null, ai: {} }
+              : dashboard,
+        ),
+      ),
+    )
+    renderDashboard()
+    expect(await screen.findByRole('link', { name: 'New opportunities: 4' })).toHaveAttribute('href', '/opportunities')
+  })
+})
+
 describe('DashboardPage applications per week', () => {
   const weeks = [
     { week_start: '2026-10-05', count: 1 },

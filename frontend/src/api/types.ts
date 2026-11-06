@@ -128,10 +128,12 @@ export interface RenderedCv {
   projects: Project[]
 }
 
-export type NotificationKind = 'stale_application' | 'next_action_due' | 'prospect_follow_up_due'
+export type NotificationKind = 'stale_application' | 'next_action_due' | 'prospect_follow_up_due' | 'new_opportunities'
 
 interface NotificationBase {
   id: Id
+  /** New opportunities only: how many good matches the day's runs found. */
+  count: number | null
   /** Silence start for stale ones; the due date for next steps and prospect follow-ups. */
   reference_date: string
   created_at: string
@@ -168,7 +170,14 @@ export interface ProspectNotification extends NotificationBase {
 }
 
 /** In-app notification; named to avoid clashing with the DOM `Notification` global. */
-export type AppNotification = ApplicationNotification | ProspectNotification
+/** Good matches from the daily search: points at the opportunities inbox, not at a record. */
+export interface OpportunitiesNotification extends NotificationBase {
+  kind: 'new_opportunities'
+  application: null
+  prospect: null
+}
+
+export type AppNotification = ApplicationNotification | ProspectNotification | OpportunitiesNotification
 
 export interface NotificationList {
   count: number

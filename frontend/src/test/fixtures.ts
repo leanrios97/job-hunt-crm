@@ -142,6 +142,7 @@ export function makeNotification(overrides: Partial<ApplicationNotification> = {
   return {
     id: 1,
     kind: 'stale_application',
+    count: null,
     application: {
       id: 1,
       position_title: 'Backend Engineer',
@@ -226,6 +227,7 @@ export function makeProspectNotification(overrides: Partial<ProspectNotification
   return {
     id: 1,
     kind: 'prospect_follow_up_due',
+    count: null,
     application: null,
     prospect: {
       id: 5,

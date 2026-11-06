@@ -25,7 +25,7 @@ function BellIcon() {
   )
 }
 
-/** Navbar bell: stale applications, due next steps and due prospect follow-ups. */
+/** Navbar bell: stale applications, due next steps, due prospect follow-ups and new opportunities. */
 export function NotificationBell() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -68,6 +68,7 @@ export function NotificationBell() {
   }
 
   function message(n: AppNotification) {
+    if (n.kind === 'new_opportunities') return t('notifications.opportunitiesMessage', { count: n.count ?? 0 })
     if (n.kind === 'prospect_follow_up_due') {
       const who = prospectWho(n.prospect.contact_name, n.prospect.company_name)
       return t('notifications.prospectMessage', { action: prospectNextActionLabel(n.prospect.next_action), who, when: when(n, n.prospect) })
@@ -80,6 +81,7 @@ export function NotificationBell() {
   }
 
   function target(n: AppNotification) {
+    if (n.kind === 'new_opportunities') return { to: '/opportunities', title: t('notifications.opportunitiesTitle') }
     return n.kind === 'prospect_follow_up_due'
       ? { to: `/prospects/${n.prospect.id}`, title: prospectWho(n.prospect.contact_name, n.prospect.company_name) }
       : { to: `/applications/${n.application.id}`, title: `${n.application.position_title} @ ${n.application.company_name}` }
