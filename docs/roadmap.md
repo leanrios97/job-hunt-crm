@@ -84,6 +84,10 @@ Prioritized plan, highest first. Each item lists why it matters, what it covers 
 
 Mermaid diagrams in the README's [Architecture](../README.md#architecture) section: containers and data, core data model, one assistant chat turn, and the application status lifecycle.
 
+## Backlog from external review
+
+Unscheduled ideas taken from reviewing [job-seeker](https://github.com/galiprandi/job-seeker): reusable answer bank, hard must-have filters, writing-style profile for recruiter replies, referral source, ADRs in the repo. Details (in Spanish): [docs/analisis/job-seeker-ideas.md](analisis/job-seeker-ideas.md).
+
 ## Out of scope for now
 
 - **Prospects module:** frozen pending a decision on its purpose. No new features until that is settled; it keeps working as it is.

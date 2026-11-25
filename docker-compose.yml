@@ -75,6 +75,10 @@ services:
   scheduler:
     build: ./backend
     entrypoint: ["sh", "./scheduler-loop.sh"]
+    # APIFY_TOKEN (LinkedIn source) and its optional APIFY_* settings, same file as the backend.
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-docker-local-only-change-me}
       DJANGO_DEBUG: "0"
