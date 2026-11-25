@@ -18,11 +18,11 @@ from django.core.files.storage import default_storage
 from django.db import transaction
 
 from tracker import attachments as uploads
-from tracker.models import Attachment
+from tracker import services as tracker
 
 REF = "attachment_ref"
 
-# Keep in sync with frontend/src/components/assistant/attachments.ts (a test compares them).
+# Keep in sync with frontend/src/modules/assistant/model/attachments.ts (a test compares them).
 MAX_PER_MESSAGE = 5
 MAX_PDF_BYTES = 10_000_000
 # The API takes 10 MB of base64 per image, which is 7.5 MB of raw bytes. Stay a little under.
@@ -68,7 +68,7 @@ def reference(attachment):
 
 def resolve(ids):
     """References of the files to send with a message. Raises Invalid."""
-    found = Attachment.objects.visible().in_bulk(set(ids))
+    found = tracker.visible_attachments_by_id(ids)
     if set(ids) - set(found):
         raise Invalid("Unknown attachment.")
     for attachment in found.values():
@@ -87,7 +87,7 @@ def claim(references):
         return
     ids = {r["id"] for r in references}
     with transaction.atomic():
-        if Attachment.objects.visible().filter(pk__in=ids).update(sent_to_assistant=True) != len(ids):
+        if tracker.claim_attachments(ids) != len(ids):
             raise Invalid("Attachment deleted.")  # also undoes the rows that did match
 
 

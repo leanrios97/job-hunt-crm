@@ -155,6 +155,7 @@ class ChatService:
         keepalive_seconds=KEEPALIVE_SECONDS,
         index_turn=None,
         record_usage=None,
+        slots=None,
     ):
         self.graph = graph
         # Called once per turn, after it, as record_usage(thread_id, calls): every billed
@@ -167,10 +168,18 @@ class ChatService:
         self.max_user_turns = max_user_turns
         self.deadline_seconds = deadline_seconds
         self.keepalive_seconds = keepalive_seconds
-        self._slots = threading.BoundedSemaphore(max_concurrent)
+        # Pass TURN_SLOTS to share the per-process limit with other agents on this runtime.
+        self._slots = slots if slots is not None else threading.BoundedSemaphore(max_concurrent)
 
-    def stream(self, thread_id, text, context, references=()):
-        """Start the turn and return its TurnStream. Raises TurnRejected when busy."""
+    def stream(self, thread_id, text, context, references=(), graph=None):
+        """Start the turn and return its TurnStream. Raises TurnRejected when busy.
+
+        `graph` runs this turn instead of the service's own (another agent on the same
+        checkpointer, e.g. the profile interviewer with its tools bound to a session).
+        """
+        graph = graph if graph is not None else self.graph
+        if graph is None:
+            raise ValueError("This service has no default graph: pass one for the turn.")
         if not self._slots.acquire(blocking=False):
             raise TurnRejected(errors.BUSY, HTTP_SERVICE_UNAVAILABLE, "Too many turns in progress.")
         try:
@@ -186,14 +195,14 @@ class ChatService:
         events = queue.Queue()
         worker = threading.Thread(
             target=self._run,
-            args=(thread_id, token, text, context, references, control, events.put),
+            args=(graph, thread_id, token, text, context, references, control, events.put),
             name=f"assistant-turn-{thread_id}",
             daemon=True,
         )
         worker.start()
         return TurnStream(events, control, self.keepalive_seconds, worker)
 
-    def _run(self, thread_id, token, text, context, references, control, emit):
+    def _run(self, graph, thread_id, token, text, context, references, control, emit):
         started = time.monotonic()
         outcome = "ok"
         mutated = False
@@ -216,16 +225,16 @@ class ChatService:
             if indexed or self.index_turn is None:
                 return
             try:
-                saved = self.graph.get_state(config).values.get("messages", [])
+                saved = graph.get_state(config).values.get("messages", [])
             except Exception:
                 logger.exception("Could not read the saved history (thread %s)", thread_id)
                 return
             if len(saved) > len(history):
                 indexed = True
-                self._index(thread_id, text, context, references, history)
+                self._index(graph, thread_id, text, context, references, history)
 
         try:
-            history = self.graph.get_state(config).values.get("messages", [])
+            history = graph.get_state(config).values.get("messages", [])
             if user_turns(history) >= self.max_user_turns:
                 fail(errors.THREAD_TOO_LONG, "Start a new conversation.")
                 return
@@ -237,7 +246,7 @@ class ChatService:
             file_bytes = attachments.total_bytes([*history, message])
             # Last step before the checkpoint: nothing can turn this message away after it.
             attachments.claim(references)
-            for mode, event in self.graph.stream(
+            for mode, event in graph.stream(
                 {"messages": [message], "steps": 0}, config, context=control, stream_mode=["custom", "checkpoints"]
             ):
                 if mode == "checkpoints":
@@ -289,7 +298,7 @@ class ChatService:
             emit({"type": "done", "mutated": mutated})
             emit(_END)
 
-    def _index(self, thread_id, text, context, references, history):
+    def _index(self, graph, thread_id, text, context, references, history):
         """Indexes the conversation. Never fatal: the index is a convenience."""
         try:
             self.index_turn(
@@ -298,7 +307,7 @@ class ChatService:
                 context,
                 references,
                 history=history,
-                started_at=lambda: first_checkpoint_time(self.graph.checkpointer, thread_id),
+                started_at=lambda: first_checkpoint_time(graph.checkpointer, thread_id),
             )
         except Exception:
             logger.exception("Could not index the assistant conversation (thread %s)", thread_id)
@@ -322,7 +331,12 @@ class ChatService:
             self._slots.release()
 
 
+# Every chat agent of the process (the assistant, the profile interviewer) takes its turns
+# from these slots, so together they never pin more than MAX_CONCURRENT_TURNS threads.
+TURN_SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT_TURNS)
+
 _service = None
+_reset_hooks = []
 _service_lock = threading.Lock()
 # Stores what a turn's model calls used. The usage app registers it at startup
 # (usage.apps.UsageConfig.ready), so the assistant never imports the app reporting on it.
@@ -339,30 +353,55 @@ def usage_recorder():
     return _usage_recorder
 
 
-def get_service():
-    """The process-wide service, built once. Raises llm.LLMNotConfigured without a key.
+_checkpointer = None
+
+
+def get_checkpointer():
+    """The process-wide checkpointer on settings.ASSISTANT_DB_PATH, shared by every agent.
 
     One SQLite connection shared by the request threads: SqliteSaver serializes access
     with its own lock, which is why check_same_thread is off.
     """
-    global _service
+    global _checkpointer
     with _service_lock:
-        if _service is None:
-            client = llm.get_client()
+        if _checkpointer is None:
             path = Path(settings.ASSISTANT_DB_PATH)
             path.parent.mkdir(parents=True, exist_ok=True)
-            checkpointer = SqliteSaver(sqlite3.connect(path, check_same_thread=False))
+            _checkpointer = SqliteSaver(sqlite3.connect(path, check_same_thread=False))
+        return _checkpointer
+
+
+def get_service():
+    """The process-wide service, built once. Raises llm.LLMNotConfigured without a key."""
+    global _service
+    with _service_lock:
+        if _service is not None:
+            return _service
+    client = llm.get_client()
+    checkpointer = get_checkpointer()
+    with _service_lock:
+        if _service is None:
             _service = ChatService(
                 build_graph(llm.make_call_model(client), checkpointer=checkpointer),
-                leases=SqliteLeases(path, ttl=LEASE_SECONDS),
+                leases=SqliteLeases(Path(settings.ASSISTANT_DB_PATH), ttl=LEASE_SECONDS),
                 index_turn=conversations.record_turn,
                 record_usage=_usage_recorder,
+                slots=TURN_SLOTS,
             )
         return _service
 
 
+def on_reset(hook):
+    """Registers hook() to run on reset_service(): other agents built on this runtime
+    (e.g. the interviewer) forget what they built from the old checkpointer."""
+    _reset_hooks.append(hook)
+
+
 def reset_service():
-    """Forget the built service (tests, or after changing the configuration)."""
-    global _service
+    """Forget the built service and checkpointer (tests, or after changing the configuration)."""
+    global _service, _checkpointer
     with _service_lock:
         _service = None
+        _checkpointer = None
+    for hook in list(_reset_hooks):
+        hook()

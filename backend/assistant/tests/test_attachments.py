@@ -184,7 +184,7 @@ def test_a_file_read_twice_counts_twice():
 
 
 def test_limits_match_the_frontend():
-    source = (FRONTEND_SRC / "components/assistant/attachments.ts").read_text(encoding="utf-8")
+    source = (FRONTEND_SRC / "modules/assistant/model/attachments.ts").read_text(encoding="utf-8")
 
     def constant(name):
         return int(re.search(rf"{name} = ([\d_]+)", source)[1].replace("_", ""))
@@ -195,7 +195,7 @@ def test_limits_match_the_frontend():
 
 
 def test_the_message_length_matches_the_frontend():
-    bubble = FRONTEND_SRC / "components/assistant/AssistantBubble.tsx"
+    bubble = FRONTEND_SRC / "modules/assistant/model/limits.ts"
     source = bubble.read_text(encoding="utf-8")
     assert f"MAX_MESSAGE_LENGTH = {views.MAX_MESSAGE_LENGTH}\n" in source
 
@@ -356,17 +356,18 @@ def test_a_file_the_api_rejects_has_its_own_code(stored, detail):
 
 
 @pytest.mark.parametrize(
-    "detail",
+    ("detail", "code"),
     [
-        "prompt is too long: 250000 tokens > 200000 maximum",
-        "messages.3: `tool_use` ids were found without `tool_result` blocks immediately after",
+        # Over the context window: a new conversation is needed, not a file problem.
+        ("prompt is too long: 250000 tokens > 200000 maximum", errors.THREAD_TOO_LONG),
+        ("messages.3: `tool_use` ids were found without `tool_result` blocks immediately after", errors.API_ERROR),
     ],
 )
-def test_a_bad_request_unrelated_to_files_stays_generic_even_with_files(stored, detail):
+def test_a_bad_request_unrelated_to_files_is_not_a_file_error_even_with_files(stored, detail, code):
     call_model = llm.make_call_model(FakeClient(error=bad_request(detail)))
     with pytest.raises(llm.AssistantError) as caught:
         call_model([user(files.reference(stored))], lambda _: None)
-    assert caught.value.code == errors.API_ERROR
+    assert caught.value.code == code
 
 
 def test_a_bad_request_without_files_stays_generic():

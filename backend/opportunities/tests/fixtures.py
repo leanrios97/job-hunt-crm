@@ -2,6 +2,7 @@
 company, tags, seniority and location relationships expanded)."""
 
 import copy
+import time
 
 SENIORITIES = {
     "no_experience": ("1", "Sin experiencia"),
@@ -10,6 +11,9 @@ SENIORITIES = {
     "senior": ("4", "Senior"),
     "expert": ("5", "Expert"),
 }
+
+# A posting published two days ago: recent enough for the fetch recency window, at import time.
+PUBLISHED_AT = int(time.time()) - 2 * 24 * 3600
 
 BASE = {
     "id": "senior-python-developer-acme-remote",
@@ -34,7 +38,7 @@ BASE = {
         "perks": ["remote_full"],
         "min_salary": 3000,
         "max_salary": 4000,
-        "published_at": 1793133968,
+        "published_at": PUBLISHED_AT,
         "response_time_in_days": {"min": None, "max": None},
         "applications_count": 12,
         "location_regions": {"data": []},

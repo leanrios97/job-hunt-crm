@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from . import repositories
 from .models import CVVariant, Education, Experience, Profile, Project, Skill
 
 
@@ -10,7 +11,7 @@ class ExperienceSerializer(serializers.ModelSerializer):
         model = Experience
         fields = [
             "id", "company", "role", "location", "start_date", "end_date",
-            "description", "highlights", "highlight_list", "order",
+            "description", "highlights", "highlight_list", "employment_type", "order",
         ]
 
 
@@ -27,9 +28,16 @@ class SkillSerializer(serializers.ModelSerializer):
 
 
 class ProjectSerializer(serializers.ModelSerializer):
+    # Only experiences of the (singleton) profile can be linked; null means a personal project.
+    experience = serializers.PrimaryKeyRelatedField(
+        queryset=repositories.profile_experiences(),
+        allow_null=True,
+        required=False,
+    )
+
     class Meta:
         model = Project
-        fields = ["id", "name", "description", "url", "tech", "order"]
+        fields = ["id", "name", "description", "url", "tech", "experience", "order"]
 
 
 PROFILE_FIELDS = [

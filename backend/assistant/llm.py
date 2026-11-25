@@ -33,6 +33,9 @@ HTTP_SERVER_ERROR = 500
 CACHE = {"type": "ephemeral"}
 # How the API words the content block it refuses, e.g. "...content.0.document.source...".
 FILE_ERROR = re.compile(r"\b(pdf|image|document)\b", re.IGNORECASE)
+# How the API words a request over the context window ("prompt is too long: N tokens >
+# M maximum", "input length and `max_tokens` exceed context limit: ...").
+CONTEXT_ERROR = re.compile(r"prompt is too long|exceed context limit|context window", re.IGNORECASE)
 
 
 class LLMNotConfigured(Exception):
@@ -70,19 +73,25 @@ def get_client():
     return anthropic.Anthropic(timeout=anthropic.Timeout(REQUEST_TIMEOUT_SECONDS, connect=CONNECT_TIMEOUT_SECONDS))
 
 
-def request_params(messages, allow_tools=True):
+def request_params(messages, allow_tools=True, system=None, tool_defs=None):
     """Keyword arguments of one Messages API request.
 
     Tools and system come first and never change, so a breakpoint on the system prompt
     caches both; the top-level cache_control caches the growing conversation tail.
     `allow_tools=False` keeps the same tools but forbids calling them ("none", never a
     forced choice), to make the model wrap up when a turn runs too long.
+    `system` and `tool_defs` let another agent reuse this call with its own prompt and
+    tools; they default to the CRM assistant's.
     """
+    if system is None:
+        system = SYSTEM_PROMPT
+    if tool_defs is None:
+        tool_defs = tools.definitions()
     return {
         "model": MODEL,
         "max_tokens": MAX_TOKENS,
-        "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": CACHE}],
-        "tools": tools.definitions(),
+        "system": [{"type": "text", "text": system, "cache_control": CACHE}],
+        "tools": tool_defs,
         "tool_choice": {"type": "auto" if allow_tools else "none"},
         "messages": messages,
         "thinking": {"type": "adaptive"},
@@ -93,11 +102,13 @@ def request_params(messages, allow_tools=True):
     }
 
 
-def make_call_model(client) -> Callable[..., ModelTurn]:
+def make_call_model(client, system=None, tool_defs=None) -> Callable[..., ModelTurn]:
+    overrides = {"system": system, "tool_defs": tool_defs}
+
     def call_model(messages, on_text, allow_tools=True):
         opened = []
         try:
-            return _stream_once(client, messages, on_text, allow_tools, opened)
+            return _stream_once(client, messages, on_text, allow_tools, opened, overrides)
         except AssistantError as exc:
             # A stream that fails after it started was billed for its input (and any
             # output so far): the SDK's snapshot holds message_start/message_delta usage.
@@ -118,10 +129,10 @@ def _billed_so_far(opened):
     return calls(snapshot)
 
 
-def _stream_once(client, messages, on_text, allow_tools, opened):
+def _stream_once(client, messages, on_text, allow_tools, opened, overrides):
     """One streamed request; the stream is put in `opened` as soon as it starts."""
     try:
-        params = request_params(attachments.expand(messages), allow_tools)
+        params = request_params(attachments.expand(messages), allow_tools, **overrides)
         with client.beta.messages.stream(**params) as stream:
             opened.append(stream)
             for event in stream:
@@ -244,6 +255,9 @@ def _to_assistant_error(exc):
         return AssistantError(errors.AUTH, "The Anthropic API key was rejected.")
     if isinstance(exc, anthropic.RateLimitError):
         return AssistantError(errors.RATE_LIMITED, "Too many requests. Try again in a minute.")
+    if isinstance(exc, anthropic.BadRequestError) and CONTEXT_ERROR.search(str(exc)):
+        # Only a new conversation gets past it: the history never shrinks.
+        return AssistantError(errors.THREAD_TOO_LONG, "The conversation is over the model's context window.")
     if isinstance(exc, anthropic.BadRequestError):
         return AssistantError(errors.API_ERROR, "The request to the model was rejected.")
     if isinstance(exc, anthropic.APIStatusError):

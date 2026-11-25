@@ -5,12 +5,12 @@ A feature keys its calls with a thread id prefix (the opportunities analysis rec
 imports the features that call this.
 """
 
-from .models import UsageRecord
+from . import repositories
 from .pricing import total_cost
 
 
 def spent_usd(thread_prefix, since, book=None):
     """Unrounded USD cost of the records whose thread id starts with `thread_prefix`,
     created at or after `since`. Unpriced models count as 0, as in the reports."""
-    records = UsageRecord.objects.filter(thread_id__startswith=thread_prefix, created_at__gte=since)
+    records = repositories.records_with_thread_prefix(thread_prefix, since)
     return total_cost(records.iterator(), book=book)

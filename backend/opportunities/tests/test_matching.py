@@ -97,6 +97,60 @@ def test_an_office_posting_must_be_in_a_wanted_country():
     assert matching.passes_filters(office, prefs(countries=["chile"]))
 
 
+# --- Filter failures: which filter rejected a posting, and with what -----------------
+
+
+def test_a_posting_that_passes_every_filter_has_no_failures():
+    assert matching.filter_failures(posting(), prefs(work_modes=["remote"], countries=["argentina"], min_salary_usd=1000)) == []
+
+
+def test_the_work_mode_failure_names_what_was_wanted_and_what_was_found():
+    assert matching.filter_failures(posting(remote_modality="hybrid"), prefs(work_modes=["remote"])) == [
+        {"filter": "work_mode", "expected": ["remote"], "found": "hybrid"},
+    ]
+
+
+def test_the_seniority_failure():
+    assert matching.filter_failures(posting(seniority="junior"), prefs(seniorities=["senior", "semi_senior"])) == [
+        {"filter": "seniority", "expected": ["senior", "semi_senior"], "found": "junior"},
+    ]
+
+
+def test_the_salary_failure_reports_the_monthly_usd_top_as_a_whole_number():
+    assert matching.filter_failures(with_salary("30000", period="yearly"), prefs(min_salary_usd=3000)) == [
+        {"filter": "salary", "expected": [3000], "found": 2500},
+    ]
+
+
+def test_the_location_failure_reports_the_places_the_posting_names():
+    office = posting(remote_modality="no_remote", cities=[("Santiago", "Chile")])
+    failures = matching.filter_failures(office, prefs(countries=["argentina", "latam"]))
+    assert failures == [{"filter": "location", "expected": ["argentina", "latam"], "found": "chile"}]
+
+
+def test_every_failing_filter_is_reported_in_priority_order():
+    p = posting(remote_modality="remote_local", tenants=["peru"], seniority="junior", min_salary=1500, max_salary=2000)
+    failures = matching.filter_failures(
+        p, prefs(work_modes=["hybrid"], seniorities=["senior"], min_salary_usd=3000, countries=["argentina"])
+    )
+    assert [f["filter"] for f in failures] == ["location", "work_mode", "seniority", "salary"]
+    assert [f["filter"] for f in failures] == [f for f in matching.FILTER_PRIORITY if f in {x["filter"] for x in failures}]
+
+
+@pytest.mark.parametrize(
+    "p, pr",
+    [
+        (posting(), prefs()),
+        (posting(remote_modality="hybrid"), prefs(work_modes=["remote"])),
+        (posting(seniority=None), prefs(seniorities=["senior"])),
+        (posting(min_salary=None, max_salary=None), prefs(min_salary_usd=3000)),
+        (posting(remote_modality="no_remote", cities=[("Santiago", "Chile")]), prefs(countries=["chile"])),
+    ],
+)
+def test_passes_filters_is_exactly_having_no_failures(p, pr):
+    assert matching.passes_filters(p, pr) is (matching.filter_failures(p, pr) == [])
+
+
 # --- Score ------------------------------------------------------------------
 
 

@@ -254,3 +254,14 @@ def test_usage_carries_the_billed_calls(saver):
     model = ScriptedModel(ModelTurn([text("Hi")], "end_turn", {"input_tokens": 10}, calls))
     events, _ = run(build_graph(model, checkpointer=saver, run_tool=FakeTools({})), user("x"), keep_usage=True)
     assert {"type": "usage", "input_tokens": 10, "calls": calls} in events
+
+
+def test_tool_events_are_written_to_the_stream_after_its_status(saver):
+    model = ScriptedModel(
+        ModelTurn([tool_use("a", "propose", x=1)], "tool_use"),
+        ModelTurn([text("ok")], "end_turn"),
+    )
+    event = {"type": "proposal", "proposal": {"id": 7}}
+    fake_tools = FakeTools({"propose": ToolOutcome("{}", mutated=True, events=(event,))})
+    events, _ = run(build_graph(model, checkpointer=saver, run_tool=fake_tools), user("x"))
+    assert events[:3] == [{"type": "status", "tool": "propose"}, {"type": "mutated"}, event]

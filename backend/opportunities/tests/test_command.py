@@ -1,5 +1,6 @@
 """The fetch_opportunities command, its scheduler loop and the dependency direction."""
 
+import datetime as dt
 import re
 from io import StringIO
 from pathlib import Path
@@ -7,8 +8,9 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 from django.core.management import call_command
+from django.utils import timezone
 
-from opportunities import getonboard
+from opportunities import apify_linkedin, getonboard
 from opportunities.models import FetchRun, SearchPreferences
 from opportunities.tests.fixtures import job, page
 from tracker.tests.test_deployment import needs_sh, run_script, stub
@@ -52,6 +54,28 @@ def test_if_due_respects_the_daily_switch(source):
     source.save()
     assert "Not due" in run("--if-due")
     assert not FetchRun.objects.exists()
+
+
+def test_if_due_runs_linkedin_on_its_own_when_getonboard_is_not_due(source, monkeypatch):
+    monkeypatch.setenv("APIFY_TOKEN", "apify_api_DUMMYSECRET123")
+    items = [{"id": "9", "url": "https://www.linkedin.com/jobs/view/9", "title": "Python Dev"}]
+    monkeypatch.setattr(apify_linkedin, "run_actor", lambda *a, **k: items)
+    started = timezone.now() - dt.timedelta(hours=1)
+    FetchRun.objects.create(source="getonboard", ok=True, started_at=started, finished_at=started)
+    output = run("--if-due")
+    assert "Not due" not in output and "LinkedIn OK: 1 fetched, 1 new" in output
+    assert [r.source for r in FetchRun.objects.order_by("id")] == ["getonboard", "linkedin"]
+
+
+def test_if_due_reports_a_linkedin_failure_without_raising(source, monkeypatch):
+    monkeypatch.setenv("APIFY_TOKEN", "apify_api_DUMMYSECRET123")
+
+    def fail(*args, **kwargs):
+        raise apify_linkedin.ApifyError("HTTP 500")
+
+    monkeypatch.setattr(apify_linkedin, "run_actor", fail)
+    output = run("--if-due")
+    assert "Search OK" in output and "LinkedIn ERROR (source_error)" in output
 
 
 def test_a_failed_run_is_reported_not_raised(source, monkeypatch):

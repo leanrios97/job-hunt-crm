@@ -8,13 +8,12 @@ last_message_at, so a rename or a changed link is never undone.
 
 import re
 
-from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from tracker.models import Company, Contact, JobApplication
+from tracker import services as tracker
 
 from . import history as threads
-from .models import Conversation
+from . import repositories
 
 TITLE_LENGTH = 60
 FALLBACK_TITLE = "Conversation"
@@ -36,12 +35,12 @@ def links_for(entity):
         return {}
     kind, pk = entity["type"], entity["id"]
     if kind == "application":
-        application = JobApplication.objects.filter(pk=pk).first()
+        application = tracker.find_application(pk)
         return {"application": application, "company_id": application.company_id} if application else {}
     if kind == "company":
-        return {"company_id": pk} if Company.objects.filter(pk=pk).exists() else {}
+        return {"company_id": pk} if tracker.company_exists(pk) else {}
     if kind == "contact":
-        contact = Contact.objects.filter(pk=pk).first()
+        contact = tracker.find_contact(pk)
         return {"contact": contact, "company_id": contact.company_id} if contact else {}
     return {}
 
@@ -55,11 +54,7 @@ def create(thread_id, title, entity, *, created_at=None, last_message_at=None):
         "last_message_at": last_message_at or now,
         **links_for(entity),
     }
-    try:
-        with transaction.atomic():
-            return Conversation.objects.get_or_create(thread_id=thread_id, defaults=defaults)
-    except IntegrityError:  # created meanwhile by another process
-        return Conversation.objects.get(thread_id=thread_id), False
+    return repositories.get_or_create_conversation(thread_id, defaults)
 
 
 def record_turn(thread_id, text, context, references=(), *, history=(), started_at=None):
@@ -70,7 +65,7 @@ def record_turn(thread_id, text, context, references=(), *, history=(), started_
     title and links from its first turn, created_at from `started_at()`, its first
     checkpoint's time.
     """
-    row = Conversation.objects.filter(thread_id=thread_id).first()
+    row = repositories.find_conversation(thread_id)
     if row is None:
         entity, created_at = context.get("entity"), None
         first = threads.first_user_turn(history)
@@ -81,5 +76,5 @@ def record_turn(thread_id, text, context, references=(), *, history=(), started_
         if created:
             return row
     now = timezone.now()
-    Conversation.objects.filter(pk=row.pk).update(last_message_at=now, updated_at=now)
+    repositories.touch_conversation(row, now)
     return row

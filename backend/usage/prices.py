@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from django.db import transaction
 from django.utils import timezone
 
-from . import pricing_page
+from . import pricing_page, repositories
 from .models import PRICE_FIELDS, ModelPrice
 from .pricing import PriceBook
 
@@ -147,7 +147,7 @@ def refresh(fetch=fetch_page, now=None):
     with transaction.atomic():
         planned, unchanged, conflicts = plan_changes(result.prices, PriceBook(), now)
         for change in planned:
-            price = ModelPrice.objects.create(
+            price = repositories.create_price(
                 model=change.model,
                 effective_from=change.effective_from,
                 source=ModelPrice.Source.WEB,

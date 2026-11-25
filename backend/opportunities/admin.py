@@ -13,7 +13,8 @@ class OpportunityAdmin(admin.ModelAdmin):
 
 @admin.register(FetchRun)
 class FetchRunAdmin(admin.ModelAdmin):
-    list_display = ["started_at", "trigger", "ok", "fetched_count", "new_count", "filtered_count", "error_code"]
+    # fetched_count is what the source returned; billed_items is what Apify charged (the credit guard's input).
+    list_display = ["started_at", "source", "trigger", "ok", "fetched_count", "billed_items", "new_count", "filtered_count", "error_code"]
     list_filter = ["ok", "trigger", "error_code"]
 
 

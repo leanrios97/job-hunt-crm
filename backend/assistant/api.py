@@ -3,19 +3,11 @@
 Rows are created by the chat itself (conversations.record_turn), never through this API.
 """
 
-import logging
-import sqlite3
-
-from django.db import transaction
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.response import Response
 
-from . import errors, history
-from .leases import SqliteLeases
+from . import errors, history, lifecycle, repositories
 from .models import Conversation
-from .service import LEASE_SECONDS
-
-logger = logging.getLogger(__name__)
 
 BUSY_DETAIL = "The assistant is answering in this conversation."
 
@@ -65,7 +57,7 @@ class ConversationViewSet(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = Conversation.objects.select_related("application__company", "company", "contact")
+    queryset = repositories.conversation_queryset()
     serializer_class = ConversationSerializer
     lookup_field = "thread_id"
     lookup_value_regex = "[^/]+"
@@ -86,40 +78,9 @@ class ConversationViewSet(
         )
 
     def destroy(self, request, *args, **kwargs):
-        """Deletes the row and the thread's checkpoints, unless a turn is running on it.
-
-        Order: the row is deleted inside a transaction, the checkpoints are deleted (in
-        their own SQLite transaction) before it commits. A failed checkpoint delete rolls
-        the row back, so both stay as they were and the delete can be retried. The other
-        order could leave a listed row with an empty history, or checkpoints without a
-        row that the startup backfill would bring back. Only a failed commit after the
-        checkpoints are gone leaves a row without history; retrieve flags it.
-
-        Files sent in the thread are left alone: attachments.py keeps the bytes of every
-        file a conversation received, and only hides them when they are deleted.
-        """
-        conversation = self.get_object()
-        thread_id = conversation.thread_id
-        path = history.db_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
+        """Deletes the row and the thread's checkpoints, unless a turn is running on it."""
         try:
-            leases = SqliteLeases(path, ttl=LEASE_SECONDS)
-            token = leases.acquire(thread_id)
-        except sqlite3.OperationalError:
-            # The lease table is locked for longer than the timeout: a turn is busy writing.
-            logger.warning("Lease table busy while deleting thread %s", thread_id, exc_info=True)
-            token = None
-        if token is None:
+            lifecycle.delete_conversation(self.get_object())
+        except lifecycle.ConversationBusy:
             return Response({"detail": BUSY_DETAIL, "code": errors.BUSY}, status=status.HTTP_409_CONFLICT)
-        try:
-            with transaction.atomic():
-                conversation.delete()
-                with history.checkpointer() as saver:
-                    history.delete(saver, thread_id)
-        finally:
-            try:
-                leases.release(thread_id, token)
-            except Exception:
-                # The lease expires on its own; the delete itself already happened (or not).
-                logger.exception("Could not release the delete lease (thread %s)", thread_id)
         return Response(status=status.HTTP_204_NO_CONTENT)

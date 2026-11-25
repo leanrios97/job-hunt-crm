@@ -7,7 +7,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from opportunities import getonboard, service
-from opportunities.models import FetchRun, Opportunity, SearchPreferences
+from opportunities.models import FetchRun, Opportunity, SearchPreferences, recency_cutoff
 from opportunities.tests.fixtures import job, page
 from resume.models import Profile, Skill
 from tracker.models import Notification
@@ -111,7 +111,8 @@ def test_the_time_budget_stops_the_run_but_keeps_what_was_read(prefs, source, mo
     prefs.keywords = ["python", "react"]
     prefs.save()
     source["jobs"] = {"python": [job("a")], "react": [job("r")]}
-    ticks = iter([0, 1, 1000, 1000, 1000])
+    # The first tick is the request's start (the manual budget); the rest are the run's own.
+    ticks = iter([0, 0, 1, 1000, 1000, 1000, 1000])
     run = service.fetch_opportunities(clock=lambda: next(ticks))
     assert run.error_code == FetchRun.ErrorCode.TIME_BUDGET and not run.ok
     assert list(Opportunity.objects.values_list("external_id", flat=True)) == ["a"]
@@ -341,3 +342,84 @@ def test_keywords_are_trimmed_and_blank_or_non_text_ones_dropped(prefs, source):
     prefs.save()
     service.fetch_opportunities()
     assert [q for q, _, _ in source["queries"]] == ["python", "react"]
+
+
+# --- Recency window -------------------------------------------------------------
+
+
+def _ago(**delta):
+    return int((timezone.now() - dt.timedelta(**delta)).timestamp())
+
+
+def test_postings_older_than_the_window_are_dropped_before_store_score_and_count(prefs, source):
+    source["jobs"]["python"] = [
+        job("old", published_at=_ago(days=8)),
+        job("fresh", published_at=_ago(days=6)),
+        job("undated", published_at=None),
+    ]
+    run = service.fetch_opportunities()
+    assert run.ok
+    assert set(Opportunity.objects.values_list("external_id", flat=True)) == {"fresh", "undated"}
+    assert (run.fetched_count, run.new_count, run.filtered_count) == (2, 2, 0)
+
+
+def test_a_posting_without_a_date_is_kept(prefs, source):
+    source["jobs"]["python"] = [job("undated", published_at=None)]
+    service.fetch_opportunities()
+    assert Opportunity.objects.get(external_id="undated").published_at is None
+
+
+def test_an_old_posting_never_notifies(prefs, source, skills):
+    source["jobs"]["python"] = [job("old", published_at=_ago(days=9))]
+    run = service.fetch_opportunities()
+    assert run.high_score_count == 0 and not Notification.objects.exists()
+
+
+def test_the_exact_window_edge_is_still_recent():
+    now = timezone.now()
+    edge = now - dt.timedelta(days=service.max_age_days())
+    assert service.is_too_old(edge, now) is False
+    assert service.is_too_old(edge - dt.timedelta(seconds=1), now) is True
+    assert service.is_too_old(None, now) is False
+    assert recency_cutoff(now) == edge
+
+
+def test_the_window_is_seven_days_by_default():
+    assert service.max_age_days() == 7
+
+
+def test_an_old_stored_row_is_neither_resurrected_nor_duplicated_by_the_next_fetch(prefs, source):
+    source["jobs"]["python"] = [job("a")]
+    service.fetch_opportunities()
+    Opportunity.objects.filter(external_id="a").update(
+        published_at=timezone.now() - dt.timedelta(days=30), status=Opportunity.Status.DISMISSED
+    )
+    run = service.fetch_opportunities()
+    assert run.new_count == 0
+    row = Opportunity.objects.get(external_id="a")
+    assert Opportunity.objects.count() == 1 and row.status == Opportunity.Status.DISMISSED
+
+
+def test_an_old_posting_already_stored_is_skipped_and_left_untouched(prefs, source):
+    source["jobs"]["python"] = [job("a", title="Original")]
+    service.fetch_opportunities()
+    before = Opportunity.objects.values().get(external_id="a")
+    source["jobs"]["python"] = [job("a", title="Changed", published_at=_ago(days=30))]
+    run = service.fetch_opportunities()
+    assert (run.fetched_count, run.new_count) == (0, 0)
+    assert Opportunity.objects.count() == 1
+    assert Opportunity.objects.values().get(external_id="a") == before
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [(None, 7), ("14", 14), ("abc", 7), ("", 7), ("0", 1), ("-3", 1), ("2.5", 7)],
+)
+def test_the_window_setting_parses_safely_and_never_drops_below_one(monkeypatch, raw, expected):
+    from config.settings import _int_env
+
+    if raw is None:
+        monkeypatch.delenv("X_DAYS", raising=False)
+    else:
+        monkeypatch.setenv("X_DAYS", raw)
+    assert _int_env("X_DAYS", 7, minimum=1) == expected

@@ -2,6 +2,7 @@ import datetime as dt
 import uuid
 from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
@@ -634,6 +635,25 @@ class ProspectEvent(TimestampedModel):
         return f"{self.get_event_type_display()} on {self.date:%d/%m/%Y}"
 
 
+def content_notifications():
+    """The content module's notification rules (content/integrations/notifications.py), or
+    None when that app is not installed. The only place tracker knows about it."""
+    if apps.is_installed("content"):
+        from content.integrations import notifications
+
+        return notifications
+    return None
+
+
+CONTENT_KINDS = [
+    "content_publication_due_today",
+    "content_publication_overdue",
+    "content_production_overdue",
+]
+# Kinds that point at no application or prospect (the constraint below allows each its own target).
+NO_RECORD_TARGET_KINDS = ["new_opportunities", *CONTENT_KINDS]
+
+
 class NotificationQuerySet(models.QuerySet):
     def visible(self):
         """Undismissed notifications whose condition still holds, per kind.
@@ -666,7 +686,10 @@ class NotificationQuerySet(models.QuerySet):
             kind=Notification.Kind.NEW_OPPORTUNITIES,
             reference_date__gte=local_today() - dt.timedelta(days=NEW_OPPORTUNITIES_VISIBLE_DAYS),
         )
-        return self.filter(stale | next_action | prospect | opportunities, dismissed_at__isnull=True)
+        condition = stale | next_action | prospect | opportunities
+        if content := content_notifications():
+            condition |= content.visible_q()
+        return self.filter(condition, dismissed_at__isnull=True)
 
     def unread(self):
         return self.filter(read_at__isnull=True)
@@ -679,6 +702,11 @@ class Notification(models.Model):
         PROSPECT_FOLLOW_UP_DUE = "prospect_follow_up_due", "Prospect follow-up due"
         # Raised by the opportunities inbox; it points at the inbox, not at a record.
         NEW_OPPORTUNITIES = "new_opportunities", "New opportunities"
+        # Raised by the content module (content/integrations/notifications.py); they point
+        # at a content record through content_target_id, a weak reference with no foreign key.
+        CONTENT_PUBLICATION_DUE_TODAY = "content_publication_due_today", "Content publication due today"
+        CONTENT_PUBLICATION_OVERDUE = "content_publication_overdue", "Content publication overdue"
+        CONTENT_PRODUCTION_OVERDUE = "content_production_overdue", "Content production overdue"
 
     # Exactly one target (DB-enforced): an application for the stale and next-action kinds,
     # a prospect for the prospect kind, none for new opportunities.
@@ -698,6 +726,9 @@ class Notification(models.Model):
     reference_date = models.DateField()
     # New opportunities only: how many good matches the day's runs found.
     count = models.PositiveIntegerField(null=True, blank=True)
+    # Content kinds only: the id of a content variant or piece (which one follows from
+    # `kind`). Deliberately not a foreign key: tracker does not depend on the content app.
+    content_target_id = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     read_at = models.DateTimeField(null=True, blank=True)
     dismissed_at = models.DateTimeField(null=True, blank=True)
@@ -709,12 +740,24 @@ class Notification(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=(
-                    ~models.Q(kind="new_opportunities")
+                    ~models.Q(kind__in=NO_RECORD_TARGET_KINDS)
+                    & models.Q(content_target_id__isnull=True)
                     & (
                         models.Q(application__isnull=False, prospect__isnull=True)
                         | models.Q(application__isnull=True, prospect__isnull=False)
                     )
-                    | models.Q(kind="new_opportunities", application__isnull=True, prospect__isnull=True)
+                    | models.Q(
+                        kind="new_opportunities",
+                        application__isnull=True,
+                        prospect__isnull=True,
+                        content_target_id__isnull=True,
+                    )
+                    | models.Q(
+                        kind__in=CONTENT_KINDS,
+                        application__isnull=True,
+                        prospect__isnull=True,
+                        content_target_id__isnull=False,
+                    )
                 ),
                 name="notification_single_target",
             ),
@@ -735,6 +778,11 @@ class Notification(models.Model):
                 fields=["kind", "reference_date"],
                 condition=models.Q(dismissed_at__isnull=True, kind="new_opportunities"),
                 name="unique_open_opportunities_notification",
+            ),
+            models.UniqueConstraint(
+                fields=["kind", "content_target_id", "reference_date"],
+                condition=models.Q(dismissed_at__isnull=True, content_target_id__isnull=False),
+                name="unique_open_content_notification",
             ),
         ]
 
@@ -803,11 +851,14 @@ def sync_stale_notifications():
 
     The kinds are independent: a future next step does not suppress the stale alert.
     """
-    return (
+    created = (
         _sync_stale_application_notifications()
         + _sync_next_action_notifications()
         + _sync_prospect_notifications()
     )
+    if content := content_notifications():
+        created += content.sync()
+    return created
 
 
 def _sync_prospect_notifications():

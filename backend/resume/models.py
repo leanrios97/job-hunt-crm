@@ -39,6 +39,10 @@ class ProfileSection(models.Model):
 
 
 class Experience(ProfileSection):
+    class EmploymentType(models.TextChoices):
+        EMPLOYEE = "employee", "Employee"
+        FREELANCE = "freelance", "Freelance"
+
     profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name="experiences")
     company = models.CharField(max_length=200)
     role = models.CharField(max_length=200)
@@ -47,6 +51,9 @@ class Experience(ProfileSection):
     end_date = models.DateField(null=True, blank=True)
     description = models.TextField(blank=True)
     highlights = models.TextField(blank=True, help_text="One highlight per line.")
+    employment_type = models.CharField(
+        max_length=20, choices=EmploymentType.choices, default=EmploymentType.EMPLOYEE
+    )
 
     class Meta(ProfileSection.Meta):
         pass
@@ -92,6 +99,14 @@ class Project(ProfileSection):
     description = models.TextField(blank=True)
     url = models.URLField(blank=True)
     tech = models.CharField(max_length=300, blank=True)
+    experience = models.ForeignKey(
+        Experience,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="projects",
+        help_text="The job or freelance work it was built in. Empty for personal projects.",
+    )
 
     class Meta(ProfileSection.Meta):
         pass

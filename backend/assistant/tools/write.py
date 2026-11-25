@@ -3,6 +3,7 @@ the REST API, so validation and side effects (status-change notes, last_contact_
 prospect cadence) stay identical. There are deliberately no delete tools."""
 
 from tracker import prospects
+from tracker.services import complete_next_action
 from tracker.models import ApplicationEvent, Attachment, Company, JobApplication, Prospect
 from tracker.serializers import (
     ApplicationEventSerializer,
@@ -13,7 +14,6 @@ from tracker.serializers import (
     ProspectConvertSerializer,
     ProspectSerializer,
     ProspectTransitionSerializer,
-    complete_next_action,
 )
 
 from .registry import ToolError, id_list, integer, number, register_tool, string, two_decimals

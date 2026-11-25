@@ -299,7 +299,7 @@ def test_get_service_indexes_its_turns(tmp_path, monkeypatch, settings):
 
 
 def test_the_title_length_matches_the_frontend():
-    source = (FRONTEND_SRC / "features/conversations/constants.ts").read_text(encoding="utf-8")
+    source = (FRONTEND_SRC / "modules/conversations/model/constants.ts").read_text(encoding="utf-8")
     assert f"TITLE_MAX_LENGTH = {TITLE_MAX_LENGTH}\n" in source
 
 
@@ -699,3 +699,13 @@ def test_the_container_indexes_conversations_after_migrating():
 def test_backfill_without_a_checkpointer_db_does_nothing(assistant_db):
     call_command("index_conversations")
     assert not Conversation.objects.exists()
+
+
+def test_backfill_skips_the_threads_of_other_agents(assistant_db):
+    # Other agents on the same checkpointer key their threads "<origin>:<id>" (e.g. the
+    # profile interviewer's "interview:<uuid>"): they are not assistant conversations.
+    own, other = str(uuid.uuid4()), f"interview:{uuid.uuid4()}"
+    for thread_id in (own, other):
+        write_thread(assistant_db, thread_id, [("Hello", NO_ENTITY, [answer("Hi")], [])])
+    call_command("index_conversations")
+    assert list(Conversation.objects.values_list("thread_id", flat=True)) == [own]

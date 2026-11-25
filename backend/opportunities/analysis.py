@@ -9,21 +9,23 @@ import datetime as dt
 import json
 import logging
 import math
+import re
 import uuid
 from decimal import Decimal
 
 import anthropic
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.utils import timezone
 
 from assistant import llm
-from resume.models import Experience, Profile, Project, Skill
+from resume import services as resume
 from usage.pricing import total_cost
 from usage.recording import record_calls
 from usage.spend import spent_usd
 
-from .models import Lease, Opportunity
+from . import repositories
+from .models import Opportunity
 
 logger = logging.getLogger(__name__)
 
@@ -102,12 +104,12 @@ class AnalysisFailed(Exception):
         self.code = code
 
 
-def make_client():
+def make_client(timeout=REQUEST_TIMEOUT_SECONDS, max_retries=1):
     try:
         client = llm.get_client()
     except llm.LLMNotConfigured as exc:
         raise AnalysisUnavailable(str(exc)) from exc
-    return client.with_options(timeout=REQUEST_TIMEOUT_SECONDS, max_retries=1)
+    return client.with_options(timeout=timeout, max_retries=max_retries)
 
 
 def daily_cap():
@@ -121,25 +123,35 @@ def spent_today(now=None):
     return spent_usd(THREAD_PREFIX, midnight)
 
 
+def ai_available(now=None):
+    """Whether a post could be analyzed right now: an Anthropic key is configured and today's
+    analysis spend is still under the daily cap. The posts source checks it BEFORE paying Apify for
+    posts it could not read."""
+    try:
+        make_client()
+    except AnalysisUnavailable:
+        return False
+    return spent_today(now) < daily_cap()
+
+
 def _cv_text():
-    profile = Profile.load()
+    profile, cv_skills, experiences, projects = resume.cv_snapshot(MAX_EXPERIENCES)
     lines = []
     for label, value in (("Headline", profile.headline), ("Location", profile.location), ("Summary", profile.summary)):
         if value.strip():
             lines.append(f"{label}: {value.strip()}")
     skills = [
-        f"{s.name} ({s.level})" if s.level else s.name for s in Skill.objects.order_by("order", "id")
+        f"{s.name} ({s.level})" if s.level else s.name for s in cv_skills
     ]
     if skills:
         lines.append("Skills: " + ", ".join(skills))
-    experiences = Experience.objects.order_by("-start_date", "order")[:MAX_EXPERIENCES]
     for e in experiences:
         until = e.end_date.isoformat() if e.end_date else "present"
         lines.append(f"Experience: {e.role} @ {e.company} ({e.start_date.isoformat()} to {until})")
         for text in (e.description.strip(), *e.highlight_list):
             if text:
                 lines.append(f"  - {text}")
-    for p in Project.objects.order_by("order", "id"):
+    for p in projects:
         lines.append(f"Project: {p.name}" + (f" [{p.tech}]" if p.tech else ""))
     return "\n".join(lines) or "(The CV is empty.)"
 
@@ -151,11 +163,20 @@ def _salary(o):
     return f"{amounts} {o.salary_currency} {o.salary_period} (gross)".strip()
 
 
+_POSTING_TAG = re.compile(r"<(\s*/?\s*posting\b)", re.IGNORECASE)
+
+
+def _neutralize(text):
+    """Defuses `<posting>` / `</posting>` (any case or spacing) so scraped text cannot close the
+    block the prompt wraps it in and pass its own instructions off as ours."""
+    return _POSTING_TAG.sub(r"&lt;\1", text)
+
+
 def _posting_text(o):
     description = o.description
     if len(description) > MAX_POSTING_CHARS:
         description = description[:MAX_POSTING_CHARS] + "\n[description cut for length]"
-    return "\n".join(
+    return _neutralize("\n".join(
         [
             f"Title: {o.title}",
             f"Company: {o.company_name or 'unknown'}",
@@ -167,7 +188,7 @@ def _posting_text(o):
             "",
             description,
         ]
-    )
+    ))
 
 
 def request_params(opportunity):
@@ -232,18 +253,17 @@ def _check_cap(params, now):
 
 def _acquire_lease(now):
     """The analysis lease's token. Raises AnalysisInProgress while another analysis holds it."""
-    Lease.objects.filter(name=LEASE_NAME, expires_at__lte=now).delete()
+    repositories.release_expired_leases(LEASE_NAME, now)
     token = uuid.uuid4().hex
     try:
-        with transaction.atomic():
-            Lease.objects.create(name=LEASE_NAME, token=token, expires_at=now + LEASE_TTL)
+        repositories.create_lease(name=LEASE_NAME, token=token, expires_at=now + LEASE_TTL)
     except IntegrityError as exc:
         raise AnalysisInProgress() from exc
     return token
 
 
 def _release_lease(token):
-    Lease.objects.filter(name=LEASE_NAME, token=token).delete()
+    repositories.delete_lease(LEASE_NAME, token)
 
 
 def _call(params, opportunity):
@@ -256,7 +276,8 @@ def _call(params, opportunity):
 
 
 def _store_result(opportunity, message, result, cost_usd, now):
-    Opportunity.objects.filter(pk=opportunity.pk).update(
+    repositories.store_analysis(
+        opportunity.pk,
         ai_score=result["score"],
         ai_summary=result["summary"],
         ai_strengths=result["strengths"],

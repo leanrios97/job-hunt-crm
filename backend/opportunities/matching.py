@@ -102,17 +102,40 @@ def top_salary(posting):
     return None if top is None else top / months
 
 
-def passes_filters(posting, prefs):
-    """Whether the posting fits the preferences. Missing posting data never excludes it."""
+# The preference filters, most decisive first: the order failures are reported in, and the one that
+# picks a dismissal's category when several fail (dismissals.primary_category). Each name is also a
+# DismissCategory value.
+FILTER_PRIORITY = ("location", "work_mode", "seniority", "salary")
+
+
+def _places_found(posting):
+    """What a location failure reports: the places the posting names, or its remote modality."""
+    return ", ".join(sorted(posting.get("countries") or [])) or posting.get("remote_modality") or ""
+
+
+def filter_failures(posting, prefs):
+    """Every preference filter the posting fails, in FILTER_PRIORITY order, as JSON-safe dicts
+    {"filter": name, "expected": [what the preferences accept], "found": what the posting has}.
+    Missing posting data never fails a filter; [] means it passes them all."""
+    failures = []
+    wanted_places = list(prefs.countries or [])
+    if not _place_ok(posting, set(wanted_places)):
+        failures.append({"filter": "location", "expected": wanted_places, "found": _places_found(posting)})
     if prefs.work_modes and posting.get("work_mode") and posting["work_mode"] not in prefs.work_modes:
-        return False
+        failures.append({"filter": "work_mode", "expected": list(prefs.work_modes), "found": posting["work_mode"]})
     if prefs.seniorities and posting.get("seniority") and posting["seniority"] not in prefs.seniorities:
-        return False
+        failures.append({"filter": "seniority", "expected": list(prefs.seniorities), "found": posting["seniority"]})
     if prefs.min_salary_usd:
         top = top_salary(posting)
         if top is not None and top < prefs.min_salary_usd:
-            return False
-    return _place_ok(posting, set(prefs.countries or []))
+            # Decimal is not JSON: the monthly amount as a whole number of dollars.
+            failures.append({"filter": "salary", "expected": [prefs.min_salary_usd], "found": int(round(top))})
+    return failures
+
+
+def passes_filters(posting, prefs):
+    """Whether the posting fits the preferences. Missing posting data never excludes it."""
+    return not filter_failures(posting, prefs)
 
 
 def _matched(keywords, text):

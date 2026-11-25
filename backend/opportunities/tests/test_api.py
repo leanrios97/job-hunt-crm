@@ -9,7 +9,7 @@ from django.utils import timezone
 from opportunities import analysis, getonboard, service
 from opportunities.models import FetchRun, Opportunity, SearchPreferences
 from opportunities.tests.fixtures import job, page
-from tracker.models import ApplicationSource, JobApplication
+from tracker.models import ApplicationSource, Company, JobApplication
 
 pytestmark = pytest.mark.django_db
 
@@ -29,7 +29,7 @@ def make_opportunity():
             "salary_min": Decimal("3000"), "salary_max": Decimal("4000"), "salary_currency": "USD",
             "salary_period": "monthly", "work_mode": "remote", "location": "", "seniority": "senior",
             "tags": ["Python"], "score": 50, "reasons": [{"code": "remote", "params": {}}],
-            "published_at": timezone.now() - dt.timedelta(days=n),
+            "published_at": timezone.now() - dt.timedelta(hours=n),
         }
         return Opportunity.objects.create(**{**defaults, **kwargs})
 
@@ -102,28 +102,64 @@ def test_latest_run(api):
 def test_save_dismiss_and_restore(api, make_opportunity):
     o = make_opportunity()
     assert api.post(f"{BASE}{o.id}/save/").json()["status"] == "saved"
-    body = api.post(f"{BASE}{o.id}/dismiss/", {"reason": " Pide inglés C2 "}, format="json").json()
-    assert (body["status"], body["dismiss_reason"]) == ("dismissed", "Pide inglés C2")
+    body = api.post(f"{BASE}{o.id}/dismiss/", {"category": "english", "note": " Pide inglés C2 "}, format="json").json()
+    assert (body["status"], body["dismiss_category"], body["dismiss_reason"]) == ("dismissed", "english", "Pide inglés C2")
+    assert Opportunity.objects.get(pk=o.id).dismissed_at is not None
     body = api.post(f"{BASE}{o.id}/restore/").json()
-    assert (body["status"], body["dismiss_reason"]) == ("new", "")
+    assert (body["status"], body["dismiss_category"], body["dismiss_reason"]) == ("new", "", "")
+    assert Opportunity.objects.get(pk=o.id).dismissed_at is None
 
 
-def test_dismiss_without_a_reason(api, make_opportunity):
+def test_dismiss_with_a_category_and_no_note(api, make_opportunity):
     o = make_opportunity()
-    assert api.post(f"{BASE}{o.id}/dismiss/").json()["status"] == "dismissed"
+    body = api.post(f"{BASE}{o.id}/dismiss/", {"category": "location"}, format="json").json()
+    assert (body["status"], body["dismiss_category"], body["dismiss_reason"]) == ("dismissed", "location", "")
+
+
+@pytest.mark.parametrize("payload", [{}, {"note": "algo"}, {"category": ""}, {"category": "bogus"}, {"category": 3}])
+def test_a_dismiss_needs_a_known_category(api, make_opportunity, payload):
+    o = make_opportunity()
+    response = api.post(f"{BASE}{o.id}/dismiss/", payload, format="json")
+    assert response.status_code == 400 and "category" in response.json()
+    assert Opportunity.objects.get(pk=o.id).status == "new"
+
+
+def test_saving_or_applying_a_dismissed_row_clears_its_category(api, make_opportunity, catalog):
+    o = make_opportunity()
+    api.post(f"{BASE}{o.id}/dismiss/", {"category": "salary"}, format="json")
+    body = api.post(f"{BASE}{o.id}/save/").json()
+    assert (body["status"], body["dismiss_category"], body["dismiss_reason"]) == ("saved", "", "")
+    api.post(f"{BASE}{o.id}/dismiss/", {"category": "salary", "note": "poco"}, format="json")
+    api.post(f"{BASE}{o.id}/restore/")
+    api.post(f"{BASE}{o.id}/dismiss/", {"category": "stack"}, format="json")
+    assert api.post(f"{BASE}{o.id}/apply/").status_code == 201
+    row = Opportunity.objects.get(pk=o.id)
+    assert (row.status, row.dismiss_category, row.dismiss_reason, row.dismissed_at) == ("applied", "", "", None)
+
+
+def test_the_failed_filters_are_exposed_and_cleared_on_restore(api, make_opportunity):
+    failure = {"filter": "work_mode", "expected": ["remote"], "found": "onsite"}
+    o = make_opportunity(
+        status="dismissed", dismiss_reason="filtered_after_analysis", dismiss_category="work_mode", dismiss_filters=[failure]
+    )
+    assert api.get(f"{BASE}{o.id}/").json()["dismiss_filters"] == [failure]
+    assert make_opportunity()  # a row that was never dismissed has none
+    assert api.get(BASE, {"status": "new"}).json()["results"][0]["dismiss_filters"] == []
+    body = api.post(f"{BASE}{o.id}/restore/").json()
+    assert (body["status"], body["dismiss_category"], body["dismiss_filters"]) == ("new", "", [])
 
 
 def test_invalid_transitions_are_conflicts(api, make_opportunity):
     o = make_opportunity()
     assert api.post(f"{BASE}{o.id}/restore/").status_code == 409
     api.post(f"{BASE}{o.id}/apply/")
-    assert api.post(f"{BASE}{o.id}/dismiss/").status_code == 409
+    assert api.post(f"{BASE}{o.id}/dismiss/", {"category": "other"}, format="json").status_code == 409
     assert api.post(f"{BASE}{o.id}/apply/").status_code == 409
 
 
-def test_a_long_dismiss_reason_is_rejected(api, make_opportunity):
+def test_a_long_dismiss_note_is_rejected(api, make_opportunity):
     o = make_opportunity()
-    assert api.post(f"{BASE}{o.id}/dismiss/", {"reason": "x" * 301}, format="json").status_code == 400
+    assert api.post(f"{BASE}{o.id}/dismiss/", {"category": "other", "note": "x" * 301}, format="json").status_code == 400
 
 
 def test_apply_creates_a_prefilled_draft_application(api, make_opportunity, catalog, make_company):
@@ -295,3 +331,101 @@ def test_apply_cuts_long_texts_to_the_application_fields(api, make_opportunity, 
     assert len(application.position_title) == JobApplication._meta.get_field("position_title").max_length
     assert len(application.location) == JobApplication._meta.get_field("location").max_length
     assert len(application.company.name) == Company._meta.get_field("name").max_length
+
+
+# --- Recency window (list and summary) --------------------------------------------
+
+
+def _old(days=8, **kwargs):
+    return {"published_at": timezone.now() - dt.timedelta(days=days), **kwargs}
+
+
+def test_old_rows_are_hidden_from_the_list_in_every_status_but_not_deleted(api, make_opportunity):
+    visible = make_opportunity()
+    for status in (Opportunity.Status.NEW, Opportunity.Status.SAVED, Opportunity.Status.DISMISSED):
+        make_opportunity(status=status, **_old())
+    body = api.get(BASE).json()
+    assert [o["id"] for o in body["results"]] == [visible.id]
+    assert Opportunity.objects.count() == 4
+
+
+def test_applied_and_application_linked_rows_stay_visible_however_old(api, make_opportunity):
+    applied = make_opportunity(status=Opportunity.Status.APPLIED, **_old(days=90))
+    application = JobApplication.objects.create(
+        company=Company.objects.create(name="Acme"), position_title="Dev", job_url="https://x.example/1"
+    )
+    linked = make_opportunity(status=Opportunity.Status.SAVED, application=application, **_old(days=90))
+    hidden = make_opportunity(**_old(days=90))
+    ids = {o["id"] for o in api.get(BASE).json()["results"]}
+    assert ids == {applied.id, linked.id} and hidden.id not in ids
+
+
+def test_a_missing_published_at_falls_back_to_fetched_at(api, make_opportunity):
+    recent = make_opportunity(published_at=None)
+    stale = make_opportunity(published_at=None, fetched_at=timezone.now() - dt.timedelta(days=8))
+    ids = {o["id"] for o in api.get(BASE).json()["results"]}
+    assert ids == {recent.id} and stale.id not in ids
+
+
+def test_the_effective_date_is_published_at_even_when_fetched_at_is_recent(api, make_opportunity):
+    make_opportunity(fetched_at=timezone.now(), **_old())
+    assert api.get(BASE).json()["count"] == 0
+
+
+def test_the_visibility_boundary_is_inclusive():
+    now = timezone.now()
+    edge = Opportunity.objects.create(
+        source="getonboard", external_id="edge", url="https://x.example/e", title="Edge",
+        published_at=now - dt.timedelta(days=7),
+    )
+    past = Opportunity.objects.create(
+        source="getonboard", external_id="past", url="https://x.example/p", title="Past",
+        published_at=now - dt.timedelta(days=7, seconds=1),
+    )
+    visible = set(Opportunity.objects.visible(now).values_list("pk", flat=True))
+    assert edge.pk in visible and past.pk not in visible
+
+
+def test_summary_counts_exclude_hidden_rows_and_match_the_list(api, make_opportunity):
+    make_opportunity()
+    make_opportunity(status=Opportunity.Status.SAVED)
+    make_opportunity(**_old())
+    make_opportunity(status=Opportunity.Status.SAVED, **_old())
+    make_opportunity(status=Opportunity.Status.DISMISSED, **_old())
+    make_opportunity(status=Opportunity.Status.APPLIED, **_old(days=60))
+    application = JobApplication.objects.create(
+        company=Company.objects.create(name="Acme"), position_title="Dev", job_url="https://x.example/2"
+    )
+    make_opportunity(status=Opportunity.Status.SAVED, application=application, **_old(days=60))
+    make_opportunity(status=Opportunity.Status.DISMISSED, application=application, **_old(days=60))
+    counts = api.get(f"{BASE}summary/").json()["counts"]
+    assert counts == {"new": 1, "saved": 2, "dismissed": 1, "applied": 1}
+    for status, n in counts.items():
+        assert api.get(BASE, {"status": status}).json()["count"] == n
+
+
+def test_actions_and_detail_still_work_on_a_hidden_row(api, make_opportunity):
+    row = make_opportunity(**_old())
+    assert api.get(f"{BASE}{row.id}/").status_code == 200
+    assert api.post(f"{BASE}{row.id}/save/").status_code == 200
+
+
+def test_summary_keeps_linkedin_runs_apart_from_the_getonboard_one(api):
+    FetchRun.objects.create(source="getonboard", ok=True, finished_at=timezone.now(), new_count=1)
+    FetchRun.objects.create(source="linkedin", ok=False, error_code="source_error", finished_at=timezone.now())
+    body = api.get(f"{BASE}summary/").json()
+    assert body["latest_run"]["source"] == "getonboard" and body["latest_run"]["ok"] is True
+    assert body["latest_linkedin_run"]["source"] == "linkedin" and body["latest_linkedin_run"]["ok"] is False
+    assert api.get(f"{BASE}runs/latest/").json()["run"]["source"] == "getonboard"
+
+
+def test_linkedin_opportunities_are_listed_and_serialized(api, make_opportunity):
+    row = make_opportunity(source="linkedin", external_id="42", url="https://www.linkedin.com/jobs/view/42")
+    data = api.get(f"{BASE}{row.id}/").json()
+    assert data["source"] == "linkedin"
+
+
+def test_applying_to_a_linkedin_posting_uses_the_linkedin_source(api, make_opportunity, catalog):
+    o = make_opportunity(source="linkedin", url="https://www.linkedin.com/jobs/view/7", external_id="7")
+    body = api.post(f"{BASE}{o.id}/apply/").json()
+    assert JobApplication.objects.get(pk=body["application"]).source_id == "linkedin"

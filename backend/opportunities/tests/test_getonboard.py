@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 
 from opportunities import getonboard
-from opportunities.tests.fixtures import job, page
+from opportunities.tests.fixtures import PUBLISHED_AT, job, page
 
 
 class FakeResponse(io.BytesIO):
@@ -179,7 +179,7 @@ def test_normalize_maps_a_remote_posting():
     assert posting["seniority"] == "senior"
     assert posting["tags"] == ["Python", "Django"]
     assert posting["applications_count"] == 12
-    assert posting["published_at"] == dt.datetime.fromtimestamp(1793133968, tz=dt.timezone.utc)
+    assert posting["published_at"] == dt.datetime.fromtimestamp(PUBLISHED_AT, tz=dt.timezone.utc)
     assert "<" not in posting["description"]
     assert posting["description"].startswith("Requerimientos del cargo\n- 5+ años con Python y Django.")
     assert "PostgreSQL & Docker" in posting["description"]

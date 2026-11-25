@@ -8,10 +8,10 @@ import datetime as dt
 from collections import defaultdict
 from decimal import Decimal
 
-from django.apps import apps
 from django.utils import timezone
 
-from .models import CURRENCY, TOKEN_FIELDS, UsageRecord
+from . import repositories
+from .models import CURRENCY, TOKEN_FIELDS
 from .pricing import PriceBook, priced_cost
 
 DEFAULT_TOP = 10
@@ -53,7 +53,7 @@ def _out(bucket):
 def _aggregate(first, last, book):
     """Unrounded buckets of the period: totals, by model, by day, by thread, unpriced models."""
     start, end = _bounds(first, last)
-    records = UsageRecord.objects.filter(created_at__gte=start, created_at__lt=end).order_by("created_at")
+    records = repositories.records_between(start, end)
     totals = _empty()
     by_model = defaultdict(_empty)
     by_day = {first + dt.timedelta(days=n): _empty() for n in range((last - first).days + 1)}
@@ -90,11 +90,7 @@ def _origin(thread_id):
 def _top_conversations(by_thread, top):
     """The `top` costliest threads, with their conversation's id and title when it still exists."""
     ranked = sorted(by_thread.items(), key=lambda item: item[1]["cost_usd"], reverse=True)[:top]
-    conversation_model = apps.get_model("assistant", "Conversation")
-    rows = {
-        c.thread_id: c
-        for c in conversation_model.objects.filter(thread_id__in=[thread for thread, _ in ranked])
-    }
+    rows = repositories.conversations_by_thread(thread for thread, _ in ranked)
     conversations = []
     for thread_id, bucket in ranked:
         row = rows.get(thread_id)

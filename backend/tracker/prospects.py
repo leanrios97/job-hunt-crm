@@ -22,16 +22,9 @@ the status and the non-note events; the CRUD API cannot set them.
 import datetime as dt
 
 from django.db import transaction
-from django.db.models import Max
 
-from .models import (
-    ApplicationSource,
-    ApplicationStatus,
-    JobApplication,
-    Prospect,
-    ProspectEvent,
-    local_today,
-)
+from . import repositories
+from .models import Prospect, ProspectEvent, local_today
 
 Status = Prospect.Status
 EventType = ProspectEvent.EventType
@@ -82,9 +75,8 @@ def _apply(prospect, *, status, event_type, date, description="", next_action=""
     for name, value in fields.items():
         setattr(prospect, name, value)
     prospect.save()
-    ProspectEvent.objects.create(
-        prospect=prospect,
-        contact_id=prospect.contact_id,
+    repositories.add_prospect_event(
+        prospect,
         date=date,
         event_type=event_type,
         description=description,
@@ -183,12 +175,7 @@ def _outreach_source():
     Created with a blank label, so the UI shows its translation (`choices.source.outreach`);
     an existing row (e.g. one typed in Settings) is used as is.
     """
-    top = ApplicationSource.objects.aggregate(top=Max("order"))["top"]
-    source, _ = ApplicationSource.objects.get_or_create(
-        key=OUTREACH_SOURCE,
-        defaults={"label": "", "order": 0 if top is None else top + 1},
-    )
-    return source
+    return repositories.outreach_source(OUTREACH_SOURCE)
 
 
 def convert(prospect_id, position_title):
@@ -209,16 +196,16 @@ def convert(prospect_id, position_title):
         raise TransitionError("A position title is required.", field="position_title")
 
     with transaction.atomic():
-        prospect = Prospect.objects.select_for_update().get(pk=prospect_id)
+        prospect = repositories.lock_prospect(prospect_id)
         if prospect.application_id is not None:
             return prospect.application, False
         if prospect.status == Status.CLOSED:
             raise TransitionError("A closed prospect cannot be converted to an application.")
 
-        status = ApplicationStatus.objects.filter(key=CONVERTED_STATUS).first()
+        status = repositories.find_status(CONVERTED_STATUS)
         if status is None:
             raise TransitionError(f'The "{CONVERTED_STATUS}" status is missing from Settings.')
-        application = JobApplication.objects.create(
+        application = repositories.create_application(
             company_id=prospect.company_id,
             position_title=position_title,
             source=_outreach_source(),
@@ -226,7 +213,7 @@ def convert(prospect_id, position_title):
             # applied_at keeps the model default (local_today), as for any new application.
         )
         if prospect.contact_id:
-            application.contacts.add(prospect.contact_id)
+            repositories.link_contact(application, prospect.contact_id)
 
         _apply(
             prospect,

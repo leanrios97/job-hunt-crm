@@ -398,3 +398,80 @@ def test_a_failed_calls_billed_usage_is_recorded():
     stream.worker.join(5)
     assert any(e["type"] == "error" for e in events)
     assert recorded == [CALLS + CALLS]
+
+
+# --- Per-turn graph (other agents, e.g. the profile interviewer) -------------
+
+
+def test_a_turn_can_run_on_its_own_graph():
+    saver = InMemorySaver()
+    default_model, turn_model = Model(), Model(answer("from the turn graph"))
+    chat = service(default_model, checkpointer=saver)
+    turn_graph = build_graph(turn_model, checkpointer=saver, run_tool=lambda name, arguments: None)
+
+    events = events_of(chat.stream("t1", "hi", CONTEXT, graph=turn_graph))
+
+    assert {"type": "token", "text": "from the turn graph"} in events
+    assert events[-1] == {"type": "done", "mutated": False}
+    assert default_model.calls == []
+    assert len(turn_model.calls) == 1
+
+
+def test_a_service_without_a_default_graph_needs_one_per_turn():
+    chat = ChatService(None, leases=InMemoryLeases(ttl=60), today=lambda: TODAY)
+    with pytest.raises(ValueError):
+        chat.stream("t1", "hi", CONTEXT)
+
+
+def test_tool_events_reach_the_client():
+    event = {"type": "proposal", "proposal": {"id": 3}}
+    model = Model(tool_turn("propose"), answer())
+    chat = service(model, {"propose": ToolOutcome("{}", mutated=True, events=(event,))})
+    events = events_of(chat.stream("t1", "hi", CONTEXT))
+    assert event in events
+    assert events[-1] == {"type": "done", "mutated": True}
+
+
+def test_the_checkpointer_is_shared_by_every_agent(tmp_path, monkeypatch, settings):
+    from assistant import service as service_module
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    settings.ASSISTANT_DB_PATH = tmp_path / "assistant.sqlite3"
+    service_module.reset_service()
+    try:
+        saver = service_module.get_checkpointer()
+        assert isinstance(saver, SqliteSaver)
+        assert service_module.get_checkpointer() is saver
+        assert service_module.get_service().graph.checkpointer is saver
+    finally:
+        service_module.reset_service()
+
+
+def test_services_can_share_their_turn_slots():
+    slots = threading.BoundedSemaphore(1)
+    first = service(Model(answer()), slots=slots)
+    second = service(Model(answer()), slots=slots)
+    slots.acquire()
+    try:
+        with pytest.raises(TurnRejected) as excinfo:
+            second.stream("t2", "hi", CONTEXT)
+        assert (excinfo.value.code, excinfo.value.status) == (errors.BUSY, 503)
+    finally:
+        slots.release()
+    events_of(first.stream("t1", "hi", CONTEXT))
+
+
+def test_reset_service_runs_the_registered_reset_hooks():
+    from assistant import service as service_module
+
+    calls = []
+
+    def hook():
+        calls.append("reset")
+
+    service_module.on_reset(hook)
+    try:
+        service_module.reset_service()
+    finally:
+        service_module._reset_hooks.remove(hook)
+    assert calls == ["reset"]

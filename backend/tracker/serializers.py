@@ -1,10 +1,8 @@
 import re
 
-from django.db import transaction
-from django.db.models import Max
 from rest_framework import serializers
 
-from . import attachments
+from . import attachments, repositories, services
 from .catalog import BUILTIN_SOURCES, BUILTIN_STAGES, BUILTIN_STATUSES
 from .models import (
     AppSettings,
@@ -19,6 +17,7 @@ from .models import (
     Notification,
     Prospect,
     ProspectEvent,
+    content_notifications,
     local_today,
 )
 
@@ -69,7 +68,7 @@ def unique_key_from_label(model, label):
         base = f"item_{base}"
     base = base[:KEY_MAX_BASE].rstrip("_")
     key, n = base, 1
-    while model.objects.filter(key=key).exists():
+    while repositories.catalog_key_exists(model, key):
         n += 1
         key = f"{base}_{n}"
     return key
@@ -130,8 +129,7 @@ class CatalogItemSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        top = self.Meta.model.objects.aggregate(top=Max("order"))["top"]
-        validated_data["order"] = 0 if top is None else top + 1
+        validated_data["order"] = repositories.next_catalog_order(self.Meta.model)
         return super().create(validated_data)
 
 
@@ -183,7 +181,7 @@ class CatalogKeyField(serializers.SlugRelatedField):
     """
 
     def __init__(self, model, **kwargs):
-        super().__init__(slug_field="key", queryset=model.objects.all(), **kwargs)
+        super().__init__(slug_field="key", queryset=repositories.all_catalog_items(model), **kwargs)
 
     def to_internal_value(self, data):
         item = super().to_internal_value(data)
@@ -280,7 +278,7 @@ class JobApplicationSerializer(serializers.ModelSerializer):
             context["stale_after_days"] = AppSettings.current_stale_after_days()
         return obj.is_stale_after(context["stale_after_days"])
 
-    @transaction.atomic
+    @services.in_transaction
     def update(self, instance, validated_data):
         previous_status = instance.status_id
         instance = super().update(instance, validated_data)
@@ -290,42 +288,7 @@ class JobApplicationSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def _record_status_change(application, previous_status):
-        # bulk_create skips ApplicationEvent.save(), so this bookkeeping note does not
-        # count as contact and leaves last_contact_at (and staleness) untouched.
-        # Keys, not labels: they are stable even if the status is renamed later.
-        ApplicationEvent.objects.bulk_create(
-            [
-                ApplicationEvent(
-                    application=application,
-                    date=local_today(),
-                    event_type=ApplicationEvent.EventType.NOTE,
-                    description=f"Status changed: {previous_status} → {application.status_id}",
-                )
-            ]
-        )
-
-
-def complete_next_action(application):
-    """Log the next step as done on the timeline and clear it.
-
-    Like the status-change note, bulk_create keeps this bookkeeping note from counting as
-    contact, so last_contact_at (and staleness) stay untouched.
-    """
-    with transaction.atomic():
-        ApplicationEvent.objects.bulk_create(
-            [
-                ApplicationEvent(
-                    application=application,
-                    date=local_today(),
-                    event_type=ApplicationEvent.EventType.NOTE,
-                    description=f"Next step done: {application.next_action}",
-                )
-            ]
-        )
-        application.next_action = ""
-        application.next_action_due = None
-        application.save(update_fields=["next_action", "next_action_due", "updated_at"])
-    return application
+        services.record_status_change(application, previous_status)
 
 
 class ApplicationEventSerializer(serializers.ModelSerializer):
@@ -346,7 +309,7 @@ class ApplicationEventSerializer(serializers.ModelSerializer):
 class AttachmentSerializer(serializers.ModelSerializer):
     file = serializers.FileField(write_only=True)
     application = serializers.PrimaryKeyRelatedField(
-        queryset=JobApplication.objects.all(), required=False, allow_null=True
+        queryset=repositories.all_applications(), required=False, allow_null=True
     )
     download_url = serializers.SerializerMethodField()
 
@@ -413,13 +376,21 @@ class NotificationSerializer(serializers.ModelSerializer):
     # At most one of the two is set (none for new opportunities); the other is null.
     application = NotificationApplicationSerializer(read_only=True)
     prospect = NotificationProspectSerializer(read_only=True)
+    # Content kinds only: what the bell needs to word and link the row (null for the others).
+    content = serializers.SerializerMethodField()
 
     class Meta:
         model = Notification
         fields = [
-            "id", "kind", "application", "prospect", "reference_date", "count", "created_at",
-            "read_at", "dismissed_at",
+            "id", "kind", "application", "prospect", "content_target_id", "content",
+            "reference_date", "count", "created_at", "read_at", "dismissed_at",
         ]
+
+    def get_content(self, notification):
+        content = content_notifications()
+        if content is None or notification.content_target_id is None:
+            return None
+        return content.describe(notification)
 
 
 # --- Prospects --------------------------------------------------------------

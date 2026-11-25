@@ -73,11 +73,30 @@ def test_definitions_are_sorted_and_closed():
 
 
 def test_no_delete_tools():
-    assert not [name for name in tools.TOOLS if "delete" in name or "remove" in name]
+    # The content and resume modules have their own confirmed delete tools
+    # (content/tests/integrations, resume/tests/test_assistant_tools.py); the CRM core has none.
+    confirmed = ("delete_content_", "delete_profile_", "delete_cv_variant")
+    assert not [
+        name for name in tools.TOOLS
+        if ("delete" in name or "remove" in name) and not name.startswith(confirmed)
+    ]
+
+
+def test_every_delete_tool_requires_confirmation():
+    for name, tool in tools.TOOLS.items():
+        if name.startswith("delete_"):
+            assert "confirm" in tool.input_schema["required"], name
 
 
 def test_write_tools_are_flagged():
-    writes = {name for name, tool in tools.TOOLS.items() if tool.writes}
+    # Content and resume tools are checked in their own modules' tests.
+    from resume.integrations import assistant_tools as resume_tools
+
+    resume_names = {n for n, t in tools.TOOLS.items() if t.handler.__module__ == resume_tools.__name__}
+    writes = {
+        name for name, tool in tools.TOOLS.items()
+        if tool.writes and "content" not in name and name not in resume_names
+    }
     assert writes == {
         "create_company", "update_company", "create_contact", "update_contact",
         "create_application", "update_application", "add_application_event",

@@ -12,7 +12,8 @@ import re
 from collections import defaultdict
 from decimal import Decimal
 
-from .models import TOKEN_PRICE_FIELDS, ModelPrice
+from . import repositories
+from .models import TOKEN_PRICE_FIELDS
 
 MILLION = Decimal(1_000_000)
 # What may follow a priced model id in the id the API reports.
@@ -52,7 +53,7 @@ class PriceBook:
 
     def __init__(self, prices=None):
         versions = defaultdict(list)
-        for price in prices if prices is not None else ModelPrice.objects.all():
+        for price in prices if prices is not None else repositories.all_prices():
             versions[price.model].append(price)
         self._versions = {}
         for model, rows in versions.items():

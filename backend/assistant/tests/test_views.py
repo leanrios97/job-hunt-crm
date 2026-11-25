@@ -69,7 +69,7 @@ def use_service(monkeypatch):
 
 def test_too_long_message_has_its_own_code(api, use_service):
     use_service(scripted_service())
-    response = post(api, body(message="x" * 4001))
+    response = post(api, body(message="x" * (views.MAX_MESSAGE_LENGTH + 1)))
     assert response.status_code == 400
     assert response.json()["code"] == errors.TOO_LONG
 

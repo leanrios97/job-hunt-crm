@@ -31,6 +31,17 @@ class ToolOutcome:
     is_error: bool = False
     # True when a write tool succeeded, so the UI knows to refetch.
     mutated: bool = False
+    # Extra stream events of a successful call (e.g. {"type": "proposal", ...}); the graph
+    # writes them to the turn's custom stream as they are.
+    events: tuple = ()
+
+
+@dataclass(frozen=True)
+class WithEvents:
+    """A handler result plus the stream events to send when the call succeeds."""
+
+    result: Any
+    events: tuple | list = ()
 
 
 @dataclass
@@ -42,51 +53,68 @@ class Tool:
     writes: bool = False
 
 
-TOOLS: dict[str, Tool] = {}
+class Registry:
+    """A set of tools one agent can call. The CRM assistant uses `default`; other agents
+    (e.g. the profile interviewer) keep their own instance so their tools never leak."""
+
+    def __init__(self):
+        self.tools: dict[str, Tool] = {}
+
+    def register(self, name, description, properties=None, required=(), writes=False):
+        def decorator(handler):
+            self.tools[name] = Tool(name, description, obj(properties or {}, required), handler, writes)
+            return handler
+
+        return decorator
+
+    def definitions(self):
+        """Tool definitions for the Messages API, sorted by name so the prompt prefix (and
+        its cache) is byte-identical on every request."""
+        return [
+            {"name": t.name, "description": t.description, "input_schema": t.input_schema}
+            for t in sorted(self.tools.values(), key=lambda t: t.name)
+        ]
+
+    def run(self, name, arguments, **context) -> ToolOutcome:
+        """Validate the input, run the handler and wrap the result. Never raises.
+
+        `context` (e.g. the interview session) goes to the handler as keyword arguments,
+        outside the model input, so the model can never set it.
+        """
+        tool = self.tools.get(name)
+        if tool is None:
+            return _error(f"Unknown tool: {name}.")
+        if not isinstance(arguments, dict):
+            return _error("The tool input must be a JSON object.")
+        problems = validate(tool.input_schema, arguments)
+        if problems:
+            return _error(" ".join(problems))
+        try:
+            if tool.writes:
+                with transaction.atomic():
+                    result = tool.handler(arguments, **context)
+            else:
+                result = tool.handler(arguments, **context)
+        except ToolError as exc:
+            return _error(exc.detail)
+        except Exception:
+            # A bug must not break the conversation. The details go to the log only: they
+            # could leak internals into the model's context.
+            logger.exception("Assistant tool %s failed", name)
+            return _error(INTERNAL_ERROR)
+        events = ()
+        if isinstance(result, WithEvents):
+            result, events = result.result, tuple(result.events)
+        content = list(result) if isinstance(result, Blocks) else dumps(result)
+        return ToolOutcome(content, mutated=tool.writes, events=events)
 
 
-def register_tool(name, description, properties=None, required=(), writes=False):
-    def register(handler):
-        TOOLS[name] = Tool(name, description, obj(properties or {}, required), handler, writes)
-        return handler
-
-    return register
-
-
-def definitions():
-    """Tool definitions for the Messages API, sorted by name so the prompt prefix (and
-    its cache) is byte-identical on every request."""
-    return [
-        {"name": t.name, "description": t.description, "input_schema": t.input_schema}
-        for t in sorted(TOOLS.values(), key=lambda t: t.name)
-    ]
-
-
-def run_tool(name, arguments) -> ToolOutcome:
-    """Validate the input, run the handler and wrap the result. Never raises."""
-    tool = TOOLS.get(name)
-    if tool is None:
-        return _error(f"Unknown tool: {name}.")
-    if not isinstance(arguments, dict):
-        return _error("The tool input must be a JSON object.")
-    problems = validate(tool.input_schema, arguments)
-    if problems:
-        return _error(" ".join(problems))
-    try:
-        if tool.writes:
-            with transaction.atomic():
-                result = tool.handler(arguments)
-        else:
-            result = tool.handler(arguments)
-    except ToolError as exc:
-        return _error(exc.detail)
-    except Exception:
-        # A bug must not break the conversation. The details go to the log only: they
-        # could leak internals into the model's context.
-        logger.exception("Assistant tool %s failed", name)
-        return _error(INTERNAL_ERROR)
-    content = list(result) if isinstance(result, Blocks) else dumps(result)
-    return ToolOutcome(content, mutated=tool.writes)
+# The CRM assistant's tools, exposed as the module-level API the rest of the code uses.
+default = Registry()
+TOOLS: dict[str, Tool] = default.tools
+register_tool = default.register
+definitions = default.definitions
+run_tool = default.run
 
 
 def _error(detail):

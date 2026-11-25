@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from django.db import connection
 from django.utils import timezone
 
+from . import repositories
 from .models import DEFAULT_KIND, THREAD_ID_MAX_LENGTH, TOKEN_FIELDS, UNKNOWN_MODEL, UsageRecord
 from .pricing import PriceBook
 
@@ -62,7 +63,7 @@ def record_calls(thread_id, calls, now=None):
             for call in calls
         ]
         with _lock_wait(LOCK_WAIT_SECONDS):
-            created = UsageRecord.objects.bulk_create(records)
+            created = repositories.bulk_create_records(records)
     except Exception:
         logger.warning(
             "Could not record Claude usage (thread %s); calls not stored: %r", thread_id, calls, exc_info=True

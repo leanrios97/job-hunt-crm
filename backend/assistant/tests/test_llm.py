@@ -357,3 +357,49 @@ def test_a_call_failing_before_any_usage_reports_no_calls():
     with pytest.raises(llm.AssistantError) as excinfo:
         llm.make_call_model(FakeClient(error=error))([], lambda _: None)
     assert excinfo.value.calls == []
+
+
+# --- Overrides for other agents (e.g. the profile interviewer) ---------------
+
+
+def test_request_params_accepts_a_custom_system_prompt_and_tools():
+    custom_tools = [{"name": "x", "description": "d", "input_schema": {"type": "object"}}]
+    params = llm.request_params([], system="You interview.", tool_defs=custom_tools)
+    assert params["system"] == [
+        {"type": "text", "text": "You interview.", "cache_control": {"type": "ephemeral"}}
+    ]
+    assert params["tools"] == custom_tools
+
+
+def test_call_model_passes_overrides_to_the_sdk():
+    custom_tools = [{"name": "x", "description": "d", "input_schema": {"type": "object"}}]
+    client = FakeClient(FakeStream([], message([{"type": "text", "text": "ok"}])))
+    llm.make_call_model(client, system="You interview.", tool_defs=custom_tools)([], lambda _: None)
+
+    sent = client.calls[0]
+    assert sent["system"][0]["text"] == "You interview."
+    assert sent["tools"] == custom_tools
+
+
+def test_call_model_defaults_are_unchanged():
+    client = FakeClient(FakeStream([], message([{"type": "text", "text": "ok"}])))
+    llm.make_call_model(client)([], lambda _: None)
+
+    sent = client.calls[0]
+    assert sent["system"][0]["text"] == SYSTEM_PROMPT
+    assert sent["tools"] == tools.definitions()
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "prompt is too long: 210000 tokens > 200000 maximum",
+        "input length and `max_tokens` exceed context limit: 199000 + 16000 > 200000",
+    ],
+)
+def test_a_conversation_over_the_context_window_is_thread_too_long(message):
+    error = anthropic.BadRequestError(message, response=httpx2.Response(400, request=REQUEST), body=None)
+    call_model = llm.make_call_model(FakeClient(error=error))
+    with pytest.raises(llm.AssistantError) as excinfo:
+        call_model([], lambda _: None)
+    assert excinfo.value.code == "thread_too_long"

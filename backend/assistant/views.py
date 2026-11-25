@@ -15,9 +15,9 @@ from . import attachments, errors
 from .llm import LLMNotConfigured
 from .service import KEEPALIVE, TurnRejected, get_service
 
-ENTITY_TYPES = ("application", "prospect", "company", "contact", "cv_variant")
-# Keep in sync with frontend/src/components/assistant/AssistantBubble.tsx (a test compares them).
-MAX_MESSAGE_LENGTH = 4000
+ENTITY_TYPES = ("application", "prospect", "company", "contact", "cv_variant", "content_project", "content_piece")
+# Keep in sync with frontend/src/modules/assistant/model/limits.ts (a test compares them).
+MAX_MESSAGE_LENGTH = 10000
 
 
 class EntitySerializer(serializers.Serializer):
@@ -101,6 +101,55 @@ def _error(code, detail, http_status, headers=None):
     return Response({"detail": detail, "code": code}, status=http_status, headers=headers)
 
 
+# --- Pieces shared with other chat endpoints (e.g. the profile interview) ----
+
+
+def refuse(request):
+    """The error response for a cross-site or throttled chat request, or None to go on."""
+    if not origin_allowed(request):
+        return _error(errors.FORBIDDEN, "Cross-site request refused.", status.HTTP_403_FORBIDDEN)
+    throttle = ChatThrottle()
+    if not throttle.allow_request(request, None):
+        wait = throttle.wait()
+        headers = {"Retry-After": str(int(wait))} if wait else None
+        return _error(errors.RATE_LIMITED, "Too many messages.", status.HTTP_429_TOO_MANY_REQUESTS, headers)
+    return None
+
+
+def parse(serializer_class, request):
+    """(validated data, None), or (None, the error response) for a bad body."""
+    try:
+        payload = serializer_class(data=request.data)
+    except UnsupportedMediaType:
+        # Only JSON: a form can be posted cross-site without a CORS preflight.
+        return None, _error(errors.FORBIDDEN, "Send JSON.", status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
+    except ParseError:
+        return None, _error(errors.INVALID_REQUEST, "Malformed JSON.", status.HTTP_400_BAD_REQUEST)
+    if not payload.is_valid():
+        message_errors = payload.errors.get("message", [])
+        code = errors.TOO_LONG if any(e.code == "max_length" for e in message_errors) else errors.INVALID_REQUEST
+        if "attachment_ids" in payload.errors:
+            code = errors.ATTACHMENT_INVALID
+        return None, Response({**payload.errors, "code": code}, status=status.HTTP_400_BAD_REQUEST)
+    return payload.validated_data, None
+
+
+def resolve_attachments(ids):
+    """(file references, None), or (None, the error response)."""
+    try:
+        return attachments.resolve(ids), None
+    except attachments.Invalid as exc:
+        return None, _error(errors.ATTACHMENT_INVALID, str(exc), status.HTTP_400_BAD_REQUEST)
+
+
+def event_stream(events):
+    response = StreamingHttpResponse(SseBody(events), content_type="text/event-stream")
+    response["Cache-Control"] = "no-cache"
+    # nginx: pass each event through as soon as it is written.
+    response["X-Accel-Buffering"] = "no"
+    return response
+
+
 @api_view(["POST"])
 @parser_classes([JSONParser])
 @renderer_classes([JSONRenderer, EventStreamRenderer])
@@ -111,47 +160,24 @@ def chat(request):
     `mutated` tells the UI to refetch; comment lines are keepalives. Errors before the
     stream starts are JSON with a `code` from assistant/errors.py.
     """
-    if not origin_allowed(request):
-        return _error(errors.FORBIDDEN, "Cross-site request refused.", status.HTTP_403_FORBIDDEN)
-
-    throttle = ChatThrottle()
-    if not throttle.allow_request(request, None):
-        wait = throttle.wait()
-        headers = {"Retry-After": str(int(wait))} if wait else None
-        return _error(errors.RATE_LIMITED, "Too many messages.", status.HTTP_429_TOO_MANY_REQUESTS, headers)
-
-    try:
-        payload = ChatRequestSerializer(data=request.data)
-    except UnsupportedMediaType:
-        # Only JSON: a form can be posted cross-site without a CORS preflight.
-        return _error(errors.FORBIDDEN, "Send JSON.", status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
-    except ParseError:
-        return _error(errors.INVALID_REQUEST, "Malformed JSON.", status.HTTP_400_BAD_REQUEST)
-    if not payload.is_valid():
-        message_errors = payload.errors.get("message", [])
-        code = errors.TOO_LONG if any(e.code == "max_length" for e in message_errors) else errors.INVALID_REQUEST
-        if "attachment_ids" in payload.errors:
-            code = errors.ATTACHMENT_INVALID
-        return Response({**payload.errors, "code": code}, status=status.HTTP_400_BAD_REQUEST)
+    refused = refuse(request)
+    if refused is not None:
+        return refused
+    data, invalid = parse(ChatRequestSerializer, request)
+    if invalid is not None:
+        return invalid
 
     try:
         service = get_service()
     except LLMNotConfigured as exc:
         return _error(errors.NOT_CONFIGURED, str(exc), status.HTTP_503_SERVICE_UNAVAILABLE)
-    data = payload.validated_data
-    try:
-        references = attachments.resolve(data["attachment_ids"])
-    except attachments.Invalid as exc:
-        return _error(errors.ATTACHMENT_INVALID, str(exc), status.HTTP_400_BAD_REQUEST)
+    references, invalid = resolve_attachments(data["attachment_ids"])
+    if invalid is not None:
+        return invalid
     thread_id = str(data["thread_id"])
     try:
         events = service.stream(thread_id, data["message"], data["context"], references)
     except TurnRejected as exc:
         return _error(exc.code, str(exc), exc.status)
     # The worker indexes the conversation once the message is checkpointed (service.py).
-
-    response = StreamingHttpResponse(SseBody(events), content_type="text/event-stream")
-    response["Cache-Control"] = "no-cache"
-    # nginx: pass each event through as soon as it is written.
-    response["X-Accel-Buffering"] = "no"
-    return response
+    return event_stream(events)

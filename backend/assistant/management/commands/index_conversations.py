@@ -14,6 +14,10 @@ from assistant import conversations, history
 
 logger = logging.getLogger(__name__)
 
+# Assistant threads are bare UUIDs; other agents on the same checkpointer (e.g. the profile
+# interviewer) key theirs "<origin>:<id>", the convention usage reports also rely on.
+OTHER_AGENT_SEPARATOR = ":"
+
 
 class Command(BaseCommand):
     help = "Index assistant threads already in the checkpointer as conversations."
@@ -25,6 +29,8 @@ class Command(BaseCommand):
         created = skipped = failed = 0
         with history.checkpointer() as saver:
             for thread_id in history.thread_ids(saver):
+                if OTHER_AGENT_SEPARATOR in thread_id:
+                    continue  # another agent's thread ("<origin>:<id>"), not a conversation
                 try:
                     was_created = self._index(saver, thread_id)
                 except Exception:

@@ -8,7 +8,8 @@ turns are never edited, so thinking blocks and the prompt cache stay valid.
 Progress goes out through LangGraph's custom stream (`stream_mode="custom"`):
 {"type": "token", "text"}, {"type": "status", "tool"}, {"type": "error", "code",
 "message"}, {"type": "usage", ...token counts, "calls"?} after each model call, and
-{"type": "mutated"} when a write tool succeeded.
+{"type": "mutated"} when a write tool succeeded, then any events the tool attached
+(ToolOutcome.events, e.g. the interviewer's {"type": "proposal"}).
 
 A TurnControl passed as the run context stops the turn when the client goes away or the
 deadline passes; it is checked before every model call and every tool.
@@ -130,6 +131,8 @@ def build_graph(call_model, *, checkpointer, run_tool=tools.run_tool, max_steps=
                 outcome = run_tool(block["name"], block.get("input"))
                 if outcome.mutated:
                     write({"type": "mutated"})
+                for event in outcome.events:
+                    write(event)
                 results.append(_checked_result(block, outcome, state["messages"], results))
         finally:
             # With custom streaming LangGraph runs nodes on pool threads, and Django opens

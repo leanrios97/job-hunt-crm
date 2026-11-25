@@ -34,7 +34,8 @@ class ProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Experience)
 class ExperienceAdmin(admin.ModelAdmin):
-    list_display = ["role", "company", "start_date", "end_date", "order"]
+    list_display = ["role", "company", "employment_type", "start_date", "end_date", "order"]
+    list_filter = ["employment_type"]
 
 
 @admin.register(Education)
@@ -50,7 +51,7 @@ class SkillAdmin(admin.ModelAdmin):
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ["name", "tech", "order"]
+    list_display = ["name", "experience", "tech", "order"]
 
 
 @admin.register(CVVariant)

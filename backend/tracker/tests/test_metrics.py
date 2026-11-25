@@ -72,7 +72,7 @@ def test_stage_levels_skip_the_default_stage_and_follow_the_catalog_order(frozen
 
 def test_rejects_unknown_params(api, catalog):
     assert api.get(URL, {"period": "7"}).status_code == 400
-    assert api.get(URL, {"group_by": "company"}).status_code == 400
+    assert api.get(URL, {"group_by": "bogus"}).status_code == 400
 
 
 # --- Cumulative funnel -------------------------------------------------------

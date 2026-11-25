@@ -4,7 +4,9 @@ from rest_framework.routers import DefaultRouter
 
 from assistant import api as assistant_api
 from assistant import views as assistant_views
+from interview import api as interview_api
 from opportunities import api as opportunities_api
+from opportunities import api_settings as opportunities_settings_api
 from resume import views as resume_views
 from tracker import views as tracker_views
 from usage import api as usage_api
@@ -33,6 +35,8 @@ router.register("profile/projects", resume_views.ProjectViewSet, basename="proje
 router.register("cv-variants", resume_views.CVVariantViewSet)
 router.register("assistant/conversations", assistant_api.ConversationViewSet)
 router.register("opportunities", opportunities_api.OpportunityViewSet)
+router.register("interview/sessions", interview_api.InterviewSessionViewSet, basename="interview-session")
+router.register("interview/proposals", interview_api.ProfileProposalViewSet, basename="interview-proposal")
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -51,7 +55,14 @@ urlpatterns = [
     # Before the router, whose opportunity detail route would match these segments.
     path("api/opportunities/summary/", opportunities_api.summary, name="opportunities-summary"),
     path("api/opportunities/preferences/", opportunities_api.preferences, name="opportunities-preferences"),
+    path("api/opportunities/preferences/effective/", opportunities_settings_api.effective_preferences, name="opportunities-effective"),
+    path("api/opportunities/rules/preview/", opportunities_settings_api.rules_preview, name="opportunities-rules-preview"),
+    path("api/opportunities/rules/apply/", opportunities_settings_api.rules_apply, name="opportunities-rules-apply"),
+    path("api/opportunities/rules/undo/", opportunities_settings_api.rules_undo, name="opportunities-rules-undo"),
     path("api/opportunities/run/", opportunities_api.run_now, name="opportunities-run"),
     path("api/opportunities/runs/latest/", opportunities_api.latest_run, name="opportunities-latest-run"),
+    path("api/opportunities/dismissals/insights/", opportunities_api.dismissal_insights, name="opportunities-dismissal-insights"),
+    path("api/content/", include("content.integrations.urls")),
+    path("api/content/", include("content.urls")),
     path("api/", include(router.urls)),
 ]

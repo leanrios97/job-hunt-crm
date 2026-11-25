@@ -3,15 +3,14 @@
 import datetime as dt
 import threading
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from . import periods, prices, summary
+from . import periods, prices, services, summary
 from .models import PRICE_DECIMALS, PRICE_DIGITS, PRICE_FIELDS, ModelPrice
-from .pricing import PriceBook
 
 # One price refresh at a time in this process; across processes the (model,
 # effective_from) uniqueness turns a collision into a 409 below.
@@ -50,11 +49,8 @@ class ModelPriceSerializer(serializers.ModelSerializer):
         return value
 
     def create(self, validated_data):
-        validated_data.setdefault("effective_from", timezone.now())
-        validated_data["source"] = ModelPrice.Source.MANUAL
         try:
-            with transaction.atomic():
-                return super().create(validated_data)
+            return services.create_manual_price(validated_data)
         except IntegrityError as exc:
             raise serializers.ValidationError(
                 {"effective_from": "This model already has a price starting at that moment."}
@@ -96,13 +92,11 @@ def price_list(request):
         serializer.is_valid(raise_exception=True)
         price = serializer.save()
         return Response(ModelPriceSerializer(price).data, status=status.HTTP_201_CREATED)
-    book = PriceBook()
-    now = timezone.now()
-    current = book.current(now)
+    current, history = services.price_overview()
     return Response(
         {
-            "current": ModelPriceSerializer([current[m] for m in sorted(current)], many=True).data,
-            "history": ModelPriceSerializer(ModelPrice.objects.all(), many=True).data,
+            "current": ModelPriceSerializer(current, many=True).data,
+            "history": ModelPriceSerializer(history, many=True).data,
         }
     )
 

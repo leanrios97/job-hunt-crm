@@ -3,6 +3,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Coalesce
 from rest_framework.filters import OrderingFilter
 
+from . import metrics
 from .models import (
     ApplicationEvent,
     ApplicationSource,
@@ -33,6 +34,8 @@ class JobApplicationFilter(filters.FilterSet):
     last_contact_after = filters.DateFilter(field_name="last_contact_at", lookup_expr="gte")
     last_contact_before = filters.DateFilter(field_name="last_contact_at", lookup_expr="lte")
     is_stale = filters.BooleanFilter(method="filter_is_stale")
+    # Same set as the dashboard ghosting card (metrics.ghosting_queryset), not `is_stale`.
+    ghosted = filters.BooleanFilter(method="filter_ghosted")
     next_action_due_after = filters.DateFilter(field_name="next_action_due", lookup_expr="gte")
     next_action_due_before = filters.DateFilter(field_name="next_action_due", lookup_expr="lte")
     has_next_action = filters.BooleanFilter(method="filter_has_next_action")
@@ -69,6 +72,12 @@ class JobApplicationFilter(filters.FilterSet):
         if value is None:
             return queryset
         return queryset.stale() if value else queryset.not_stale()
+
+    def filter_ghosted(self, queryset, name, value):
+        if value is None:
+            return queryset
+        ghosted_ids = metrics.ghosting_queryset()[0].values("pk")
+        return queryset.filter(pk__in=ghosted_ids) if value else queryset.exclude(pk__in=ghosted_ids)
 
     def filter_salary_min_gte(self, queryset, name, value):
         return queryset.alias(salary_top=Coalesce("salary_max", "salary_min")).filter(
