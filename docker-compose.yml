@@ -2,6 +2,8 @@
 # Then open http://localhost:8080
 # Values below can be overridden in a .env file next to this one (see .env.example).
 
+name: job-hunt-crm
+
 services:
   backend:
     build: ./backend
