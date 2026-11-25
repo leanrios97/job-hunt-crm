@@ -10,7 +10,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def profile():
     p = Profile.load()
-    p.full_name = "Leandro Rios"
+    p.full_name = "Jane Doe"
     p.headline = "Python & AI Engineer"
     p.summary = "Master summary"
     p.save()
@@ -50,12 +50,12 @@ def test_get_profile_creates_it_lazily(api):
 def test_put_profile_updates_singleton(api, profile):
     res = api.put(
         "/api/profile/",
-        {"full_name": "L. Rios", "headline": "Engineer", "email": "me@example.com"},
+        {"full_name": "J. Doe", "headline": "Engineer", "email": "me@example.com"},
         format="json",
     )
     assert res.status_code == 200, res.json()
     profile.refresh_from_db()
-    assert profile.full_name == "L. Rios"
+    assert profile.full_name == "J. Doe"
     assert Profile.objects.count() == 1
 
 
@@ -114,7 +114,7 @@ def test_cv_variant_crud(api, sections):
 def test_render_with_empty_selection_includes_everything(api, sections):
     variant = CVVariant.objects.create(name="All", target_role="Engineer")
     body = api.get(f"/api/cv-variants/{variant.id}/render/").json()
-    assert body["profile"]["full_name"] == "Leandro Rios"
+    assert body["profile"]["full_name"] == "Jane Doe"
     assert body["summary"] == "Master summary"
     assert [e["company"] for e in body["experiences"]] == ["A", "B"]
     assert len(body["skills"]) == 2

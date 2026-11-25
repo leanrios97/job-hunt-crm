@@ -1,10 +1,11 @@
-"""Wipe the development database and reseed it with the profile and demo fixtures."""
+"""Wipe the development database and reseed it with a blank profile and the demo fixture."""
 
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 
+from resume.models import Profile
 from tracker.catalog import seed_catalog
 from tracker.models import ApplicationSource, ApplicationStage, ApplicationStatus
 
@@ -20,7 +21,7 @@ def is_production_path(db_name):
 class Command(BaseCommand):
     help = (
         "Delete ALL data in the configured development database, apply migrations, "
-        "and load the profile and demo fixtures. Refuses to run against production."
+        "and load a blank profile and the demo fixture. Refuses to run against production."
     )
 
     def add_arguments(self, parser):
@@ -55,6 +56,6 @@ class Command(BaseCommand):
         call_command("migrate", interactive=False, verbosity=verbosity)
         # flush also emptied the catalogs the migrations seeded; the demo data needs them.
         seed_catalog(ApplicationStatus, ApplicationSource, ApplicationStage)
-        call_command("loaddata", "profile", verbosity=verbosity)
+        Profile.load()
         call_command("loaddata", "demo", verbosity=verbosity)
         self.stdout.write(self.style.SUCCESS(f"Development database reset: {db_name}"))

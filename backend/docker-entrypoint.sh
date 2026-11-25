@@ -34,8 +34,8 @@ python manage.py index_conversations || echo "WARNING: could not index the assis
 if python manage.py shell -v 0 -c "import sys; from resume.models import Profile; sys.exit(0 if Profile.objects.exists() else 1)"; then
     echo "Profile already exists, skipping fixtures."
 else
-    echo "Empty database, loading the profile fixture."
-    python manage.py loaddata profile
+    echo "Empty database, creating the blank profile."
+    python manage.py shell -v 0 -c "from resume.models import Profile; Profile.load()"
     # Demo data is opt-in: the Docker stack holds real data.
     if [ "${LOAD_DEMO:-0}" = "1" ]; then
         if [ "${DJANGO_ENV:-development}" = "production" ]; then
