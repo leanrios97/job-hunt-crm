@@ -16,9 +16,7 @@ import type { Id } from './types'
  * 3. After a write, a producer refreshes its own reads and calls `invalidateFor(source)`
  *    (`usePublish` does both). It never invalidates another module's keys directly, and
  *    never calls `invalidateQueries()` without a key.
- * 4. Reads of code that is not a module yet register in app/legacyInvalidation.ts until
- *    their area migrates. A source published by such code is declared next to its producer
- *    (`assistant:turn` in the assistant chat hook) and moves to the module's keys.ts later.
+ * 4. A source published from a hook (e.g. `assistant:turn`) is declared in that module's keys.ts too.
  *
  * Sources are declared by declaration merging, the way React Query's `Register` works, so
  * shared/ names no domain and a mistyped id fails to compile:
@@ -69,7 +67,7 @@ export const isAbout = (root: unknown, id: Id) => (query: Query) => query.queryK
 export interface PublishOptions {
   /** The producer's own reads. The first one is the record's root (`[resource]`). */
   keys: readonly QueryKey[]
-  /** What the write publishes. Omitted refreshes every query (legacy resources only). */
+  /** What the write publishes. Omitted refreshes every query (resources whose consumers are not declared yet). */
   source?: InvalidationSource
 }
 

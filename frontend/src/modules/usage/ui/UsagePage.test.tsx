@@ -40,6 +40,7 @@ function summary(extra: Partial<UsageSummary> = {}): UsageSummary {
       { thread_id: 't1', origin: 'assistant', subject_id: null, conversation_id: 7, title: 'Prep for Acme', ...bucket({ cost_usd: 1, calls: 2 }) },
       { thread_id: 't2', origin: 'assistant', subject_id: null, conversation_id: null, title: null, ...bucket({ cost_usd: 0.234, calls: 1 }) },
       { thread_id: 'opportunity:9', origin: 'opportunity', subject_id: '9', conversation_id: null, title: null, ...bucket({ cost_usd: 0.0002, calls: 1 }) },
+      { thread_id: 'content:4', origin: 'content', subject_id: '4', conversation_id: null, title: null, ...bucket({ cost_usd: 0.0003, calls: 1 }) },
     ],
     unpriced_models: [],
     ...extra,
@@ -131,6 +132,7 @@ describe('UsagePage', () => {
     expect(screen.getByRole('link', { name: 'Prep for Acme' })).toHaveAttribute('href', '/conversations?search=Prep%20for%20Acme')
     expect(screen.getByText('Deleted conversation')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Opportunity analysis #9' })).toHaveAttribute('href', '/opportunities')
+    expect(screen.getByRole('link', { name: 'Content ideas (project #4)' })).toHaveAttribute('href', '/content/projects/4')
     expect(summaryCalls()).toEqual([`${SUMMARY}?period=30d`])
   })
 

@@ -43,7 +43,10 @@
     "languages": {
       "en": "Inglés",
       "es": "Español"
-    }
+    },
+    "close": "Cerrar",
+    "moreActions": "Más acciones",
+    "retry": "Reintentar"
   },
   "nav": {
     "main": "Principal",
@@ -65,10 +68,15 @@
       "jobSearch": "Búsqueda",
       "network": "Red",
       "assistant": "Asistente",
-      "myCv": "Mi CV"
+      "myCv": "Mi CV",
+      "content": "Contenido"
     },
+    "content": "Resumen",
+    "contentProjects": "Proyectos",
     "usage": "Consumo",
-    "opportunities": "Oportunidades"
+    "opportunities": "Oportunidades",
+    "interview": "Entrevista",
+    "dismissals": "Descartes"
   },
   "pagination": {
     "label": "Paginación",
@@ -146,7 +154,21 @@
     "nextStepsViewAll": "Ver todos ({{count}})",
     "due": "Vence",
     "noEvents": "Todavía no hay eventos.",
-    "viewMetrics": "¿Qué funciona? Ver métricas de conversión"
+    "viewMetrics": "¿Qué funciona? Ver métricas de conversión",
+    "active": "Activas",
+    "responseRate90": "Tasa de respuesta (90 d)",
+    "vsPrevious90": "vs 90 días anteriores",
+    "ghosting": "Sin respuesta tras {{days}} días",
+    "overdueActions": "Acciones vencidas",
+    "perWeekEmpty": "No enviaste postulaciones en las últimas 8 semanas.",
+    "prospects": {
+      "title": "Prospección",
+      "viewAll": "Ver prospectos",
+      "empty": "Todavía no hay prospectos.",
+      "pipeline": "Embudo de prospectos",
+      "overdue": "Seguimientos pendientes",
+      "closeReasons": "Motivos de cierre"
+    }
   },
   "metrics": {
     "title": "Métricas",
@@ -160,11 +182,17 @@
     "groupBy": "Agrupar por",
     "groupings": {
       "source": "Origen",
-      "cv_variant": "Variante de CV"
+      "cv_variant": "Variante de CV",
+      "work_mode": "Modalidad",
+      "seniority": "Seniority",
+      "company": "Empresa"
     },
     "tableTitle": {
       "source": "Conversión por origen",
-      "cv_variant": "Conversión por variante de CV"
+      "cv_variant": "Conversión por variante de CV",
+      "work_mode": "Conversión por modalidad",
+      "seniority": "Conversión por seniority",
+      "company": "Conversión por empresa"
     },
     "since": "Postulaciones desde el {{date}}",
     "overall": "Todas las postulaciones",
@@ -174,8 +202,7 @@
     "offers": "Ofertas",
     "hired": "Contratado",
     "smallSample": "Muestra pequeña",
-    "smallSampleHint": "Menos de {{count}} postulaciones: una respuesta más cambia mucho estos porcentajes.",
-    "definitions": "Cada columna de etapa cuenta las postulaciones que llegaron al menos a esa etapa, como porcentaje de las postulaciones de la fila. Con respuesta: pasó de la primera etapa. Ofertas: llegó a la etapa de oferta o tiene el estado Oferta o Contratado. Se excluyen los borradores y las postulaciones sin fecha de postulación.",
+    "definitions": "Cada columna de etapa muestra las postulaciones que llegaron al menos a esa etapa, como porcentaje de las postulaciones de la fila, y debajo el porcentaje respecto de la etapa anterior. Con respuesta: pasó de la primera etapa o tiene un evento de respuesta. Ofertas: llegó a la etapa de oferta o tiene el estado Oferta o Contratado. Oferta a contratado: contratados / ofertas. Tiempo hasta la primera respuesta: mediana de días desde la fecha de postulación hasta la primera respuesta. Se excluyen los borradores y las postulaciones sin fecha de postulación.",
     "empty": "No hay postulaciones enviadas en este período.",
     "emptyHint": "Elige un período más largo o completa la fecha de postulación en tus postulaciones.",
     "view": "Vista",
@@ -196,8 +223,26 @@
       "replyRate": "Tasa de respuesta",
       "since": "Enviados desde el {{date}}",
       "empty": "No hay mensajes de prospección enviados en este período.",
-      "definitions": "Solo cuenta los prospectos con fecha de envío dentro del período. Con respuesta: respondió, llegó a una llamada o se convirtió, aunque se haya cerrado después. Tasa de respuesta: con respuesta / enviados."
-    }
+      "definitions": "Solo cuenta los prospectos con fecha de envío dentro del período. Con respuesta: respondió, llegó a una llamada o se convirtió, aunque se haya cerrado después. Las tasas de respuesta, llamada y conversión son sobre enviados. Respuestas al seguimiento: con respuesta / enviados entre los prospectos que recibieron ese seguimiento, contando las respuestas posteriores.",
+      "headline": "Tasas vs período anterior",
+      "callRate": "Tasa de llamada",
+      "convertedRate": "Tasa de conversión",
+      "followUp1": "Respuestas al seguimiento 1",
+      "followUp2": "Respuestas al seguimiento 2",
+      "smallSampleHint": "Pocos mensajes enviados en estas filas: una respuesta más cambia mucho sus porcentajes."
+    },
+    "unspecified": "Sin especificar",
+    "minAge": "Antigüedad mín. (días)",
+    "minAgeAny": "Todas",
+    "maturedNote": "Mostrando {{matured}} de {{population}} postulaciones (enviadas hace al menos {{days}} días).",
+    "offerToHired": "Oferta a contratado",
+    "timeToResponse": "Tiempo hasta la primera respuesta",
+    "timeToResponseValue_one": "mediana {{days}} d · {{count}} respuesta",
+    "timeToResponseValue_other": "mediana {{days}} d · {{count}} respuestas",
+    "ofPreviousStep": "{{rate}} de la etapa anterior",
+    "deltaLabel": "Cambio vs período anterior",
+    "deltaHint": "Comparado con el período anterior de la misma duración ({{since}} a {{until}}).",
+    "smallSampleHint": "Pocas postulaciones en estas filas: una respuesta más cambia mucho sus porcentajes."
   },
   "applications": {
     "title": "Postulaciones",
@@ -205,6 +250,9 @@
     "followUp": "Seguimiento",
     "staleOnly": "Solo sin seguimiento",
     "notStale": "Al día",
+    "response": "Respuesta",
+    "ghostedOnly": "Solo sin respuesta",
+    "notGhosted": "Excluir sin respuesta",
     "appliedFrom": "Postulado desde",
     "appliedTo": "Postulado hasta",
     "clearFilters": "Limpiar filtros",
@@ -350,15 +398,20 @@
   "profile": {
     "title": "Perfil (CV maestro)",
     "basics": "Datos básicos",
-    "experience": "Experiencia ({{count}})",
-    "projects": "Proyectos ({{count}})",
-    "skills": "Habilidades ({{count}})",
-    "education": "Educación ({{count}})",
+    "experience": "Experiencia",
+    "projects": "Proyectos",
+    "skills": "Habilidades",
+    "education": "Educación",
     "addExperience": "Agregar experiencia",
     "addProject": "Agregar proyecto",
-    "addSkill": "Agregar habilidad",
     "addEducation": "Agregar educación",
     "highlightsCount": "{{count}} logros",
+    "employmentTypes": {
+      "employee": "Empleado",
+      "freelance": "Freelance"
+    },
+    "noExperience": "Ninguna (proyecto personal)",
+    "personalProjects": "Proyectos personales",
     "uncategorized": "Sin categoría",
     "deleteEntryConfirm": "¿Eliminar esta entrada?",
     "headline": "Titular",
@@ -368,8 +421,6 @@
     "summaryHint": "Resumen por defecto; una variante de CV puede reemplazarlo.",
     "saveBasics": "Guardar datos básicos",
     "fields": {
-      "order": "Orden",
-      "orderHint": "Los números más bajos aparecen primero.",
       "role": "Cargo",
       "company": "Empresa",
       "location": "Ubicación",
@@ -378,7 +429,7 @@
       "endDateHint": "Dejar vacío si es el puesto actual.",
       "description": "Descripción",
       "highlights": "Logros",
-      "highlightsHint": "Un logro por línea; cada uno se convierte en una viñeta.",
+      "highlightsHint": "Cada logro se convierte en una viñeta del CV.",
       "degree": "Título",
       "institution": "Institución",
       "skill": "Habilidad",
@@ -387,13 +438,68 @@
       "level": "Nivel (opcional)",
       "name": "Nombre",
       "url": "URL",
-      "tech": "Tecnologías"
+      "tech": "Tecnologías",
+      "employmentType": "Tipo de contratación",
+      "experience": "Experiencia",
+      "experienceHint": "Dónde lo realizó. Déjelo vacío si es un proyecto personal."
+    },
+    "sectionsNav": "Secciones del perfil",
+    "editBasics": "Editar datos básicos",
+    "basicsEmpty": "Agregue su nombre, titular y datos de contacto. Encabezan cada CV.",
+    "noSummary": "Todavía no hay resumen. Cada variante de CV puede escribir el suyo.",
+    "newExperience": "Nueva experiencia",
+    "editExperience": "Editar experiencia",
+    "newProject": "Nuevo proyecto",
+    "editProject": "Editar proyecto",
+    "newEducation": "Nueva educación",
+    "editEducation": "Editar educación",
+    "editSkill": "Editar habilidad",
+    "rowActions": "Acciones para {{name}}",
+    "editItem": "Editar {{name}}",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "moveEarlier": "Mover antes",
+    "moveLater": "Mover después",
+    "reorderHint": "Arrastre el asa para reordenar, o use Subir y Bajar en el menú ⋯.",
+    "deleteEntryMessage": "“{{name}}” se eliminará del perfil y de todas las variantes de CV que la incluyan.",
+    "deleteEntry": "Eliminar entrada",
+    "empty": {
+      "experience": "Todavía no hay experiencia. Agregue sus puestos, del más reciente al más antiguo.",
+      "projects": "Todavía no hay proyectos. Los proyectos personales y el código abierto cuentan.",
+      "education": "Todavía no hay educación.",
+      "skills": "Todavía no hay habilidades. Escriba una arriba y presione Enter."
+    },
+    "highlightsEditor": {
+      "add": "Agregar logro",
+      "item": "Logro {{n}}",
+      "remove": "Quitar logro {{n}}",
+      "moveUp": "Subir logro {{n}}",
+      "moveDown": "Bajar logro {{n}}",
+      "empty": "Todavía no hay logros."
+    },
+    "quickAdd": {
+      "title": "Agregar una habilidad",
+      "name": "Habilidad",
+      "category": "Categoría",
+      "submit": "Agregar",
+      "hint": "Escriba una habilidad y presione Enter. Elija una categoría existente o escriba una nueva."
+    },
+    "skillsReorderHint": "Arrastre una etiqueta para reordenarla dentro de su categoría, o ábrala para moverla.",
+    "preview": "Vista previa del CV",
+    "previewTitle": "Vista previa del CV maestro",
+    "previewHint": "Todo su perfil como CV. Una variante sin nada elegido imprime exactamente esto.",
+    "savingOrder": "Guardando el orden…",
+    "discard": {
+      "title": "¿Descartar los cambios sin guardar?",
+      "message": "Se perderán los cambios que hizo en este formulario.",
+      "confirm": "Descartar cambios",
+      "keep": "Seguir editando"
     }
   },
   "cv": {
     "title": "Variantes de CV",
     "new": "Nueva variante",
-    "empty": "Todavía no hay variantes. Cree una por cada puesto objetivo para adaptar el CV.",
+    "empty": "Una variante adapta su CV maestro a un puesto objetivo: elija qué experiencia, proyectos y habilidades muestra y escríbale su propio resumen.",
     "targetRole": "Puesto objetivo",
     "language": "Idioma",
     "sections": "Secciones",
@@ -410,13 +516,9 @@
     "titlesLanguage": "Idioma de los títulos de sección",
     "customSummary": "Resumen personalizado",
     "customSummaryHint": "Dejar vacío para usar el resumen del perfil.",
-    "pickHint": "Elija las secciones a incluir. Una selección vacía incluye todos los elementos del perfil.",
     "experience": "Experiencia",
     "projects": "Proyectos",
     "skills": "Habilidades",
-    "selectedCount": "{{count}} seleccionados",
-    "pickerAll": "todos",
-    "includeAll": "Incluir todos",
     "save": "Guardar variante",
     "backToEditor": "Volver al editor",
     "printTip": "Consejo: en el diálogo de impresión, elija “Guardar como PDF” y desactive los encabezados y pies de página.",
@@ -426,8 +528,34 @@
       "projects": "Proyectos",
       "skills": "Habilidades",
       "education": "Educación",
-      "present": "Actualidad"
-    }
+      "present": "Actualidad",
+      "other": "Otros"
+    },
+    "emptyTitle": "Todavía no hay variantes de CV",
+    "createFirst": "Crear la primera variante",
+    "sectionsTitle": "Qué incluye este CV",
+    "educationAlways": "La educación siempre se incluye.",
+    "include": {
+      "label": "Incluir",
+      "all": "Incluir todo",
+      "pick": "Elegir",
+      "allHint": "Todas las entradas del perfil, incluidas las que agregue más adelante.",
+      "noneWarning": "Todavía no eligió nada: si guarda ahora se incluyen todas las entradas.",
+      "search": "Buscar en {{section}}",
+      "noMatches": "Nada coincide con “{{query}}”.",
+      "count": "{{selected}} de {{total}} elegidos",
+      "selectShown": "Seleccionar los mostrados",
+      "clear": "Quitar selección",
+      "summaryAll": "todo",
+      "summaryPicked": "{{count}} elegidos"
+    },
+    "preview": "Vista previa",
+    "editor": "Editor",
+    "previewLabel": "Vista previa del CV",
+    "previewLive": "Vista previa en vivo, con los cambios sin guardar.",
+    "viewMode": "Mostrar",
+    "staleWarning": "Esta variante se modificó en otro lugar desde que la abrió. Si guarda ahora, se reemplazan esos cambios.",
+    "loadLatest": "Cargar la última versión"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -480,7 +608,8 @@
     "opportunityRestored": "Oportunidad restaurada.",
     "opportunityApplied": "Postulación creada como borrador.",
     "opportunityAlreadyTracked": "Ya la tenías en tus postulaciones: quedó vinculada.",
-    "opportunityPreferencesSaved": "Preferencias guardadas."
+    "opportunityPreferencesSaved": "Preferencias guardadas.",
+    "reorderFailed": "No se pudo guardar el nuevo orden."
   },
   "errors": {
     "generic": "Algo salió mal.",
@@ -641,7 +770,12 @@
       "general": "General",
       "statuses": "Estados",
       "sources": "Fuentes",
-      "stages": "Etapas"
+      "stages": "Etapas",
+      "search": "Parámetros de búsqueda"
+    },
+    "searchParameters": {
+      "title": "Parámetros de búsqueda",
+      "help": "Mirá cómo está configurada cada búsqueda y ajustala sin tocar código. El mismo formulario está disponible en la página de Oportunidades."
     }
   },
   "prospects": {
@@ -808,9 +942,11 @@
       "attachments_too_large": "Esta conversación ya tiene demasiados archivos. Inicia una nueva conversación para continuar.",
       "attachment_unavailable": "Falta un archivo de esta conversación. Inicia una nueva conversación para continuar.",
       "attachment_unreadable": "No se pudo leer uno de los archivos en este momento. Inténtalo de nuevo.",
-      "attachment_rejected": "El modelo rechazó un archivo (por ejemplo, un PDF con contraseña o una imagen enorme). Inicia una nueva conversación para continuar."
+      "attachment_rejected": "El modelo rechazó un archivo (por ejemplo, un PDF con contraseña o una imagen enorme). Inicia una nueva conversación para continuar.",
+      "daily_cap": "Se alcanzó el límite diario de gasto en IA de esta función. Inténtalo mañana o aumenta el límite en la configuración del servidor."
     },
-    "charCount": "{{count}} / {{max}} caracteres",
+    "charCount": "{{count, number}} / {{max, number}}",
+    "tooLong": "El mensaje es demasiado largo. Acórtalo para enviarlo.",
     "attach": "Adjuntar archivo",
     "removeFile": "Quitar {{name}}",
     "uploading": "Subiendo…",
@@ -906,7 +1042,8 @@
       "cost": "Costo",
       "conversation": "Conversación",
       "deletedConversation": "Conversación eliminada",
-      "opportunityAnalysis": "Análisis de oportunidad #{{id}}"
+      "opportunityAnalysis": "Análisis de oportunidad #{{id}}",
+      "contentIdeas": "Ideas de contenido (proyecto #{{id}})"
     },
     "rates": {
       "input_per_mtok": "Entrada",
@@ -954,12 +1091,28 @@
     }
   },
   "opportunities": {
+    "sources": {
+      "getonboard": "Get on Board",
+      "linkedin": "LinkedIn Jobs",
+      "linkedin_post": "LinkedIn Posts"
+    },
     "title": "Oportunidades",
     "searchNow": "Buscar ahora",
     "searching": "Buscando…",
     "preferences": "Preferencias",
     "hidePreferences": "Ocultar preferencias",
     "statusTabs": "Estado",
+    "filters": {
+      "sources": "Fuentes",
+      "allSources": "Todas",
+      "sourceCount": "{{label}} ({{count}})",
+      "kindLabel": "Tipo",
+      "kind": {
+        "all": "Todo",
+        "job": "Empleos",
+        "post": "Publicaciones"
+      }
+    },
     "status": {
       "new": "Nuevas",
       "saved": "Guardadas",
@@ -970,7 +1123,30 @@
     "sort": {
       "label": "Ordenar por",
       "score": "Coincidencia",
-      "date": "Fecha de publicación"
+      "date": "Fecha de publicación",
+      "custom": "{{column}} ({{direction}})",
+      "ascending": "ascendente",
+      "descending": "descendente"
+    },
+    "view": {
+      "label": "Vista",
+      "cards": "Tarjetas",
+      "grid": "Grilla"
+    },
+    "grid": {
+      "score": "Coincidencia",
+      "ai_score": "Claude",
+      "title": "Título",
+      "company_name": "Empresa",
+      "source": "Fuente",
+      "work_mode": "Modalidad",
+      "location": "Ubicación",
+      "salary": "Salario",
+      "published_at": "Publicada",
+      "fetched_at": "Encontrada",
+      "actions": "Acciones",
+      "aiScore": "Encaje según Claude: {{score}}/100",
+      "notAnalyzed": "Sin analizar"
     },
     "loading": "Cargando oportunidades",
     "empty": "Todavía no hay oportunidades. Configurá tus preferencias y apretá Buscar ahora.",
@@ -989,13 +1165,28 @@
       "score": "Coincidencia {{score}}/100",
       "reasons": "Por qué",
       "openPosting": "Ver aviso",
-      "openPostingLabel": "Ver aviso en Get on Board: {{title}} (se abre en otra pestaña)",
+      "openPostingLabel": "Ver aviso en {{source}}: {{title}} (se abre en otra pestaña)",
       "showDescription": "Ver descripción",
       "hideDescription": "Ocultar descripción",
       "dismissedBecause": "Motivo: {{reason}}",
+      "dismissedByRule": "Descartada por regla: {{rule}} - “{{evidence}}”",
       "applicationDeleted": "Su postulación se borró. Podés restaurarla a Nuevas o postular de nuevo.",
       "viewApplication": "Ver postulación",
-      "remoteAnywhere": "Desde cualquier lugar"
+      "remoteAnywhere": "Desde cualquier lugar",
+      "openPost": "Ver publicación",
+      "openPostLabel": "Ver publicación en LinkedIn: {{title}} (se abre en otra pestaña)",
+      "author": "Autor",
+      "contactLabel": "Cómo postular",
+      "contact": {
+        "email": "Email: {{value}}",
+        "link": "Enlace",
+        "dm": "Escribirle al autor (DM)",
+        "form": "Formulario"
+      },
+      "showMore": "Ver más",
+      "showLess": "Ver menos",
+      "dismissedCategory": "Categoría: {{category}}",
+      "failedFilters": "No cumple: {{filters}}"
     },
     "actions": {
       "apply": "Postular",
@@ -1015,9 +1206,11 @@
     "dismissDialog": {
       "title": "Descartar oportunidad",
       "message": "«{{title}}» no va a volver a aparecer.",
-      "reason": "Motivo (opcional)",
-      "reasonHint": "Por ejemplo: pide inglés avanzado, salario bajo, stack que no te interesa.",
-      "confirm": "Descartar"
+      "confirm": "Descartar",
+      "category": "Categoría",
+      "categoryPlaceholder": "Elegí una categoría",
+      "note": "Nota (opcional)",
+      "noteHint": "Un detalle para recordar por qué. Por ejemplo: pide inglés C1, solo residentes en México."
     },
     "ai": {
       "title": "Análisis con Claude",
@@ -1038,6 +1231,32 @@
       "newCount_one": "{{count}} nueva",
       "newCount_other": "{{count}} nuevas",
       "inProgress": "Ya hay una búsqueda en curso. Probá de nuevo en un minuto.",
+      "searchIn": "Buscar en…",
+      "allSources": "Todas las fuentes",
+      "atLeastOne": "Dejá al menos una fuente seleccionada.",
+      "progress": "Buscando. Puede tardar unos minutos; dejá esta página abierta.",
+      "resultTitle": "Resultado de la búsqueda",
+      "closeResult": "Cerrar resultado",
+      "outcome": {
+        "ran_one": "{{source}}: {{fetched}} encontradas, {{count}} nueva",
+        "ran_other": "{{source}}: {{fetched}} encontradas, {{count}} nuevas",
+        "partial_one": "{{source}}: parcial, {{fetched}} encontradas, {{count}} nueva",
+        "partial_other": "{{source}}: parcial, {{fetched}} encontradas, {{count}} nuevas",
+        "failed": "{{source}}: falló",
+        "unknown": "{{source}}: sin resultado",
+        "skipped": {
+          "none": "{{source}}: nada que buscar o todavía no toca",
+          "no_token": "{{source}}: no está configurada",
+          "cooldown": "{{source}}: probá de nuevo en {{minutes}} min",
+          "cooldownLater": "{{source}}: probá de nuevo más tarde",
+          "budget": "{{source}}: se alcanzó el presupuesto mensual",
+          "time": "{{source}}: no quedó tiempo en esta búsqueda; ejecutala sola",
+          "in_progress": "{{source}}: ya hay una búsqueda en curso",
+          "error": "{{source}}: no se pudo buscar",
+          "no_ai": "{{source}}: el análisis con IA no está disponible hoy; no se busca para no pagar posts que no se pueden leer",
+          "no_queries": "{{source}}: no hay frases de búsqueda válidas; revisá las frases de búsqueda de posts en las preferencias"
+        }
+      },
       "errors": {
         "no_keywords": "Agregá al menos una palabra clave",
         "source_error": "Get on Board falló en parte ({{detail}})",
@@ -1049,12 +1268,51 @@
       "result_one": "Búsqueda lista: {{count}} oportunidad nueva.",
       "result_other": "Búsqueda lista: {{count}} oportunidades nuevas."
     },
+    "linkedin": {
+      "running": "LinkedIn: búsqueda en curso",
+      "ok_one": "LinkedIn: {{when}} · {{count}} nueva",
+      "ok_other": "LinkedIn: {{when}} · {{count}} nuevas",
+      "partial_one": "LinkedIn: {{when}} · parcial, {{count}} nueva; se omitieron algunas palabras clave",
+      "partial_other": "LinkedIn: {{when}} · parcial, {{count}} nuevas; se omitieron algunas palabras clave",
+      "failed": "LinkedIn: {{when}} · {{reason}}",
+      "errors": {
+        "source_error": "no se pudo leer",
+        "rate_limited": "pidió bajar el ritmo, reintenta más tarde",
+        "time_budget": "se cortó por tiempo, el resto entra la próxima vez",
+        "unexpected": "error inesperado",
+        "stale": "se cortó antes de terminar"
+      }
+    },
+    "linkedinPosts": {
+      "running": "LinkedIn Posts: búsqueda en curso",
+      "ok_one": "LinkedIn Posts: {{when}} · {{count}} nueva",
+      "ok_other": "LinkedIn Posts: {{when}} · {{count}} nuevas",
+      "partial_one": "LinkedIn Posts: {{when}} · parcial, {{count}} nueva; se omitieron algunas búsquedas",
+      "partial_other": "LinkedIn Posts: {{when}} · parcial, {{count}} nuevas; se omitieron algunas búsquedas",
+      "failed": "LinkedIn Posts: {{when}} · {{reason}}",
+      "pending_one": "{{count}} post esperando análisis",
+      "pending_other": "{{count}} posts esperando análisis",
+      "errors": {
+        "source_error": "no se pudo leer",
+        "rate_limited": "pidió bajar el ritmo, reintenta más tarde",
+        "time_budget": "se cortó por tiempo, el resto entra la próxima vez",
+        "unexpected": "error inesperado",
+        "stale": "se cortó antes de terminar"
+      }
+    },
     "prefs": {
       "title": "Preferencias de búsqueda",
       "intro": "Se buscan avisos en Get on Board por cada palabra clave. Los salarios de Get on Board son brutos, en USD por mes.",
       "keywords": "Palabras clave",
       "keywordsHint": "Separalas con comas y apretá Enter. Cada una es una búsqueda.",
       "keywordsPlaceholder": "python, django, react",
+      "postQueries": "Búsquedas en LinkedIn Posts",
+      "postQueriesHint": "Una frase de búsqueda por línea, por ejemplo: hiring python developer remote. Dejalo vacío para usar búsquedas automáticas armadas con tus palabras clave.",
+      "postQueriesPlaceholder": "hiring python developer remote",
+      "postQueriesCount": "{{count}} de {{max}} frases",
+      "postQueriesTooMany": "Usá como máximo {{max}} frases.",
+      "postQueriesTooLong": "La frase {{line}} supera los {{max}} caracteres.",
+      "postQueriesOperators": "La frase {{line}} tiene más de {{max}} operadores AND/OR/NOT; la búsqueda de LinkedIn puede ignorarla o rechazarla.",
       "addKeyword": "Agregar",
       "removeKeyword": "Quitar {{keyword}}",
       "workModes": "Modalidad",
@@ -1112,6 +1370,409 @@
       "title": "Oportunidades nuevas",
       "count": "Oportunidades nuevas: {{count}}",
       "open": "Ver oportunidades"
+    },
+    "english": {
+      "max": {
+        "any": "Cualquier nivel (sin filtro)",
+        "none": "Sin inglés requerido",
+        "A1": "A1",
+        "A2": "A2",
+        "B1": "B1",
+        "B2": "B2",
+        "C1": "C1",
+        "C2": "C2"
+      },
+      "badge": {
+        "level": "Inglés: {{level}}",
+        "unspecified": "Inglés requerido (nivel no indicado)",
+        "prefix": "Requisito de inglés"
+      }
+    },
+    "dismissReasons": {
+      "english_required": "Pide más inglés del que aceptás",
+      "blocked_phrase": "Contiene una frase bloqueada",
+      "blocked_company": "Empresa bloqueada",
+      "no_hiring_signal": "Sin señales de que esté contratando",
+      "not_hiring": "No es una publicación de búsqueda laboral",
+      "filtered_after_analysis": "Filtrada tras leerla"
+    },
+    "ruleDetail": {
+      "english_required": "Inglés requerido ({{level}})",
+      "english_required_unspecified": "Inglés requerido (nivel no indicado)",
+      "english_required_nolevel": "Inglés requerido",
+      "blocked_phrase": "Frase bloqueada",
+      "blocked_company": "Empresa bloqueada"
+    },
+    "ruleNames": {
+      "english_required": "Nivel de inglés",
+      "blocked_phrase": "Frase bloqueada",
+      "blocked_company": "Empresa bloqueada"
+    },
+    "params": {
+      "unsaved": "Cambios sin guardar",
+      "discard": "Descartar cambios",
+      "saveHelp": "Guardar preferencias conserva estos ajustes para las próximas búsquedas. No descarta nada de lo que ya está en tu bandeja.",
+      "editable": "Editable",
+      "protected": "Definido por el servidor",
+      "legend": "Los campos con la etiqueta \"Editable\" se pueden cambiar acá. Los valores \"Definido por el servidor\" están protegidos y son de solo lectura.",
+      "effectiveError": "No se pudieron cargar los valores vigentes.",
+      "sections": {
+        "search": {
+          "title": "Qué busco",
+          "help": "Los términos que se envían a cada fuente."
+        },
+        "accept": {
+          "title": "Qué acepto",
+          "help": "Filtros que deciden qué avisos llegan a tu bandeja."
+        },
+        "reject": {
+          "title": "Qué rechazo",
+          "help": "Los avisos que cumplen estas reglas se rechazan automáticamente."
+        },
+        "tuning": {
+          "title": "Ajuste fino",
+          "help": "Límites que podés modificar. Dejá cada valor en su predeterminado salvo que necesites otra cosa."
+        },
+        "limits": {
+          "title": "Límites y presupuesto actuales",
+          "help": "Solo lectura. Provienen de la configuración del servidor y no se pueden cambiar desde acá."
+        }
+      },
+      "queries": {
+        "title": "Consultas que se enviarán realmente",
+        "derived": "No guardaste frases, así que estas se generan automáticamente a partir de tus palabras clave.",
+        "saved": "Son tus frases guardadas, limitadas por el ajuste \"Consultas por ejecución\".",
+        "none": "No se enviará ninguna consulta.",
+        "skipped": "Omitidas por inválidas:",
+        "unsavedNote": "Refleja tus preferencias guardadas, no los cambios sin guardar."
+      },
+      "english": {
+        "maxLevel": "Nivel máximo de inglés que aceptás",
+        "maxHint": "Se rechazan los avisos que exigen un nivel superior. Escala MCER: A1-A2 básico, B1-B2 intermedio, C1-C2 avanzado. Ejemplo: con A2, un aviso que pide B2+ se rechaza.",
+        "unspecified": "Cuando se exige inglés pero no se indica el nivel",
+        "unspecifiedHint": "Permitir conserva esos avisos; rechazar los descarta. No tiene efecto si el máximo es \"Cualquier nivel\"; con \"Sin inglés requerido\" siempre se rechazan.",
+        "allow": "Permitir",
+        "reject": "Rechazar"
+      },
+      "reject": {
+        "phrases": "Frases bloqueadas",
+        "phrasesHint": "Se rechaza un aviso cuyo título o texto contenga alguna de estas frases.",
+        "companies": "Empresas bloqueadas",
+        "companiesHint": "Se rechaza un aviso de cualquiera de estas empresas.",
+        "matchingHint": "La comparación ignora mayúsculas y acentos y usa palabras completas: \"java\" no coincide con \"JavaScript\", y \"acme\" bloquea \"ACME Corp\", no \"Acmeology\". Las frases tienen entre {{minPhrase}} y {{max}} caracteres; las empresas, entre {{minCompany}} y {{max}}.",
+        "addPhrase": "Agregar frase",
+        "addCompany": "Agregar empresa",
+        "remove": "Quitar {{entry}}",
+        "count": "{{count}} de {{max}} entradas",
+        "lengthError": "Cada entrada debe tener entre {{min}} y {{max}} caracteres.",
+        "tooMany": "Se admiten como máximo {{max}} entradas.",
+        "phrasePlaceholder": "por ejemplo: English B2",
+        "companyPlaceholder": "por ejemplo: Acme"
+      },
+      "tuning": {
+        "custom": "Personalizado",
+        "default": "Predeterminado",
+        "inForce": "Vigente ahora: {{value}}",
+        "range": "Permitido: de {{min}} a {{max}}",
+        "envDefault": "Predeterminado: {{value}}",
+        "reset": "Restablecer al predeterminado",
+        "resetLabel": "Restablecer {{name}} al predeterminado",
+        "invalid": "Ingresá un número entero entre {{min}} y {{max}}, o restablecé el valor.",
+        "emptyHint": "Vacío significa que se usa el predeterminado.",
+        "names": {
+          "max_age_days": {
+            "label": "Antigüedad máxima de los avisos (días)",
+            "help": "Se ignoran los avisos publicados antes de esta ventana."
+          },
+          "jobs_limit_per_keyword": {
+            "label": "Empleos de LinkedIn por palabra clave",
+            "help": "Cuántos empleos de LinkedIn se piden por cada palabra clave. Impacto en el costo: Apify cobra cada empleo obtenido, así que más empleos por palabra clave implican más gasto."
+          },
+          "max_keywords_per_run": {
+            "label": "Palabras clave por ejecución",
+            "help": "Cuántas de tus palabras clave busca cada ejecución de LinkedIn."
+          },
+          "posts_per_query": {
+            "label": "Publicaciones por consulta",
+            "help": "Cuántas publicaciones de LinkedIn se piden por cada frase. Impacto en el costo: Apify cobra cada publicación y la IA puede leerla, así que más publicaciones implican más gasto."
+          },
+          "posts_max_queries": {
+            "label": "Consultas por ejecución",
+            "help": "Cuántas frases de publicaciones envía cada ejecución. Impacto en el costo: cada consulta adicional multiplica las publicaciones obtenidas, por lo que aumenta el gasto directamente."
+          }
+        }
+      },
+      "limits": {
+        "apify": {
+          "title": "Presupuesto de Apify este mes",
+          "spend": "{{spent}} gastados de {{budget}}",
+          "bar": "Gasto de Apify este mes",
+          "pricing": "Precio por empleo: {{job}} · por publicación: {{post}}",
+          "postsOff": "La fuente LinkedIn Posts está deshabilitada en el servidor.",
+          "estimated": "Estimado con una búsqueda por día: unos {{amount}} por mes."
+        },
+        "items": {
+          "title": "Elementos de Apify usados este mes",
+          "bar": "Elementos de {{source}} usados este mes",
+          "row": "{{source}}: {{used}} de {{cap}}"
+        },
+        "ai": {
+          "title": "Análisis con IA hoy",
+          "spend": "{{spent}} gastados de {{cap}}",
+          "bar": "Gasto de IA hoy",
+          "model": "Modelo: {{model}}",
+          "perRun": "Publicaciones leídas por ejecución: hasta {{count}}"
+        },
+        "schedule": {
+          "title": "Programación y protecciones",
+          "interval": "Búsqueda automática cada {{hours}} horas",
+          "cooldown": "Espera entre búsquedas manuales de LinkedIn: {{minutes}} minutos",
+          "backoff": "Pausa tras una ejecución fallida: {{minutes}} minutos",
+          "timeouts": "Tiempos límite: {{run}} s por ejecución, {{scheduled}} s si es programada, {{keyword}} s por palabra clave, {{manual}} s en una búsqueda manual"
+        },
+        "sources": {
+          "title": "Estado por fuente",
+          "enabled": "Habilitada",
+          "disabled": "Deshabilitada",
+          "never": "Nunca se ejecutó",
+          "nextDue": "Próxima ejecución automática: {{when}}",
+          "dueNow": "Corresponde ejecutarla ahora",
+          "notScheduled": "La búsqueda automática está desactivada",
+          "rejected": "Rechazadas por tus reglas: {{rules}}",
+          "cost": "Costo estimado: {{run}} por búsqueda, unos {{month}} por mes con una búsqueda por día"
+        },
+        "credentials": {
+          "title": "Credenciales",
+          "apify": "Token de Apify",
+          "anthropic": "Clave de Anthropic",
+          "configured": "Configurada",
+          "missing": "Falta"
+        }
+      },
+      "preview": {
+        "button": "Previsualizar efecto",
+        "loading": "Calculando…",
+        "hint": "Muestra cuántos avisos NUEVOS de la bandeja descartarían estas reglas (nivel de inglés y listas bloqueadas, tal como están arriba, guardadas o no). No cambia nada hasta que confirmes.",
+        "summary_one": "{{count}} de {{scanned}} avisos nuevos se descartaría",
+        "summary_other": "{{count}} de {{scanned}} avisos nuevos se descartarían",
+        "byRule": "Por regla",
+        "bySource": "Por fuente",
+        "byKind": "Por tipo",
+        "kind": {
+          "job": "Empleos",
+          "post": "Publicaciones"
+        },
+        "truncated": "Solo se revisaron los {{scanned}} avisos nuevos más recientes. Los más antiguos no se analizaron.",
+        "samples": "Ejemplos de avisos coincidentes (hasta 20)",
+        "colTitle": "Título",
+        "colSource": "Fuente",
+        "colRule": "Regla",
+        "colEvidence": "Evidencia",
+        "apply": "Descartar coincidentes ahora",
+        "applyHelp": "Descarta ahora los avisos coincidentes de tu bandeja. No guarda estas reglas: para eso usá \"Guardar preferencias\".",
+        "confirmTitle": "¿Descartar los avisos coincidentes?",
+        "confirmMessage_one": "Se descartará {{count}} aviso nuevo. Podés restaurarlo desde la pestaña Descartadas.",
+        "confirmMessage_other": "Se descartarán {{count}} avisos nuevos. Podés restaurarlos desde la pestaña Descartadas.",
+        "confirmLabel": "Descartar ahora",
+        "result_one": "Se descartó {{count}} aviso. Podés restaurarlo desde la pestaña Descartadas.",
+        "result_other": "Se descartaron {{count}} avisos. Podés restaurarlos desde la pestaña Descartadas.",
+        "resultTruncated": "Solo se revisaron los {{scanned}} avisos nuevos más recientes; volvé a ejecutarlo para cubrir los más antiguos.",
+        "changed": "La bandeja cambió desde la vista previa. Volvé a calcularla antes de descartar."
+      },
+      "unavailable": "Esta información no está disponible ahora. Se muestran los valores estándar donde hacen falta.",
+      "busy": "La base de datos está ocupada. Probá de nuevo en un momento.",
+      "restore": {
+        "button_one": "Restaurar {{count}} elemento descartado por reglas",
+        "button_other": "Restaurar {{count}} elementos descartados por reglas",
+        "help": "Recupera todo lo que estas reglas descartaron. Lo restaurado no vuelve a ser descartado por las reglas.",
+        "confirmTitle": "¿Restaurar los elementos descartados por reglas?",
+        "confirmMessage_one": "{{count}} elemento vuelve a Nuevas. Las reglas no lo van a descartar de nuevo.",
+        "confirmMessage_other": "{{count}} elementos vuelven a Nuevas. Las reglas no los van a descartar de nuevo.",
+        "confirmLabel": "Restaurar",
+        "result_one": "{{count}} elemento restaurado.",
+        "result_other": "{{count}} elementos restaurados."
+      }
+    },
+    "dismissCategories": {
+      "english": "Inglés",
+      "location": "Ubicación",
+      "seniority": "Seniority",
+      "stack": "Stack técnico",
+      "work_mode": "Modalidad",
+      "salary": "Salario",
+      "low_match": "Poco encaje",
+      "not_hiring": "No es una búsqueda",
+      "removed": "Publicación retirada",
+      "other": "Otro"
+    },
+    "dismissFilters": {
+      "location": "ubicación",
+      "work_mode": "modalidad",
+      "seniority": "seniority",
+      "salary": "salario",
+      "salaryFound": "{{amount}} USD/mes",
+      "historical": "(preferencia anterior)"
+    },
+    "dismissals": {
+      "title": "Descartes",
+      "from": "Desde",
+      "to": "Hasta",
+      "source": "Fuente",
+      "allSources": "Todas",
+      "clearFilters": "Limpiar filtros",
+      "kpis": "Resumen de descartes",
+      "total": "Descartadas",
+      "automatic": "Automáticos",
+      "autoManual": "{{auto}} automáticos · {{manual}} manuales",
+      "topReason": "Motivo principal",
+      "byCategory": "Descartes por categoría",
+      "byCategorySource": "Descartes por categoría y fuente",
+      "weekly": "Descartes por semana",
+      "byFilter": "Filtros que fallaron",
+      "byFilterNote_one": "{{count}} descarte con al menos un filtro; uno puede fallar en varios.",
+      "byFilterNote_other": "{{count}} descartes con al menos un filtro; uno puede fallar en varios.",
+      "filter": "Filtro",
+      "weeklySummary": "{{weeks}} semanas, del {{from}} al {{to}}. Máximo: {{max}} la semana del {{week}}.",
+      "weekOf": "Semana del {{date}}",
+      "week": "Semana",
+      "category": "Categoría",
+      "count": "Descartes",
+      "share": "%",
+      "sources": "Fuentes",
+      "series": "Categorías",
+      "rest": "Resto",
+      "showTable": "Ver tabla",
+      "keywords": "Palabras clave por categoría",
+      "keywordsHelp": "Términos que más distinguen a cada categoría (TF-IDF sobre título y descripción). Entre paréntesis, cuántas publicaciones los mencionan.",
+      "postings_one": "{{count}} publicación",
+      "postings_other": "{{count}} publicaciones",
+      "lowData": "Pocos datos para extraer palabras clave",
+      "noKeywords": "No hay términos que se repitan lo suficiente",
+      "emptyTitle": "Sin descartes en este período",
+      "emptyText": "Cuando descartes oportunidades (o lo hagan las reglas y los filtros), acá vas a ver por qué."
     }
+  },
+  "delta": {
+    "none": "sin comparación"
+  },
+  "interview": {
+    "title": "Entrevista de perfil",
+    "intro": "Un entrevistador con IA te pregunta por tu trayectoria, fase por fase, y propone cambios a tu perfil. No se guarda nada hasta que lo apruebes.",
+    "start": "Empezar entrevista",
+    "starting": "Empezando…",
+    "previous": "Entrevistas anteriores",
+    "noSessions": "Todavía no hay entrevistas.",
+    "sessionName": "Entrevista del {{date}}",
+    "pendingCount": "Propuestas pendientes: {{count}}",
+    "resume": "Continuar",
+    "back": "Todas las entrevistas",
+    "progress": "Progreso de la entrevista",
+    "phaseStatus": {
+      "complete": "completada",
+      "current": "actual",
+      "upcoming": "sin empezar"
+    },
+    "phases": {
+      "identity": "Identidad",
+      "education": "Formación",
+      "experience": "Experiencia",
+      "skills": "Habilidades",
+      "projects": "Proyectos",
+      "behavioral": "Conductual",
+      "goals": "Objetivos",
+      "references": "Referencias",
+      "done": "Terminada"
+    },
+    "chat": {
+      "label": "Chat de la entrevista",
+      "empty": "Saluda para empezar. El entrevistador te pregunta fase por fase y propone cambios en el panel de propuestas.",
+      "interviewer": "Entrevistador",
+      "messageLabel": "Tu respuesta",
+      "placeholder": "Responde la pregunta o cuéntame sobre ti",
+      "hint": "Enter para enviar, Shift+Enter para una nueva línea.",
+      "send": "Enviar",
+      "stop": "Detener",
+      "attach": "Adjuntar PDF o imagen",
+      "thinking": "Pensando…",
+      "status": {
+        "default": "Trabajando…",
+        "get_profile": "Revisando tu perfil…",
+        "propose_profile_change": "Redactando una propuesta…",
+        "set_phase": "Pasando al siguiente tema…",
+        "read_attachment": "Leyendo el archivo…"
+      }
+    },
+    "proposals": {
+      "title": "Propuestas",
+      "empty": "No hay propuestas pendientes. Aparecen aquí a medida que avanza la entrevista.",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "edit": "Editar",
+      "cancel": "Cancelar",
+      "approveEdited": "Aprobar con cambios",
+      "editLabel": "Editar la propuesta",
+      "inferred": "Inferido: verifícalo",
+      "rationale": "Por qué",
+      "emptyValue": "(vacío)",
+      "previous": "Ahora: {{value}}",
+      "removes": "Se eliminará esta entrada:",
+      "unknownRow": "{{target}} #{{id}} (no está en tu perfil actual)",
+      "noChanges": "No cambia nada: tu perfil ya tiene estos valores.",
+      "conflict": "Esta propuesta ya se resolvió en otro lugar. Se actualizó la lista.",
+      "targetMissing": "La entrada que cambia esta propuesta ya no existe, así que se rechazó. Se actualizó la lista.",
+      "invalid": "No se puede aplicar tal como está. Edítala o recházala.",
+      "fixFields": "Corrige los campos marcados y vuelve a aprobar.",
+      "failed": "No se pudo actualizar la propuesta. Inténtalo de nuevo.",
+      "resolved": "Resueltas ({{count}})",
+      "status": {
+        "approved": "Aprobada",
+        "rejected": "Rechazada"
+      }
+    },
+    "targets": {
+      "profile": "Perfil",
+      "experience": "Experiencia",
+      "education": "Formación",
+      "skill": "Habilidad",
+      "project": "Proyecto"
+    },
+    "ops": {
+      "create": "Nueva",
+      "update": "Cambio",
+      "delete": "Borrar"
+    },
+    "fields": {
+      "full_name": "Nombre completo",
+      "headline": "Titular",
+      "email": "Email",
+      "phone": "Teléfono",
+      "location": "Ubicación",
+      "linkedin_url": "URL de LinkedIn",
+      "github_url": "URL de GitHub",
+      "portfolio_url": "URL del portfolio",
+      "summary": "Resumen",
+      "company": "Empresa",
+      "role": "Puesto",
+      "start_date": "Fecha de inicio",
+      "end_date": "Fecha de fin",
+      "description": "Descripción",
+      "highlights": "Logros",
+      "institution": "Institución",
+      "degree": "Título",
+      "name": "Nombre",
+      "category": "Categoría",
+      "level": "Nivel",
+      "url": "URL",
+      "tech": "Tecnologías",
+      "order": "Orden"
+    },
+    "toasts": {
+      "approved": "Propuesta aplicada a tu perfil."
+    },
+    "errors": {
+      "createFailed": "No se pudo empezar la entrevista."
+    },
+    "emptyTitle": "Todavía no hay entrevistas",
+    "emptyBody": "Inicie una y el entrevistador con IA le pregunta por su trayectoria, fase por fase, y propone agregados a su perfil. Nada cambia hasta que lo apruebe."
   }
 }

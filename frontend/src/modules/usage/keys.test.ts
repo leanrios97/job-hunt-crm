@@ -15,4 +15,9 @@ describe('usage in the invalidation registry', () => {
     expect(dependents).toContainEqual(usageKeys.summaries())
     expect(dependents).not.toContainEqual(usageKeys.prices())
   })
+
+  it('refreshes every summary when a profile interview turn ends', () => {
+    // Interview turns are billed under their "interview:<session>" thread.
+    expect(dependentsOf('interview:turn')).toContainEqual(usageKeys.summaries())
+  })
 })

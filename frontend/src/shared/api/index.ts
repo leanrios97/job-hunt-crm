@@ -1,5 +1,5 @@
 export { ApiError, api, http } from './client'
-export { fieldErrors, hasFieldErrors, validationError } from './fieldErrors'
+export { fieldErrors, hasFieldErrors, unmappedErrors, validationError } from './fieldErrors'
 export {
   dependentsOf,
   dependsOn,

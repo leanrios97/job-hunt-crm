@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { useConfirm } from '../shared/ui/useConfirm'
 import { Link, useNavigate, useParams } from 'react-router'
-import { companies, contacts } from '../api/hooks'
+import { companies, CompanyForm } from '../modules/companies'
+import { contacts } from '../modules/contacts'
 import { ApplicationsTable, useApplications } from '../modules/applications'
-import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../components/ui'
-import { LinkedConversations } from '../features/conversations/LinkedConversations'
-import { CompanyForm } from './CompanyForm'
+import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../shared/ui'
+import { LinkedConversations } from '../modules/conversations'
 
 export function CompanyDetailPage() {
   const id = Number(useParams().id)

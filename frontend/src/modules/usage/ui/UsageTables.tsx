@@ -65,6 +65,10 @@ export function TopConversations({ rows, locale }: { rows: UsageSummary['top_con
                   <Link className="btn-link" to="/opportunities">
                     {t('usage.table.opportunityAnalysis', { id: row.subject_id ?? '?' })}
                   </Link>
+                ) : row.origin === 'content' ? (
+                  <Link className="btn-link" to={`/content/projects/${row.subject_id ?? ''}`}>
+                    {t('usage.table.contentIdeas', { id: row.subject_id ?? '?' })}
+                  </Link>
                 ) : row.title ? (
                   <Link className="btn-link" to={`/conversations?search=${encodeURIComponent(row.title)}`}>
                     {row.title}

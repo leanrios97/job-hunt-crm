@@ -1,0 +1,296 @@
+{
+  "common": {
+    "loading": "Cargando…",
+    "saving": "Guardando…",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "all": "Todos",
+    "actions": "Acciones",
+    "retry": "Reintentar",
+    "required": "Este campo es obligatorio.",
+    "exportCsv": "Exportar CSV"
+  },
+  "errors": {
+    "generic": "No se pudo completar la acción. Intente nuevamente."
+  },
+  "fields": {
+    "name": "Nombre",
+    "title": "Título",
+    "description": "Descripción",
+    "shortDescription": "Descripción breve",
+    "topic": "Tema",
+    "noTopic": "Sin tema",
+    "status": "Estado",
+    "date": "Fecha",
+    "platform": "Plataforma",
+    "handle": "Usuario o identificador",
+    "url": "URL",
+    "account": "Cuenta",
+    "chooseAccount": "Elija una cuenta",
+    "format": "Formato",
+    "productionDate": "Fecha de producción",
+    "produced": "Producida",
+    "scheduledAt": "Programada para",
+    "publishedAt": "Publicada el",
+    "variantUrl": "URL de la publicación",
+    "caption": "Texto de la publicación"
+  },
+  "formats": {
+    "reel": "Reel",
+    "photo": "Foto"
+  },
+  "platforms": {
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "linkedin": "LinkedIn",
+    "x": "X",
+    "other": "Otra"
+  },
+  "ideaStatuses": {
+    "proposed": "Propuesta",
+    "accepted": "Aceptada",
+    "discarded": "Descartada",
+    "converted": "Convertida"
+  },
+  "variantStatuses": {
+    "draft": "Borrador",
+    "scheduled": "Programada",
+    "published": "Publicada"
+  },
+  "metricFields": {
+    "views": "Vistas",
+    "likes": "Me gusta",
+    "comments": "Comentarios",
+    "saves": "Guardados",
+    "shares": "Compartidos",
+    "clicks": "Clics"
+  },
+  "overview": {
+    "title": "Resumen de contenido",
+    "weekNav": "Navegación por semana",
+    "previousWeek": "Semana anterior",
+    "thisWeek": "Esta semana",
+    "nextWeek": "Semana siguiente",
+    "range": "Semana del {{from}} al {{to}}",
+    "board": "Tablero de contenido de la semana",
+    "columns": {
+      "produce": "Por producir",
+      "draft": "Borrador",
+      "scheduled": "Programado",
+      "published": "Publicado"
+    },
+    "empty": {
+      "produce": "No hay piezas por producir.",
+      "draft": "No hay borradores.",
+      "scheduled": "No hay publicaciones programadas esta semana.",
+      "published": "Nada publicado esta semana."
+    },
+    "count": "Cantidad:",
+    "overdue": "Atrasado",
+    "noDate": "Sin fecha",
+    "markProduced": "Marcar como producida",
+    "openPiece": "Abrir pieza",
+    "moveTo": "Mover {{title}} a",
+    "moveToPlaceholder": "Mover a…",
+    "move": {
+      "scheduleTitle": "Programar publicación",
+      "scheduleSubmit": "Programar",
+      "publishTitle": "Marcar como publicada",
+      "publishSubmit": "Marcar publicada"
+    },
+    "dnd": {
+      "handle": "Arrastrar {{title}}",
+      "instructions": "Para mover una tarjeta, presione Espacio o Enter sobre su control de arrastre, elija la columna con las flechas y presione Espacio o Enter para soltarla. Escape cancela el movimiento.",
+      "start": "Se tomó {{title}}.",
+      "over": "{{title}} está sobre la columna {{column}}.",
+      "notOver": "{{title}} no está sobre ninguna columna válida.",
+      "end": "{{title}} se soltó en la columna {{column}}.",
+      "endNoTarget": "{{title}} volvió a su columna.",
+      "cancel": "Se canceló el movimiento de {{title}}."
+    }
+  },
+  "projects": {
+    "title": "Proyectos",
+    "new": "Nuevo proyecto",
+    "edit": "Editar proyecto",
+    "empty": "Todavía no hay proyectos. Cree el primero para empezar.",
+    "deleteTitle": "Eliminar proyecto",
+    "deleteMessage": "Se eliminará el proyecto \"{{name}}\". También se eliminarán sus cuentas, temas, ideas, piezas y publicaciones. Esta acción no se puede deshacer."
+  },
+  "project": {
+    "tabs": "Secciones del proyecto",
+    "published": "Publicaciones",
+    "pieces": "Piezas",
+    "ideas": "Ideas",
+    "topics": "Temas",
+    "accounts": "Cuentas"
+  },
+  "published": {
+    "empty": "Todavía no hay publicaciones registradas en este proyecto.",
+    "piece": "Pieza",
+    "account": "Cuenta",
+    "publishedAt": "Publicada",
+    "metricsDate": "Métricas al",
+    "noMetrics": "Sin métricas",
+    "loadMetrics": "Cargar métricas",
+    "openPost": "Abrir",
+    "registerCta": "Registrar publicada",
+    "emptyHint": "Cargue lo que ya publicó en unos pocos pasos, o planifique lo próximo."
+  },
+  "accounts": {
+    "new": "Nueva cuenta",
+    "edit": "Editar cuenta",
+    "empty": "Todavía no hay cuentas en este proyecto.",
+    "deleteTitle": "Eliminar cuenta",
+    "deleteMessage": "Se eliminará la cuenta {{handle}} y las publicaciones asociadas a ella."
+  },
+  "topics": {
+    "new": "Nuevo tema",
+    "edit": "Editar tema",
+    "empty": "Todavía no hay temas en este proyecto.",
+    "pieces": "Piezas",
+    "published": "Publicaciones",
+    "lastPublished": "Última publicación",
+    "averageViews": "Vistas promedio",
+    "byFormat": "Por formato",
+    "deleteTitle": "Eliminar tema",
+    "deleteMessage": "Se eliminará el tema \"{{name}}\". Sus piezas e ideas quedarán sin tema."
+  },
+  "pieces": {
+    "new": "Nueva pieza",
+    "edit": "Editar pieza",
+    "empty": "Todavía no hay piezas en este proyecto.",
+    "producedToggle": "Producida: {{title}}",
+    "deleteTitle": "Eliminar pieza",
+    "deleteMessage": "Se eliminará la pieza \"{{title}}\" con todas sus publicaciones y métricas."
+  },
+  "piece": {
+    "edit": "Editar pieza",
+    "delete": "Eliminar pieza",
+    "markPending": "Marcar como pendiente",
+    "produced": "Producida",
+    "pending": "Pendiente de producción"
+  },
+  "ideas": {
+    "new": "Nueva idea",
+    "edit": "Editar idea",
+    "empty": "Todavía no hay ideas en este proyecto.",
+    "emptyFiltered": "No hay ideas con ese estado.",
+    "accept": "Aceptar",
+    "discard": "Descartar",
+    "reopen": "Volver a proponer",
+    "convert": "Convertir en pieza",
+    "viewPiece": "Ver pieza",
+    "deleteTitle": "Eliminar idea",
+    "deleteMessage": "Se eliminará la idea \"{{title}}\".",
+    "ai": {
+      "button": "Sugerir ideas con IA",
+      "loading": "Generando ideas…",
+      "badge": "IA",
+      "budget": "Quedan {{remaining}} de {{cap}} hoy",
+      "capReached": "Se alcanzó el tope diario de gasto en IA. Pruebe de nuevo mañana.",
+      "inProgress": "Ya hay una sugerencia en curso. Intente nuevamente en un momento.",
+      "failed": "No se pudieron generar ideas. Intente nuevamente más tarde."
+    }
+  },
+  "variants": {
+    "title": "Publicaciones por plataforma",
+    "new": "Nueva publicación",
+    "edit": "Editar publicación",
+    "empty": "Esta pieza todavía no tiene publicaciones.",
+    "noAccounts": "Primero cree una cuenta en la pestaña Cuentas del proyecto.",
+    "noMetrics": "Sin métricas cargadas.",
+    "open": "Abrir publicación",
+    "metrics": "Métricas",
+    "scheduled": "Programada: {{date}}",
+    "published": "Publicada: {{date}}",
+    "deleteTitle": "Eliminar publicación",
+    "deleteMessage": "Se eliminará la publicación en {{account}} junto con sus métricas."
+  },
+  "metrics": {
+    "title": "Métricas · {{label}}",
+    "empty": "Todavía no hay métricas cargadas.",
+    "latest": "Última carga: {{date}}",
+    "latestInline": "Última carga {{date}}:",
+    "newSnapshot": "Nueva carga de métricas",
+    "editing": "Editar la carga del {{date}}",
+    "save": "Guardar métricas",
+    "invalid": "Ingrese un número entero mayor o igual a 0.",
+    "deleteTitle": "Eliminar carga de métricas",
+    "deleteMessage": "Se eliminará la carga del {{date}}."
+  },
+  "notifications": {
+    "publicationDueToday": "Publicación para hoy: {{title}}",
+    "publicationOverdue": "Publicación atrasada: {{title}}",
+    "productionOverdue": "Producción atrasada: {{title}}",
+    "fallback": "Contenido: {{title}}"
+  },
+  "toasts": {
+    "projectSaved": "Proyecto guardado.",
+    "projectDeleted": "Proyecto eliminado.",
+    "accountSaved": "Cuenta guardada.",
+    "accountDeleted": "Cuenta eliminada.",
+    "topicSaved": "Tema guardado.",
+    "topicDeleted": "Tema eliminado.",
+    "pieceSaved": "Pieza guardada.",
+    "pieceDeleted": "Pieza eliminada.",
+    "pieceProduced": "Pieza marcada como producida.",
+    "ideaSaved": "Idea guardada.",
+    "ideaUpdated": "Idea actualizada.",
+    "ideaConverted": "Idea convertida en pieza.",
+    "ideasSuggested": "Se agregaron ideas nuevas.",
+    "ideaDeleted": "Idea eliminada.",
+    "variantSaved": "Publicación guardada.",
+    "variantDeleted": "Publicación eliminada.",
+    "metricsSaved": "Métricas guardadas.",
+    "metricsDeleted": "Carga de métricas eliminada.",
+    "publicationRegistered": "Publicación registrada.",
+    "publicationPlanned": "Publicación planificada.",
+    "variantMoved": "Publicación movida a {{column}}."
+  },
+  "wizard": {
+    "published": {
+      "title": "Registrar publicada"
+    },
+    "planned": {
+      "title": "Planificar"
+    },
+    "steps": {
+      "published": {
+        "what": "Qué es",
+        "where": "Dónde y cuándo",
+        "metrics": "Métricas"
+      },
+      "planned": {
+        "what": "Qué",
+        "when": "Cuándo"
+      }
+    },
+    "progress": "Paso {{current}} de {{total}}: {{title}}",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "skipMetrics": "Omitir métricas y guardar",
+    "project": "Proyecto",
+    "chooseProject": "Elija un proyecto",
+    "fromIdea": "Partir de una idea aceptada",
+    "noIdea": "Ninguna, empezar de cero",
+    "fromIdeaHint": "Se convertirá en pieza al guardar.",
+    "newTopic": "Crear tema nuevo",
+    "topicName": "Nombre del tema",
+    "createTopic": "Crear tema",
+    "noAccounts": "Este proyecto todavía no tiene cuentas. Cree la primera para continuar.",
+    "createAccount": "Crear cuenta",
+    "plannedAt": "Publicación planificada",
+    "metricsHint": "Opcional: complete solo lo que tenga a mano. Puede cargar o corregir las métricas más tarde."
+  },
+  "stepErrors": {
+    "required": "Este campo es obligatorio.",
+    "invalidUrl": "Ingrese una URL válida que empiece con http:// o https://.",
+    "invalidMetric": "Ingrese un número entero mayor o igual a 0.",
+    "productionAfterPublication": "La producción no puede ser posterior a la publicación."
+  }
+}

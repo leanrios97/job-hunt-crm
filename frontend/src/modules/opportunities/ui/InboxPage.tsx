@@ -1,49 +1,111 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../../shared/api'
 import { useToast } from '../../../shared/feedback'
 import { Empty, ErrorMessage, PageHeader, Pagination, Skeleton, SkeletonRegion, Tabs } from '../../../shared/ui'
 import { useOpportunities, useOpportunitySummary, useRunSearch } from '../hooks'
-import { runStatus } from '../model/describe'
-import { OPPORTUNITY_STATUSES, type ApplyResult, type OpportunityStatus, type OpportunitySummary, type Ordering } from '../model/types'
+import { linkedinStatus, postsPendingText, runStatus } from '../model/describe'
+import { orderingParts, parseOrdering, parseView, type InboxView } from '../model/ordering'
+import { parseKindParam, parseSourceParam, runRequestSources } from '../model/sources'
+import {
+  OPPORTUNITY_STATUSES,
+  type ApplyResult,
+  type FetchRun,
+  type OpportunityKind,
+  type OpportunityStatus,
+  type OpportunitySummary,
+  type Ordering,
+  type SourceOutcome,
+} from '../model/types'
+import { KindFilter, SourceFilter } from './InboxFilters'
 import { OpportunityCard } from './OpportunityCard'
+import { OpportunityGrid } from './OpportunityGrid'
 import { PreferencesPanel } from './PreferencesPanel'
+import { RunResultList, RunSourcesSelect } from './RunControls'
+import { useRunSources } from './useRunSources'
 
 const PAGE_SIZE = 25
+/** The cards' sort presets; any other order (picked in the grid) is added as one more option. */
 const ORDERINGS: { value: Ordering; key: 'opportunities.sort.score' | 'opportunities.sort.date' }[] = [
   { value: '-score', key: 'opportunities.sort.score' },
   { value: '-published_at', key: 'opportunities.sort.date' },
 ]
-
-const isOrdering = (value: string | null): value is Ordering => ORDERINGS.some((o) => o.value === value)
 
 /** The opportunities inbox: postings found by the daily search, by status. */
 export function InboxPage() {
   const { t, i18n } = useTranslation()
   const toast = useToast()
   const [params, setParams] = useSearchParams()
-  const summary = useOpportunitySummary()
+  // Filters live in the URL; invalid values fall back to "no filter".
+  const sources = parseSourceParam(params.get('source'))
+  const sourceParam = sources.join(',')
+  const kind = parseKindParam(params.get('kind'))
+  const summary = useOpportunitySummary(sourceParam ? { source: sourceParam } : {})
   const run = useRunSearch()
+  const [runSources, setRunSources] = useRunSources()
+  const [outcomes, setOutcomes] = useState<SourceOutcome[] | null>(null)
+  const [runError, setRunError] = useState<unknown>(null)
   const [applied, setApplied] = useState<ApplyResult | null>(null)
-  const counts = summary.data?.counts
-  const total = counts ? OPPORTUNITY_STATUSES.reduce((sum, s) => sum + counts[s], 0) : null
+  // The summary's counts already follow the source filter; the kind narrows them further.
+  const allCounts = summary.data?.counts
+  const counts = kind ? (summary.data?.by_kind?.[kind] ?? allCounts) : allCounts
+  const total = allCounts ? OPPORTUNITY_STATUSES.reduce((sum, s) => sum + allCounts[s], 0) : null
   const [prefsOpen, setPrefsOpen] = useState(false)
-  const requested = params.get('sort')
-  const ordering: Ordering = isOrdering(requested) ? requested : '-score'
-  // Nothing found yet: the preferences are the first thing to fill in.
-  const showPrefs = prefsOpen || total === 0
+  // The order is the API's `ordering`, applied on the server to the whole (paginated) result set.
+  const ordering = parseOrdering(params.get('sort'))
+  const view = parseView(params.get('view'))
+  // The page belongs to the tab it was picked on: another tab starts on the first one. Changing a
+  // filter or the order goes back to it in their handlers, so the list stays mounted and keeps
+  // showing the previous rows while the new ones load.
+  const activeStatus = params.get('status')
+  const [paging, setPaging] = useState({ status: activeStatus, page: 1 })
+  const page = paging.status === activeStatus ? paging.page : 1
+  const setPage = (next: number) => setPaging({ status: activeStatus, page: next })
+  // Nothing stored at all (not just nothing under the source filter): the preferences come first.
+  const nothingYet = total === 0 && sources.length === 0
+  const showPrefs = prefsOpen || nothingYet
+  const lng = i18n.resolvedLanguage
+  const linkedin = summary.data ? linkedinStatus(summary.data.latest_linkedin_run, undefined, lng) : null
+  // Stored posts the model has not read yet are part of the LinkedIn Posts line.
+  const linkedinPosts = summary.data
+    ? [
+        linkedinStatus(summary.data.latest_linkedin_post_run, undefined, lng, 'posts'),
+        postsPendingText(summary.data.posts_pending_analysis, lng),
+      ]
+        .filter(Boolean)
+        .join(' · ') || null
+    : null
 
   async function searchNow() {
+    setRunError(null)
+    setOutcomes(null)
     try {
-      const result = await run.mutateAsync()
-      if (result.ok) toast.success(t('opportunities.run.result', { count: result.new_count }))
-      else toast.error(runStatus(result, undefined, i18n.resolvedLanguage))
+      const result = await run.mutateAsync(runRequestSources(runSources))
+      if (result.sources?.length) {
+        setOutcomes(result.sources)
+        const searched = result.sources.filter((o) => o.status === 'ran' || o.status === 'partial')
+        if (searched.length) toast.success(t('opportunities.run.result', { count: searched.reduce((sum, o) => sum + o.new_count, 0) }))
+      } else if (result.ok === false) toast.error(runStatus(result as FetchRun, undefined, lng))
+      else toast.success(t('opportunities.run.result', { count: result.new_count ?? 0 }))
     } catch (error) {
-      toast.error(
-        error instanceof ApiError && error.status === 409 ? t('opportunities.run.inProgress') : error instanceof Error ? error.message : t('errors.generic'),
-      )
+      if (error instanceof ApiError && error.status === 400) setRunError(error)
+      else toast.error(error instanceof ApiError && error.status === 409 ? t('opportunities.run.inProgress') : error instanceof Error ? error.message : t('errors.generic'))
     }
+  }
+
+  function setFilter(name: 'source' | 'kind' | 'view', value: string) {
+    // The view only changes how the same page looks.
+    if (name !== 'view') setPage(1)
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value) next.set(name, value)
+        else next.delete(name)
+        return next
+      },
+      { replace: true },
+    )
   }
 
   // The toast says what happened; the notice below keeps the link to the application.
@@ -53,6 +115,7 @@ export function InboxPage() {
   }
 
   function setOrdering(value: Ordering) {
+    setPage(1)
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -69,18 +132,38 @@ export function InboxPage() {
         title={t('opportunities.title')}
         actions={
           <>
-            <button type="button" className="btn" aria-expanded={showPrefs} onClick={() => setPrefsOpen((v) => !v)} disabled={total === 0}>
-              {showPrefs ? t('opportunities.hidePreferences') : t('opportunities.preferences')}
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => void searchNow()} disabled={run.isPending}>
-              {run.isPending ? t('opportunities.searching') : t('opportunities.searchNow')}
-            </button>
+            <div className="flex flex-wrap items-end gap-2">
+              <button type="button" className="btn" aria-expanded={showPrefs} onClick={() => setPrefsOpen((v) => !v)} disabled={nothingYet}>
+                {showPrefs ? t('opportunities.hidePreferences') : t('opportunities.preferences')}
+              </button>
+              <RunSourcesSelect selected={runSources} onChange={setRunSources} disabled={run.isPending} />
+              <button type="button" className="btn btn-primary" onClick={() => void searchNow()} disabled={run.isPending}>
+                {run.isPending ? t('opportunities.searching') : t('opportunities.searchNow')}
+              </button>
+            </div>
           </>
         }
       />
       <p role="status" className="-mt-2 mb-4 text-sm text-slate-600">
         {summary.data ? runStatus(summary.data.latest_run, undefined, i18n.resolvedLanguage) : ' '}
       </p>
+      {(linkedin || linkedinPosts) && (
+        <div className="-mt-3 mb-4 space-y-0.5 text-sm text-slate-600">
+          {linkedin && <p>{linkedin}</p>}
+          {linkedinPosts && <p>{linkedinPosts}</p>}
+        </div>
+      )}
+      {run.isPending && (
+        <p role="status" className="mb-4 text-sm text-slate-600">
+          {t('opportunities.run.progress')}
+        </p>
+      )}
+      {runError !== null && (
+        <div className="mb-4">
+          <ErrorMessage error={runError} />
+        </div>
+      )}
+      {outcomes && <RunResultList outcomes={outcomes} onClose={() => setOutcomes(null)} />}
 
       {showPrefs && <PreferencesPanel onSaved={() => setPrefsOpen(false)} />}
 
@@ -98,17 +181,16 @@ export function InboxPage() {
         </div>
       )}
 
-      <div className="mb-3 flex items-center justify-end gap-2 text-sm">
-        <label htmlFor="opportunity-sort" className="text-slate-600">
-          {t('opportunities.sort.label')}
-        </label>
-        <select id="opportunity-sort" className="input w-auto" value={ordering} onChange={(e) => setOrdering(e.target.value as Ordering)}>
-          {ORDERINGS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {t(o.key)}
-            </option>
-          ))}
-        </select>
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3 text-sm">
+        <div className="flex flex-wrap items-end gap-3">
+          <KindFilter kind={kind} onChange={(value) => setFilter('kind', value)} />
+          <SourceFilter selected={sources} counts={summary.data?.by_source} onChange={(value) => setFilter('source', value)} />
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          {/* The grid sorts from its column headers; the cards from this control. */}
+          {view === 'cards' && <SortSelect ordering={ordering} onChange={setOrdering} />}
+          <ViewToggle view={view} onChange={(value) => setFilter('view', value === 'grid' ? 'grid' : '')} />
+        </div>
       </div>
 
       <Tabs
@@ -120,7 +202,21 @@ export function InboxPage() {
             id: status,
             label: counts ? t('opportunities.tabCount', { label, count: counts[status] }) : label,
             content: (
-              <OpportunityList key={`${status}${ordering}`} status={status} ordering={ordering} ai={summary.data?.ai} thresholds={summary.data?.score_thresholds} empty={total === 0} onApplied={onApplied} />
+              <OpportunityList
+                key={status}
+                status={status}
+                page={page}
+                onPage={setPage}
+                ordering={ordering}
+                view={view}
+                onSort={setOrdering}
+                kind={kind}
+                source={sourceParam}
+                ai={summary.data?.ai}
+                thresholds={summary.data?.score_thresholds}
+                empty={nothingYet}
+                onApplied={onApplied}
+              />
             ),
           }
         })}
@@ -131,7 +227,15 @@ export function InboxPage() {
 
 interface ListProps {
   status: OpportunityStatus
+  page: number
+  onPage: (page: number) => void
   ordering: Ordering
+  view: InboxView
+  onSort: (ordering: Ordering) => void
+  /** '' for every kind. */
+  kind: OpportunityKind | ''
+  /** Comma-separated source keys; '' for every source. */
+  source: string
   ai?: OpportunitySummary['ai']
   thresholds?: OpportunitySummary['score_thresholds']
   /** Nothing in any status yet: the first-run message instead of the per-status one. */
@@ -139,25 +243,30 @@ interface ListProps {
   onApplied: (result: ApplyResult) => void
 }
 
-function OpportunityList({ status, ordering, ai, thresholds, empty, onApplied }: ListProps) {
+function OpportunityList({ status, page, onPage, ordering, view, onSort, kind, source, ai, thresholds, empty, onApplied }: ListProps) {
   const { t } = useTranslation()
-  const [page, setPage] = useState(1)
-  const list = useOpportunities({ status, ordering, page: String(page) })
+  const list = useOpportunities({ status, ordering, ...(kind && { kind }), ...(source && { source }), page: String(page) })
 
   if (list.error) return <ErrorMessage error={list.error} />
   if (!list.data) return <ListSkeleton />
   if (list.data.count === 0) return <Empty>{empty ? t('opportunities.empty') : t(`opportunities.emptyStatus.${status}`)}</Empty>
+  // A new order, filter or page is loading: the previous rows stay, dimmed, instead of a skeleton.
+  const refreshing = list.isPlaceholderData
   return (
-    <>
-      <ul aria-label={t('opportunities.card.listLabel')} className="space-y-3">
-        {list.data.results.map((opportunity) => (
-          <li key={opportunity.id}>
-            <OpportunityCard opportunity={opportunity} ai={ai} thresholds={thresholds} onApplied={onApplied} />
-          </li>
-        ))}
-      </ul>
-      {list.data.count > PAGE_SIZE && <Pagination page={page} count={list.data.count} pageSize={PAGE_SIZE} onPage={setPage} />}
-    </>
+    <div aria-busy={refreshing} className={`transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
+      {view === 'grid' ? (
+        <OpportunityGrid items={list.data.results} ordering={ordering} onSort={onSort} ai={ai} thresholds={thresholds} onApplied={onApplied} />
+      ) : (
+        <ul aria-label={t('opportunities.card.listLabel')} className="space-y-3">
+          {list.data.results.map((opportunity) => (
+            <li key={opportunity.id}>
+              <OpportunityCard opportunity={opportunity} ai={ai} thresholds={thresholds} onApplied={onApplied} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.data.count > PAGE_SIZE && <Pagination page={page} count={list.data.count} pageSize={PAGE_SIZE} onPage={onPage} />}
+    </div>
   )
 }
 
@@ -175,5 +284,61 @@ function ListSkeleton() {
         ))}
       </div>
     </SkeletonRegion>
+  )
+}
+
+/** "Sort by" for the cards: the presets, plus the current order when the grid picked another one. */
+function SortSelect({ ordering, onChange }: { ordering: Ordering; onChange: (ordering: Ordering) => void }) {
+  const { t } = useTranslation()
+  const custom = ORDERINGS.some((o) => o.value === ordering) ? null : orderingParts(ordering)
+  return (
+    <div className="flex items-center gap-2">
+      <label htmlFor="opportunity-sort" className="text-slate-600">
+        {t('opportunities.sort.label')}
+      </label>
+      <select id="opportunity-sort" className="input w-auto" value={ordering} onChange={(e) => onChange(parseOrdering(e.target.value))}>
+        {ORDERINGS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {t(o.key)}
+          </option>
+        ))}
+        {custom && (
+          <option value={ordering}>
+            {t('opportunities.sort.custom', {
+              column: t(`opportunities.grid.${custom.field}`),
+              direction: t(custom.descending ? 'opportunities.sort.descending' : 'opportunities.sort.ascending'),
+            })}
+          </option>
+        )}
+      </select>
+    </div>
+  )
+}
+
+const VIEW_OPTIONS: readonly InboxView[] = ['cards', 'grid']
+
+/** Segmented "Cards / Grid" control; the choice lives in `?view=`. */
+function ViewToggle({ view, onChange }: { view: InboxView; onChange: (view: InboxView) => void }) {
+  const { t } = useTranslation()
+  const labelId = useId()
+  return (
+    <div>
+      <span id={labelId} className="field-label">
+        {t('opportunities.view.label')}
+      </span>
+      <div role="group" aria-labelledby={labelId} className="inline-flex overflow-hidden rounded-md border border-slate-300">
+        {VIEW_OPTIONS.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={view === value}
+            className={`px-3 py-1.5 text-sm ${view === value ? 'bg-sky-700 font-medium text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
+            onClick={() => onChange(value)}
+          >
+            {t(`opportunities.view.${value}`)}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

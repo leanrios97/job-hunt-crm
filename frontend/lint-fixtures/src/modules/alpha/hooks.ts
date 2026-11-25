@@ -1,8 +1,8 @@
-// Outside ui/, a module may call the HTTP client, but not reach into app/, another module or legacy code.
+// Outside api.ts and ui/, a module reaches neither the HTTP client, app/, pages/ nor another module's internals.
 import { http } from '../../shared/api/client'
+import { api } from '../../shared/api'
 import { appSettingsKey } from '../settings/keys'
 import { router } from '../../app/router'
-import type { Contact } from '../../api/types'
+import { DashboardPage } from '../../pages/DashboardPage'
 
-export type Used = Contact
-export const used = [http, appSettingsKey, router]
+export const used = [http, api, appSettingsKey, router, DashboardPage]

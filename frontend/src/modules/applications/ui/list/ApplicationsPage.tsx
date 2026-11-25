@@ -6,7 +6,7 @@ import { useDebouncedFilter, useUrlFilters, type UrlFilters } from '../../../../
 import { Empty, ErrorMessage, MultiSelect, PageHeader, Pagination, SelectField, TableSkeleton, TextField } from '../../../../shared/ui'
 import { companies } from '../../../companies'
 import { useApplications } from '../../hooks'
-import { contacts } from '../../legacy'
+import { contacts } from '../../../contacts'
 import { VIEW_PARAM, useViewMode, type ViewMode } from '../board/useViewMode'
 import { ApplicationsTable } from './ApplicationsTable'
 import { LazyBoard } from './LazyBoard'
@@ -22,6 +22,7 @@ const FILTER_KEYS = [
   'applied_at_after',
   'applied_at_before',
   'is_stale',
+  'ghosted',
   'has_next_action',
   'ordering',
   'page',
@@ -88,6 +89,16 @@ export function ApplicationsPage() {
           ]}
           value={filters.is_stale}
           onChange={(e) => update({ is_stale: e.target.value })}
+        />
+        <SelectField
+          label={t('applications.response')}
+          emptyLabel={t('common.any')}
+          options={[
+            { value: 'true', label: t('applications.ghostedOnly') },
+            { value: 'false', label: t('applications.notGhosted') },
+          ]}
+          value={filters.ghosted}
+          onChange={(e) => update({ ghosted: e.target.value })}
         />
         <SelectField
           label={t('common.source')}

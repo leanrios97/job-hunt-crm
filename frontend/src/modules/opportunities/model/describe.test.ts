@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import i18n from '../../../shared/i18n'
-import { addKeywords, buildFacts, reasonText, relativeTime, runStatus } from './describe'
+import { addKeywords, buildFacts, linkedinStatus, postsPendingText, reasonText, relativeTime, runStatus } from './describe'
 import type { FetchRun } from './types'
 
 const NOW = new Date('2026-11-05T15:00:00Z')
@@ -68,9 +68,67 @@ describe('opportunity descriptions', () => {
     )
   })
 
+  it('summarizes the LinkedIn run, and says nothing without one', () => {
+    const linkedin = (extra: Partial<FetchRun> = {}) => run({ source: 'linkedin', ...extra })
+    expect(linkedinStatus(null, NOW, 'es')).toBeNull()
+    expect(linkedinStatus(undefined, NOW, 'es')).toBeNull()
+    expect(linkedinStatus(linkedin(), NOW, 'es')).toBe('LinkedIn: hace 3 horas · 12 nuevas')
+    expect(linkedinStatus(linkedin({ new_count: 1 }), NOW, 'en')).toBe('LinkedIn: 3 hours ago · 1 new')
+    expect(linkedinStatus(linkedin({ finished_at: null, ok: false }), NOW, 'en')).toBe('LinkedIn: search in progress')
+  })
+
+  it.each([
+    ['source_error', 'LinkedIn: 3 hours ago · could not be read'],
+    ['rate_limited', 'LinkedIn: 3 hours ago · asked to slow down, it will retry later'],
+    ['time_budget', 'LinkedIn: 3 hours ago · stopped for time, the rest comes next time'],
+    ['unexpected', 'LinkedIn: 3 hours ago · unexpected error'],
+  ] as const)('maps the %s failure to a short text', (code, expected) => {
+    expect(linkedinStatus(run({ source: 'linkedin', ok: false, fetched_count: 0, error_code: code, error: 'x' }), NOW, 'en')).toBe(expected)
+  })
+
+  it('shows a run that fetched items but had an error as partial, not as a failure', () => {
+    const partial = run({ source: 'linkedin', ok: false, error_code: 'source_error', fetched_count: 191, new_count: 133, error: 'ia: HTTP 401 SECRET' })
+    expect(linkedinStatus(partial, NOW, 'en')).toBe('LinkedIn: 3 hours ago · partial, 133 new; some keywords were skipped')
+    expect(linkedinStatus(partial, NOW, 'es')).toBe('LinkedIn: hace 3 horas · parcial, 133 nuevas; se omitieron algunas palabras clave')
+    expect(linkedinStatus(run({ ...partial, new_count: 1 }), NOW, 'en')).toBe('LinkedIn: 3 hours ago · partial, 1 new; some keywords were skipped')
+    expect(linkedinStatus(partial, NOW, 'en')).not.toMatch(/SECRET|HTTP/)
+    expect(linkedinStatus({ ...partial, fetched_count: 0 }, NOW, 'en')).toBe('LinkedIn: 3 hours ago · could not be read')
+  })
+
+  it('never shows the raw backend error text of a LinkedIn failure', () => {
+    const secret = 'python: HTTP 401 apify_api_SECRET'
+    for (const code of ['source_error', 'rate_limited', 'time_budget', 'unexpected', 'stale'] as const) {
+      expect(linkedinStatus(run({ ok: false, fetched_count: 0, error_code: code, error: secret }), NOW, 'en')).not.toMatch(/SECRET|HTTP/)
+    }
+  })
+
+  it('summarizes the LinkedIn Posts run with its own label, and says nothing without one', () => {
+    const posts = (extra: Partial<FetchRun> = {}) => run({ source: 'linkedin_post', ...extra })
+    expect(linkedinStatus(null, NOW, 'en', 'posts')).toBeNull()
+    expect(linkedinStatus(posts(), NOW, 'es', 'posts')).toBe('LinkedIn Posts: hace 3 horas · 12 nuevas')
+    expect(linkedinStatus(posts({ new_count: 1 }), NOW, 'en', 'posts')).toBe('LinkedIn Posts: 3 hours ago · 1 new')
+    expect(linkedinStatus(posts({ finished_at: null, ok: false }), NOW, 'en', 'posts')).toBe('LinkedIn Posts: search in progress')
+    const partial = posts({ ok: false, error_code: 'source_error', fetched_count: 9, new_count: 4, error: 'SECRET' })
+    expect(linkedinStatus(partial, NOW, 'en', 'posts')).toBe('LinkedIn Posts: 3 hours ago · partial, 4 new; some searches were skipped')
+    const failed = posts({ ok: false, error_code: 'rate_limited', fetched_count: 0, error: 'apify_api_SECRET' })
+    expect(linkedinStatus(failed, NOW, 'en', 'posts')).toBe('LinkedIn Posts: 3 hours ago · asked to slow down, it will retry later')
+    expect(linkedinStatus(failed, NOW, 'en', 'posts')).not.toMatch(/SECRET/)
+  })
+
   it('adds typed keywords once, split by commas', () => {
     expect(addKeywords(['python'], ' React, python ,, IA ')).toEqual(['python', 'React', 'IA'])
     expect(addKeywords(['Python'], 'python')).toEqual(['Python'])
+  })
+})
+
+describe('postsPendingText', () => {
+  it('says how many stored posts wait for their analysis, with plurals, and nothing for none', () => {
+    expect(postsPendingText(0, 'en')).toBeNull()
+    expect(postsPendingText(undefined, 'en')).toBeNull()
+    expect(postsPendingText(1, 'en')).toBe('1 post waiting for analysis')
+    expect(postsPendingText(7, 'en')).toBe('7 posts waiting for analysis')
+    expect(postsPendingText(1, 'es')).toBe('1 post esperando análisis')
+    expect(postsPendingText(7, 'es')).toBe('7 posts esperando análisis')
   })
 })
 

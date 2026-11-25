@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Company } from '../../../companies'
-import { NewContactDialog, type Contact, type PickerContact } from '../../legacy'
+import { NewContactDialog, type Contact, type PickerContact } from '../../../contacts'
 
 interface ProspectContactFieldProps {
   /** Selected contact id as a string, or '' for none (form state convention). */

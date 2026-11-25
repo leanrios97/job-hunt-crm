@@ -188,3 +188,15 @@
     transform: translateY(0);
   }
 }
+
+/* Side drawer entrance; only applied through `motion-safe:`. */
+@keyframes drawer-in {
+  from {
+    transform: translateX(1.5rem);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}

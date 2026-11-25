@@ -82,6 +82,41 @@ export function runStatus(run: FetchRun | null, now: Date = new Date(), lng?: st
   return parts.join(' · ')
 }
 
+const LINKEDIN_ERRORS = ['source_error', 'rate_limited', 'time_budget', 'unexpected', 'stale'] as const
+
+/**
+ * The compact LinkedIn line ("LinkedIn: hace 3 h · 5 nuevas"), or null when LinkedIn has never
+ * run (no token, or nothing yet). A failure shows a short translated reason only: the run's raw
+ * `error` text is never displayed. `kind` picks the LinkedIn Jobs (default) or LinkedIn Posts line.
+ */
+export function linkedinStatus(
+  run: FetchRun | null | undefined,
+  now: Date = new Date(),
+  lng?: string,
+  kind: 'jobs' | 'posts' = 'jobs',
+): string | null {
+  if (!run) return null
+  const l = lang(lng)
+  const ns = kind === 'posts' ? 'opportunities.linkedinPosts' : 'opportunities.linkedin'
+  if (!run.finished_at) return i18n.t(`${ns}.running`, { lng: l })
+  const when = relativeTime(run.started_at, now, l)
+  if (run.ok) return i18n.t(`${ns}.ok`, { when, count: run.new_count, lng: l })
+  // Items were fetched, so the run is a partial success (some keywords failed or were skipped).
+  if (run.fetched_count > 0) return i18n.t(`${ns}.partial`, { when, count: run.new_count, lng: l })
+  const code = LINKEDIN_ERRORS.find((known) => known === run.error_code) ?? 'unexpected'
+  return i18n.t(`${ns}.failed`, {
+    when,
+    reason: i18n.t(`${ns}.errors.${code}`, { lng: l }),
+    lng: l,
+  })
+}
+
+/** "3 posts waiting for analysis" (stored posts the model has not read yet), or null when none wait. */
+export function postsPendingText(count: number | undefined, lng?: string): string | null {
+  if (!count || count < 1) return null
+  return i18n.t('opportunities.linkedinPosts.pending', { count, lng: lang(lng) })
+}
+
 /** `current` plus the comma-separated keywords in `typed`, each once (case-insensitive). */
 export function addKeywords(current: readonly string[], typed: string): string[] {
   const result = [...current]

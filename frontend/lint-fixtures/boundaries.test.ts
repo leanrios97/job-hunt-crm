@@ -37,14 +37,18 @@ const reported = (file: string) =>
     .sort()
 
 const APP = 'Modules must not import app/: the app composes modules, not the other way round.'
+const PAGES = 'Modules must not import pages/: pages compose modules, not the other way round.'
 const DEEP = 'Import another module only through its public API (modules/<name>, i.e. its index).'
-const HTTP = "UI must not call the HTTP client directly; go through the module's hooks."
-const SHARED = 'shared/ is domain-free: it must not import app/, modules or legacy domain folders.'
-const LEGACY = 'Import a module only through its public API (modules/<name> or modules/<name>/index).'
-const VIA_LEGACY_TS = 'Modules reach legacy code (api/, features/, pages/, components/) only through their legacy.ts.'
+const HTTP_UI = "UI must not call the HTTP client directly; go through the module's hooks."
+const HTTP_NONUI = "Only a module's api.ts may call the HTTP client; hooks and models go through it."
+const HTTP_SHARED_UI = "UI must not call the HTTP client directly; go through a module's hooks."
+const SHARED = 'shared/ is domain-free: it must not import app/, pages/ or modules.'
+const PUBLIC = 'Import a module only through its public API (modules/<name> or modules/<name>/index).'
+
+const FETCH_HELP = 'Use a local variable or function parameter instead of the restricted global.'
 
 describe('import boundaries (oxlint)', () => {
-  it('module UI: no deep imports, no app/, no HTTP client, no legacy code', () => {
+  it('module UI: no deep imports, no app/ or pages/, no HTTP client, no fetch', () => {
     expect(reported('modules/alpha/ui/Violations.tsx')).toEqual(
       [
         `../../catalogs/hooks -> ${DEEP}`,
@@ -53,41 +57,64 @@ describe('import boundaries (oxlint)', () => {
         `../../companies/ui/QuickAddCompany -> ${DEEP}`,
         `../../prospects/hooks -> ${DEEP}`,
         `../../../app/router -> ${APP}`,
-        `../../../shared/api/client -> ${HTTP}`,
-        `../../../api/hooks -> ${VIA_LEGACY_TS}`,
-        `../../../features/contacts/ContactsPicker -> ${VIA_LEGACY_TS}`,
-        `../../../components/Modal -> ${VIA_LEGACY_TS}`,
-        `../../../pages/DashboardPage -> ${VIA_LEGACY_TS}`,
+        `../../../pages/DashboardPage -> ${PAGES}`,
+        `../../../shared/api/client -> ${HTTP_UI}`,
+        `api -> ${HTTP_UI}`,
+        `http -> ${HTTP_UI}`,
+        `fetch -> ${FETCH_HELP}`,
       ].sort(),
     )
   })
 
-  it('module UI: public APIs, own internals, shared/ and the own legacy.ts are allowed', () => {
+  it('module UI: public APIs, own internals and shared/ are allowed', () => {
     expect(reported('modules/alpha/ui/Allowed.tsx')).toEqual([])
   })
 
-  it('module non-UI code may use the HTTP client but not app/, deep imports or legacy code', () => {
+  it('module hooks and models may not call the HTTP client, nor reach app/, pages/ or another module internals', () => {
     expect(reported('modules/alpha/hooks.ts')).toEqual(
-      [`../settings/keys -> ${DEEP}`, `../../app/router -> ${APP}`, `../../api/types -> ${VIA_LEGACY_TS}`].sort(),
+      [
+        `../../shared/api/client -> ${HTTP_NONUI}`,
+        `api -> ${HTTP_NONUI}`,
+        `../settings/keys -> ${DEEP}`,
+        `../../app/router -> ${APP}`,
+        `../../pages/DashboardPage -> ${PAGES}`,
+      ].sort(),
     )
   })
 
-  it("a module's legacy.ts may import legacy code, and nothing else the rules ban", () => {
-    expect(reported('modules/alpha/legacy.ts')).toEqual([`../catalogs/hooks -> ${DEEP}`, `../../app/router -> ${APP}`].sort())
+  it("a module's api.ts may call the HTTP client, and nothing else the rules ban", () => {
+    expect(reported('modules/alpha/api.ts')).toEqual(
+      [`../settings/keys -> ${DEEP}`, `../../app/router -> ${APP}`, `../../pages/DashboardPage -> ${PAGES}`].sort(),
+    )
   })
 
   it('shared/ stays domain-free', () => {
     expect(reported('shared/lib/Violations.ts')).toEqual(
-      ['../../modules/catalogs', '../../app/router', '../../pages/DashboardPage', '../../api/hooks', '../../i18n'].map((p) => `${p} -> ${SHARED}`).sort(),
+      ['../../modules/catalogs', '../../app/router', '../../pages/DashboardPage'].map((p) => `${p} -> ${SHARED}`).sort(),
     )
   })
 
   it('shared/ui is domain-free and does not call the HTTP client', () => {
-    expect(reported('shared/ui/Violations.tsx')).toEqual([`../api/client -> UI must not call the HTTP client directly; go through a module's hooks.`, `../../modules/catalogs -> ${SHARED}`].sort())
+    expect(reported('shared/ui/Violations.tsx')).toEqual(
+      [
+        `../api/client -> ${HTTP_SHARED_UI}`,
+        `api -> ${HTTP_SHARED_UI}`,
+        `http -> ${HTTP_SHARED_UI}`,
+        `../../modules/catalogs -> ${SHARED}`,
+      ].sort(),
+    )
   })
 
-  it('legacy code reaches modules only through their index', () => {
-    expect(reported('pages/Violations.tsx')).toEqual([`../modules/catalogs/hooks -> ${LEGACY}`, `../modules/catalogs/model/types -> ${LEGACY}`].sort())
+  it('pages reach modules only through their index and never call the HTTP client or fetch', () => {
+    expect(reported('pages/Violations.tsx')).toEqual(
+      [
+        `../modules/catalogs/hooks -> ${PUBLIC}`,
+        `../modules/catalogs/model/types -> ${PUBLIC}`,
+        `../shared/api/client -> ${HTTP_UI}`,
+        `api -> ${HTTP_UI}`,
+        `fetch -> ${FETCH_HELP}`,
+      ].sort(),
+    )
   })
 })
 

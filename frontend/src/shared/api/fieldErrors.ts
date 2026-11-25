@@ -23,3 +23,12 @@ export function hasFieldErrors(error: unknown): boolean {
 export function validationError(error: unknown): unknown {
   return hasFieldErrors(error) ? error : null
 }
+
+/**
+ * The validation error when some of its field errors have no control on the form (so
+ * they would otherwise be invisible), for the form's inline summary; null otherwise.
+ */
+export function unmappedErrors(error: unknown, knownKeys: readonly string[]): unknown {
+  if (!hasFieldErrors(error)) return null
+  return Object.keys(fieldErrors(error)).some((key) => !GENERAL_KEYS.has(key) && !knownKeys.includes(key)) ? error : null
+}

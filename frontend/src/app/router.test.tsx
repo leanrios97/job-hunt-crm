@@ -60,6 +60,19 @@ describe('router', () => {
     expect(screen.getByRole('link', { name: 'Prospects' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('lazy-loads the profile interview under the My CV module, with its tab active', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        jsonResponse(String(url).startsWith('/api/notifications/') ? notificationList([]) : { count: 0, next: null, previous: null, results: [] }),
+      ),
+    )
+    renderAt('/profile/interview')
+    expect(await screen.findByRole('heading', { name: 'Profile interview', level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Interview' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current')
+  })
+
   it('renders the CV print view without the sidebar or top bar', async () => {
     renderAt('/cv/1/print')
     expect(await screen.findByRole('button', { name: 'Print / Save PDF' })).toBeInTheDocument()

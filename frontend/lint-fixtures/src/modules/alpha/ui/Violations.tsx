@@ -5,10 +5,9 @@ import { useApplications } from '../../applications/hooks'
 import { QuickAddCompany } from '../../companies/ui/QuickAddCompany'
 import { useProspects } from '../../prospects/hooks'
 import { routes } from '../../../app/router'
-import { http } from '../../../shared/api/client'
-import { contacts } from '../../../api/hooks'
-import { ContactsPicker } from '../../../features/contacts/ContactsPicker'
-import { Modal } from '../../../components/Modal'
 import { DashboardPage } from '../../../pages/DashboardPage'
+import { http } from '../../../shared/api/client'
+import { api, http as viaIndex } from '../../../shared/api'
 
-export const used = [useCatalog, STATUS_COLORS, useApplications, QuickAddCompany, useProspects, routes, http, contacts, ContactsPicker, Modal, DashboardPage]
+export const load = () => fetch('/api/things/')
+export const used = [useCatalog, STATUS_COLORS, useApplications, QuickAddCompany, useProspects, routes, DashboardPage, http, api, viaIndex]

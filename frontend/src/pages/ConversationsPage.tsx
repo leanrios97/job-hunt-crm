@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { useConversations } from '../api/hooks'
-import type { Conversation } from '../api/types'
-import { newConversation } from '../components/assistant/assistantEvents'
-import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, TextField } from '../components/ui'
-import { LINK_FIELDS, type LinkField } from '../features/conversations/constants'
-import { ConversationItem } from '../features/conversations/ConversationItem'
-import { DeleteConversationDialog } from '../features/conversations/DeleteConversationDialog'
-import { useLinkOptions } from '../features/conversations/useLinkOptions'
-import { useDebounced } from '../lib/useDebounced'
+import { newConversation } from '../modules/assistant'
+import {
+  ConversationItem,
+  DeleteConversationDialog,
+  LINK_FIELDS,
+  useConversations,
+  type Conversation,
+  type LinkField,
+} from '../modules/conversations'
+import { useDebounced } from '../shared/lib'
+import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, TextField } from '../shared/ui'
+import { useLinkOptions } from './useLinkOptions'
 
 /** Every assistant conversation, most recent first: start, search, filter by link, open, rename, link, delete. */
 export function ConversationsPage() {

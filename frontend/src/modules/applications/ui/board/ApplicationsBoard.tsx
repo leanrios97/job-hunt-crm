@@ -1,12 +1,8 @@
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
   useDraggable,
   useDroppable,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragStartEvent,
   type UniqueIdentifier,
@@ -15,13 +11,14 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { choiceLabel, useLocalizedChoices, type StatusChoice } from '../../../catalogs'
+import { collisionDetection, makeColumnKeyboardCoordinates, useBoardSensors } from '../../../../shared/dnd'
 import { readStorage, writeStorage, type QueryValue } from '../../../../shared/lib'
 import { CardSkeleton, Empty, ErrorMessage } from '../../../../shared/ui'
 import { useApplications, useMoveApplication, type MoveVariables } from '../../hooks'
 import { boardColumns, canDropOn, groupByStatus } from '../../model/board'
 import type { ApplicationStatus, JobApplication } from '../../model/types'
 import { NextActionIndicator, StaleIndicator } from '../badges/StatusBadge'
-import { buildAnnouncements, collisionDetection, makeColumnKeyboardCoordinates } from './dnd'
+import { buildAnnouncements } from './dnd'
 
 export const COLLAPSED_STORAGE_KEY = 'job-hunt-crm.board.collapsed'
 
@@ -56,13 +53,9 @@ export function ApplicationsBoard({ filters }: { filters: Record<string, QueryVa
   const stageLabel: StageLabel = (stage) => choiceLabel('stage_reached', stage, choices?.stage_reached)
   const active = activeId === null ? undefined : byId.get(Number(activeId))
 
-  // Keyboard drags step only through columns that accept drops.
-  const coordinateGetter = useMemo(() => makeColumnKeyboardCoordinates(() => moveTargets.map((c) => c.value)), [moveTargets])
-  const sensors = useSensors(
-    // A small distance keeps plain clicks on links and the "move to" menu working.
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter }),
-  )
+  // Keyboard drags step left/right only through columns that accept drops (the columns always sit in a row).
+  const coordinateGetter = useMemo(() => makeColumnKeyboardCoordinates(() => ({ columns: moveTargets.map((c) => c.value) })), [moveTargets])
+  const sensors = useBoardSensors(coordinateGetter)
 
   const moveTo = (application: JobApplication, status: ApplicationStatus) => {
     if (application.status === status) return

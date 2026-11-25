@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader, Tabs } from '../../../shared/ui'
 import { CATALOG_KINDS, CatalogEditor } from '../../catalogs'
+import { SearchParameters } from '../../opportunities'
 import { FollowUpSettings } from './FollowUpSettings'
 
 /** Settings: one screen split into tabs (`?tab=general|statuses|sources|stages`). */
@@ -19,6 +20,15 @@ export function SettingsPage() {
             content: (
               <SettingsSection title={t('settings.followUp.title')} help={t('settings.followUp.help')}>
                 <FollowUpSettings />
+              </SettingsSection>
+            ),
+          },
+          {
+            id: 'search',
+            label: t('settings.tabs.search'),
+            content: (
+              <SettingsSection title={t('settings.searchParameters.title')} help={t('settings.searchParameters.help')}>
+                <SearchParameters />
               </SettingsSection>
             ),
           },

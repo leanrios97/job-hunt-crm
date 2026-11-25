@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { useConfirm } from '../shared/ui/useConfirm'
 import { useNavigate, useParams } from 'react-router'
-import { contacts, useContactActivity } from '../api/hooks'
+import { ContactForm, contacts, useContactActivity } from '../modules/contacts'
 import { ApplicationsTable, EventList } from '../modules/applications'
-import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../components/ui'
-import { LinkedConversations } from '../features/conversations/LinkedConversations'
-import { ContactForm } from './ContactForm'
+import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../shared/ui'
+import { LinkedConversations } from '../modules/conversations'
 
 export function ContactDetailPage() {
   const id = Number(useParams().id)

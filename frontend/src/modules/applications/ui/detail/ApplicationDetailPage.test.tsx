@@ -7,6 +7,9 @@ import { createTestQueryClient } from '../../../../test/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApplicationEvent, JobApplication } from '../../model/types'
 import { jsonResponse, makeApplication, makeChoices, paginated } from '../../../../test/fixtures'
+// The bell and the dashboard register what they derive from when their modules load.
+import '../../../dashboard'
+import '../../../notifications'
 import { ApplicationDetailPage } from './ApplicationDetailPage'
 
 let application: JobApplication

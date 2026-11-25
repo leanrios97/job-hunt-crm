@@ -5,9 +5,16 @@ import { safeHref } from '../../../shared/lib'
 import { formatSalaryRange } from '../../applications'
 import { useAnalyzeOpportunity } from '../hooks'
 import { buildFacts, formatAiCost, reasonText } from '../model/describe'
+import { englishBadgeText } from '../model/english'
+import { contactChip, postExcerpt, postTitle, type ContactChip } from '../model/post'
+import { dismissCategoryLabel, failedFiltersText } from '../model/dismissals'
+import { dismissReasonLabel, ruleDismissDetail } from '../model/rules'
 import { scoreLevel, type ScoreLevel, type ScoreThresholds } from '../model/score'
+import { sourceLabel } from '../model/sources'
 import type { ApplyResult, Opportunity, OpportunitySummary } from '../model/types'
 import { OpportunityActions } from './OpportunityActions'
+import { sourceTone } from '../model/sourceTones'
+import { SourceBadge } from './SourceBadge'
 
 const SCORE_TONES: Record<ScoreLevel, string> = {
   high: 'bg-emerald-100 text-emerald-900 ring-emerald-300',
@@ -15,7 +22,7 @@ const SCORE_TONES: Record<ScoreLevel, string> = {
   low: 'bg-slate-100 text-slate-700 ring-slate-200',
 }
 
-function ScoreBadge({ score, label, thresholds }: { score: number; label: string; thresholds?: ScoreThresholds }) {
+export function ScoreBadge({ score, label, thresholds }: { score: number; label: string; thresholds?: ScoreThresholds }) {
   const level = scoreLevel(score, thresholds)
   return (
     <span data-level={level} className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-sm font-semibold ring-1 ${SCORE_TONES[level]}`}>
@@ -39,7 +46,9 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
   const lng = i18n.resolvedLanguage
   const headingId = useId()
   const descriptionId = useId()
+  const postTextId = useId()
   const [showDescription, setShowDescription] = useState(false)
+  const [showFullPost, setShowFullPost] = useState(false)
   const analyze = useAnalyzeOpportunity()
   // The analysis just returned shows at once, before the list refetches.
   const analyzed = analyze.data?.id === o.id && analyze.data.ai_analyzed_at ? analyze.data : o
@@ -47,26 +56,80 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
   const lostApplication = o.status === 'applied' && o.application === null
   // The backend only stores http(s) URLs; this guards the href anyway.
   const postingHref = safeHref(o.url)
+  // A LinkedIn post: its text is the description, written by a stranger, so it is only ever text.
+  const isPost = o.kind === 'post'
+  const title = isPost ? postTitle(o) : o.title
+  const excerpt = isPost ? postExcerpt(o.description) : null
+  const contact = isPost ? contactChip(o) : null
+  const authorHref = safeHref(o.author_url)
   const salary = formatSalaryRange(o, lng) ?? t('opportunities.card.noSalary')
+  // The English the posting REQUIRES, as text (never colour alone); nothing when it asks for none.
+  const english = englishBadgeText(o.english_level, lng)
+  // Dismissed by an exclusion rule: the clause (or phrase, or company) that decided it, as plain text.
+  const ruleDetail = o.status === 'dismissed' ? ruleDismissDetail(o, lng) : null
+  // Dismissed by the preference filters: which ones failed, and what the posting had.
+  const failedFilters = o.status === 'dismissed' ? failedFiltersText(o.dismiss_filters, lng) : null
 
   return (
-    <article aria-labelledby={headingId} className="card p-4">
+    <article aria-labelledby={headingId} className={`card border-l-4 p-4 ${sourceTone(o.source).border}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 id={headingId} className="text-base font-semibold text-slate-900">
-            {o.title}
+            {title}
           </h3>
-          <p className="text-sm text-slate-600">{o.company_name}</p>
+          {(!isPost || o.company_name) && <p className="text-sm text-slate-600">{o.company_name}</p>}
+          <p className="mt-1">
+            <SourceBadge source={o.source} />
+          </p>
         </div>
         <ScoreBadge score={o.score} thresholds={thresholds} label={t('opportunities.card.score', { score: o.score })} />
       </div>
 
       <p className="mt-2 text-sm font-medium text-slate-800">{salary}</p>
+      {english && (
+        <p className="mt-1">
+          <span className="inline-flex items-center rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-900 ring-1 ring-indigo-200">
+            <span className="sr-only">{t('opportunities.english.badge.prefix')}</span>
+            <span>{english}</span>
+          </span>
+        </p>
+      )}
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
         {buildFacts(o, undefined, lng).map((fact) => (
           <li key={fact}>{fact}</li>
         ))}
       </ul>
+
+      {isPost && (
+        <div className="mt-3 space-y-1 text-sm">
+          {o.author_name && (
+            <p className="text-slate-800">
+              <span className="sr-only">{t('opportunities.card.author')}: </span>
+              {authorHref ? (
+                <a className="btn-link font-medium" href={authorHref} target="_blank" rel="noopener noreferrer">
+                  {o.author_name}
+                </a>
+              ) : (
+                <span className="font-medium">{o.author_name}</span>
+              )}
+            </p>
+          )}
+          {o.author_headline && <p className="text-xs text-slate-600">{o.author_headline}</p>}
+          {contact && <ContactChipView chip={contact} />}
+          {excerpt && (
+            <>
+              <p id={postTextId} data-testid="post-text" className="rounded border border-slate-100 bg-slate-50 p-3 whitespace-pre-line text-slate-700">
+                {showFullPost ? o.description : excerpt.text}
+              </p>
+              {excerpt.truncated && (
+                <button type="button" className="btn-link text-sm" aria-expanded={showFullPost} aria-controls={postTextId} onClick={() => setShowFullPost((v) => !v)}>
+                  {showFullPost ? t('opportunities.card.showLess') : t('opportunities.card.showMore')}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {o.reasons.length > 0 && (
         <div className="mt-3">
@@ -82,8 +145,18 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
       )}
 
       {o.tags.length > 0 && <p className="mt-2 text-xs text-slate-500">{o.tags.join(' · ')}</p>}
+      {o.status === 'dismissed' && o.dismiss_category && (
+        <p className="mt-2 text-xs font-medium text-slate-700">
+          {t('opportunities.card.dismissedCategory', { category: dismissCategoryLabel(o.dismiss_category, lng) })}
+        </p>
+      )}
+      {failedFilters && <p className="mt-1 text-xs text-slate-700">{failedFilters}</p>}
       {o.status === 'dismissed' && o.dismiss_reason && (
-        <p className="mt-2 text-xs text-slate-600 italic">{t('opportunities.card.dismissedBecause', { reason: o.dismiss_reason })}</p>
+        <p className="mt-2 text-xs text-slate-600 italic">
+          {ruleDetail
+            ? t('opportunities.card.dismissedByRule', { rule: ruleDetail.rule, evidence: ruleDetail.evidence })
+            : t('opportunities.card.dismissedBecause', { reason: dismissReasonLabel(o.dismiss_reason, lng) })}
+        </p>
       )}
       {lostApplication && <p className="mt-2 text-xs text-amber-800">{t('opportunities.card.applicationDeleted')}</p>}
 
@@ -103,24 +176,30 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
           onApplied={onApplied}
         />
         <span className="ml-auto flex items-center gap-3 text-sm">
-          <button
-            type="button"
-            className="btn-link"
-            aria-expanded={showDescription}
-            aria-controls={showDescription ? descriptionId : undefined}
-            onClick={() => setShowDescription((v) => !v)}
-          >
-            {showDescription ? t('opportunities.card.hideDescription') : t('opportunities.card.showDescription')}
-          </button>
+          {!isPost && (
+            <button
+              type="button"
+              className="btn-link"
+              aria-expanded={showDescription}
+              aria-controls={showDescription ? descriptionId : undefined}
+              onClick={() => setShowDescription((v) => !v)}
+            >
+              {showDescription ? t('opportunities.card.hideDescription') : t('opportunities.card.showDescription')}
+            </button>
+          )}
           {postingHref && (
             <a
               className="btn-link"
               href={postingHref}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={t('opportunities.card.openPostingLabel', { title: o.title })}
+              aria-label={
+                isPost
+                  ? t('opportunities.card.openPostLabel', { title })
+                  : t('opportunities.card.openPostingLabel', { title: o.title, source: sourceLabel(o.source, lng) })
+              }
             >
-              {t('opportunities.card.openPosting')}
+              {isPost ? t('opportunities.card.openPost') : t('opportunities.card.openPosting')}
             </a>
           )}
         </span>
@@ -135,6 +214,25 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
         </p>
       )}
     </article>
+  )
+}
+
+/** How to reach the poster: a link only for values already validated by `contactChip`. */
+function ContactChipView({ chip }: { chip: ContactChip }) {
+  const { t } = useTranslation()
+  const label = chip.kind === 'email' ? t('opportunities.card.contact.email', { value: chip.value, interpolation: { escapeValue: false } }) : t(`opportunities.card.contact.${chip.kind}`)
+  const tone = 'inline-flex items-center rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900 ring-1 ring-emerald-200'
+  return (
+    <p>
+      <span className="sr-only">{t('opportunities.card.contactLabel')}: </span>
+      {'href' in chip && chip.href ? (
+        <a className={`${tone} hover:bg-emerald-100`} href={chip.href} {...(chip.kind === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
+          {label}
+        </a>
+      ) : (
+        <span className={tone}>{label}</span>
+      )}
+    </p>
   )
 }
 
@@ -176,7 +274,7 @@ function AnalysisList({ title, items }: { title: string; items: string[] }) {
   )
 }
 
-function AnalysisError({ error, ai }: { error: Error; ai?: OpportunitySummary['ai'] }) {
+export function AnalysisError({ error, ai }: { error: Error; ai?: OpportunitySummary['ai'] }) {
   const { t, i18n } = useTranslation()
   const code = error instanceof ApiError ? (error.body as { code?: string } | null)?.code : undefined
   let message = t('opportunities.ai.failed')

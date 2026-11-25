@@ -9,8 +9,8 @@ export { ApplicationDetailPage } from './ui/detail/ApplicationDetailPage'
 export { ApplicationFormPage } from './ui/form/ApplicationFormPage'
 export { ApplicationsPage } from './ui/list/ApplicationsPage'
 
-// Views and reads other pages embed. The table and the event list serve legacy pages
-// (dashboard, company and contact pages) until those migrate and can compose them anew.
+// Views and reads other pages and modules embed
+// (dashboard, company and contact pages).
 export { NextActionIndicator, StaleIndicator, StatusBadge } from './ui/badges/StatusBadge'
 export { EventList } from './ui/events/EventTimeline'
 export { ApplicationsTable } from './ui/list/ApplicationsTable'

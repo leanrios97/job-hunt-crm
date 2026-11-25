@@ -52,7 +52,7 @@ describe('Layout sidebar', () => {
     const names = within(nav)
       .getAllByRole('link')
       .map((link) => link.textContent)
-    expect(names).toEqual(['Home', 'Job search', 'Network', 'Assistant', 'My CV', 'Settings'])
+    expect(names).toEqual(['Home', 'Job search', 'Network', 'Contenido', 'Assistant', 'My CV', 'Settings'])
     expect(within(nav).getByRole('link', { name: 'Job search' })).toHaveAttribute('href', '/applications')
     expect(within(nav).getByRole('link', { name: 'Network' })).toHaveAttribute('href', '/companies')
     expect(within(nav).getByRole('link', { name: 'Assistant' })).toHaveAttribute('href', '/conversations')
@@ -86,7 +86,7 @@ describe('Layout sidebar', () => {
     const names = within(nav)
       .getAllByRole('link')
       .map((link) => link.textContent)
-    expect(names).toEqual(['Inicio', 'Búsqueda', 'Red', 'Asistente', 'Mi CV', 'Configuración'])
+    expect(names).toEqual(['Inicio', 'Búsqueda', 'Red', 'Contenido', 'Asistente', 'Mi CV', 'Configuración'])
   })
 
   it.each([
@@ -121,7 +121,7 @@ describe('Layout module tabs', () => {
   it('shows the module tabs on a sub-module list page', () => {
     renderLayout('/applications')
     const tabs = screen.getByRole('navigation', { name: 'Job search' })
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Applications', 'Prospects', 'Opportunities'])
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Applications', 'Prospects', 'Opportunities', 'Dismissals'])
     expect(within(tabs).getByRole('link', { name: 'Applications' })).toHaveAttribute('aria-current', 'page')
     expect(within(tabs).getByRole('link', { name: 'Prospects' })).toHaveAttribute('href', '/prospects')
     expect(within(tabs).getByRole('link', { name: 'Opportunities' })).toHaveAttribute('href', '/opportunities')

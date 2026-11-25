@@ -5,7 +5,11 @@ import './keys'
 // Pages, as loaders, so a consumer of the dashboard card does not pull the inbox chunk.
 export const opportunityPages = {
   inbox: () => import('./ui/InboxPage').then((m) => m.InboxPage),
+  dismissals: () => import('./ui/DismissalsPage').then((m) => m.DismissalsPage),
 }
+
+// The search parameters form: also shown in the Settings page.
+export { SearchParameters } from './ui/SearchParameters'
 
 // The dashboard's "new opportunities" stat.
 export { NewOpportunitiesCard } from './ui/NewOpportunitiesCard'

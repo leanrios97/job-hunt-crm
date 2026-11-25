@@ -21,6 +21,11 @@ export function ErrorMessage({ error }: { error: unknown }) {
   )
 }
 
+/**
+ * A one-line note where a list inside a larger page has nothing yet and its add control is
+ * already on screen (a profile section, a filtered table). For a page or list that is empty
+ * as a whole and needs its first record, use EmptyState instead.
+ */
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-6 text-center text-slate-500">{children}</p>
 }

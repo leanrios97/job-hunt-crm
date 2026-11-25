@@ -15,8 +15,8 @@ export interface ResourceOptions {
   meta?: { save?: MutationMeta; delete?: MutationMeta }
   /**
    * The registry source a save or delete publishes: the resource's own queries and whatever
-   * registered `dependsOn(source)` are refreshed. Omitted means every query (legacy
-   * resources whose consumers are not declared yet).
+   * registered `dependsOn(source)` are refreshed. Omitted means every query (resources
+   * whose consumers are not declared yet).
    */
   source?: InvalidationSource
 }

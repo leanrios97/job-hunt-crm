@@ -74,6 +74,15 @@ describe('ApplicationsPage view toggle', () => {
     expect(router.state.location.search).toContain('is_stale=true')
     expect(router.state.location.search).toContain('view=board')
   })
+
+  it('applies the ghosted filter from the URL and the select', async () => {
+    const user = userEvent.setup()
+    const router = renderPage('/applications?ghosted=true')
+    const select = await screen.findByRole('combobox', { name: 'Response' })
+    expect(select).toHaveValue('true')
+    await user.selectOptions(select, 'false')
+    expect(router.state.location.search).toContain('ghosted=false')
+  })
 })
 
 describe('ApplicationsPage posting data', () => {

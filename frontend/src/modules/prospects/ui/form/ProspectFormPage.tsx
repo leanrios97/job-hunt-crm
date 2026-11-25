@@ -6,7 +6,7 @@ import { NEXT_STEP_MAX_LENGTH } from '../../../../shared/lib'
 import { Card, DetailSkeleton, ErrorMessage, PageHeader, SelectField, TextAreaField, TextField } from '../../../../shared/ui'
 import { companies, QuickAddCompany } from '../../../companies'
 import { useProspect, useSaveProspect } from '../../hooks'
-import { contacts } from '../../legacy'
+import { contacts } from '../../../contacts'
 import { EMPTY_PROSPECT_FORM, formLocks, fromProspect, toProspectPayload, type ProspectFormState } from '../../model/form'
 import {
   PROSPECT_CHANNELS,

@@ -7,7 +7,8 @@ import { createTestQueryClient } from '../../test/render'
 // Registers what the usage and applications reads derive from, as the app does.
 import '../usage'
 import '../applications'
-import { useAnalyzeOpportunity, useApplyOpportunity, useOpportunityStatus, useRunSearch } from './hooks'
+import { useAnalyzeOpportunity, useApplyOpportunity, useOpportunityStatus, useOpportunitySummary, useRunSearch } from './hooks'
+import { opportunitiesApi } from './api'
 import { opportunityKeys } from './keys'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -30,8 +31,11 @@ describe('opportunity hooks', () => {
   it('a status change refreshes the inbox and its counts only', async () => {
     const { fetch, wrapper, invalidated } = setup()
     const { result } = renderHook(() => useOpportunityStatus('dismiss'), { wrapper })
-    await act(() => result.current.mutateAsync({ id: 4, reason: 'Inglés C2' }))
-    expect(fetch).toHaveBeenCalledWith('/api/opportunities/4/dismiss/', expect.objectContaining({ method: 'POST', body: '{"reason":"Inglés C2"}' }))
+    await act(() => result.current.mutateAsync({ id: 4, category: 'english', note: 'Inglés C2' }))
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/opportunities/4/dismiss/',
+      expect.objectContaining({ method: 'POST', body: '{"category":"english","note":"Inglés C2"}' }),
+    )
     await waitFor(() => expect(invalidated(LIST)).toBe(true))
     expect(invalidated(opportunityKeys.summary())).toBe(true)
     expect(invalidated(APPLICATIONS)).toBe(false)
@@ -60,5 +64,27 @@ describe('opportunity hooks', () => {
     await act(() => result.current.mutateAsync())
     expect(fetch).toHaveBeenCalledWith('/api/opportunities/run/', expect.objectContaining({ method: 'POST' }))
     await waitFor(() => expect(invalidated(opportunityKeys.summary())).toBe(true))
+  })
+
+  it('a search run sends the selected sources only when it names some, and refreshes the filtered reads too', async () => {
+    const { fetch, wrapper, invalidated } = setup(() => jsonResponse({ id: 1, ok: true, new_count: 3, sources: [] }))
+    const { result } = renderHook(() => useRunSearch(), { wrapper })
+    await act(() => result.current.mutateAsync(['linkedin', 'linkedin_post']))
+    expect(fetch).toHaveBeenLastCalledWith('/api/opportunities/run/', expect.objectContaining({ body: '{"sources":["linkedin","linkedin_post"]}' }))
+    await act(() => result.current.mutateAsync(undefined))
+    expect(fetch).toHaveBeenLastCalledWith('/api/opportunities/run/', expect.objectContaining({ body: '{}' }))
+    expect(invalidated(LIST)).toBe(true)
+  })
+
+  it('the summary keys include the source filter, and the request carries it', async () => {
+    expect(opportunityKeys.summary()).toEqual(['opportunities', 'summary'])
+    expect(opportunityKeys.summary({ source: 'linkedin' })).toEqual(['opportunities', 'summary', { source: 'linkedin' }])
+    expect(opportunityKeys.list({ status: 'new', kind: 'post', source: 'linkedin_post' })).not.toEqual(opportunityKeys.list({ status: 'new' }))
+    const { fetch, wrapper } = setup(() => jsonResponse({ counts: {} }))
+    const { result } = renderHook(() => useOpportunitySummary({ source: 'linkedin,linkedin_post' }), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(fetch).toHaveBeenCalledWith('/api/opportunities/summary/?source=linkedin%2Clinkedin_post', expect.anything())
+    await opportunitiesApi.summary()
+    expect(fetch).toHaveBeenCalledWith('/api/opportunities/summary/', expect.anything())
   })
 })

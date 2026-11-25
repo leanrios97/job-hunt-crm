@@ -43,7 +43,10 @@
     "languages": {
       "en": "English",
       "es": "Spanish"
-    }
+    },
+    "close": "Close",
+    "moreActions": "More actions",
+    "retry": "Retry"
   },
   "nav": {
     "main": "Main",
@@ -65,10 +68,15 @@
       "jobSearch": "Job search",
       "network": "Network",
       "assistant": "Assistant",
-      "myCv": "My CV"
+      "myCv": "My CV",
+      "content": "Contenido"
     },
+    "content": "Resumen",
+    "contentProjects": "Proyectos",
     "usage": "Usage",
-    "opportunities": "Opportunities"
+    "opportunities": "Opportunities",
+    "interview": "Interview",
+    "dismissals": "Dismissals"
   },
   "pagination": {
     "label": "Pagination",
@@ -146,7 +154,21 @@
     "nextStepsViewAll": "View all ({{count}})",
     "due": "Due",
     "noEvents": "No events yet.",
-    "viewMetrics": "What works? See conversion metrics"
+    "viewMetrics": "What works? See conversion metrics",
+    "active": "Active",
+    "responseRate90": "Response rate (90d)",
+    "vsPrevious90": "vs previous 90 days",
+    "ghosting": "No response after {{days}} days",
+    "overdueActions": "Overdue actions",
+    "perWeekEmpty": "No applications sent in the last 8 weeks.",
+    "prospects": {
+      "title": "Outreach",
+      "viewAll": "View prospects",
+      "empty": "No prospects yet.",
+      "pipeline": "Prospect pipeline",
+      "overdue": "Follow-ups due",
+      "closeReasons": "Close reasons"
+    }
   },
   "metrics": {
     "title": "Metrics",
@@ -160,11 +182,17 @@
     "groupBy": "Group by",
     "groupings": {
       "source": "Source",
-      "cv_variant": "CV variant"
+      "cv_variant": "CV variant",
+      "work_mode": "Work mode",
+      "seniority": "Seniority",
+      "company": "Company"
     },
     "tableTitle": {
       "source": "Conversion by source",
-      "cv_variant": "Conversion by CV variant"
+      "cv_variant": "Conversion by CV variant",
+      "work_mode": "Conversion by work mode",
+      "seniority": "Conversion by seniority",
+      "company": "Conversion by company"
     },
     "since": "Applied since {{date}}",
     "overall": "All applications",
@@ -174,8 +202,7 @@
     "offers": "Offers",
     "hired": "Hired",
     "smallSample": "Small sample",
-    "smallSampleHint": "Fewer than {{count}} applications: one more answer changes these rates a lot.",
-    "definitions": "Each stage column counts applications that reached at least that stage, as a share of the row's applications. Responded: moved past the first stage. Offers: reached the offer stage or has the Offer or Hired status. Drafts and applications without an application date are left out.",
+    "definitions": "Each stage column shows the applications that reached at least that stage, as a share of the row's applications, and below it the share of the previous step. Responded: moved past the first stage or has a response event. Offers: reached the offer stage or has the Offer or Hired status. Offer to hired: hired / offers. Time to first response: median days from the application date to the first response. Drafts and applications without an application date are left out.",
     "empty": "No applications sent in this period.",
     "emptyHint": "Pick a longer period, or set the application date on your applications.",
     "view": "View",
@@ -196,8 +223,26 @@
       "replyRate": "Reply rate",
       "since": "Sent since {{date}}",
       "empty": "No outreach sent in this period.",
-      "definitions": "Counts only prospects with a sent date in the period. Replied: answered, got to a call or was converted, even if closed later. Reply rate: replied / sent."
-    }
+      "definitions": "Counts only prospects with a sent date in the period. Replied: answered, got to a call or was converted, even if closed later. Reply, call and converted rates: share of sent. Follow-up replies: replied / sent for the prospects that got that follow-up, counting replies received after it.",
+      "headline": "Rates vs previous period",
+      "callRate": "Call rate",
+      "convertedRate": "Converted rate",
+      "followUp1": "Follow-up 1 replies",
+      "followUp2": "Follow-up 2 replies",
+      "smallSampleHint": "Few messages sent in these rows: one more reply changes their rates a lot."
+    },
+    "unspecified": "Unspecified",
+    "minAge": "Min. age (days)",
+    "minAgeAny": "Any",
+    "maturedNote": "Showing {{matured}} of {{population}} applications (sent at least {{days}} days ago).",
+    "offerToHired": "Offer to hired",
+    "timeToResponse": "Time to first response",
+    "timeToResponseValue_one": "{{days}} d median · {{count}} response",
+    "timeToResponseValue_other": "{{days}} d median · {{count}} responses",
+    "ofPreviousStep": "{{rate}} of previous step",
+    "deltaLabel": "Change vs previous period",
+    "deltaHint": "Compared with the previous period of the same length ({{since}} to {{until}}).",
+    "smallSampleHint": "Few applications in these rows: one more answer changes their rates a lot."
   },
   "applications": {
     "title": "Applications",
@@ -205,6 +250,9 @@
     "followUp": "Follow-up",
     "staleOnly": "Stale only",
     "notStale": "Not stale",
+    "response": "Response",
+    "ghostedOnly": "Ghosted only",
+    "notGhosted": "Not ghosted",
     "appliedFrom": "Applied from",
     "appliedTo": "Applied to",
     "clearFilters": "Clear filters",
@@ -350,15 +398,20 @@
   "profile": {
     "title": "Profile (master CV)",
     "basics": "Basics",
-    "experience": "Experience ({{count}})",
-    "projects": "Projects ({{count}})",
-    "skills": "Skills ({{count}})",
-    "education": "Education ({{count}})",
+    "experience": "Experience",
+    "projects": "Projects",
+    "skills": "Skills",
+    "education": "Education",
     "addExperience": "Add experience",
     "addProject": "Add project",
-    "addSkill": "Add skill",
     "addEducation": "Add education",
     "highlightsCount": "{{count}} highlights",
+    "employmentTypes": {
+      "employee": "Employee",
+      "freelance": "Freelance"
+    },
+    "noExperience": "None (personal project)",
+    "personalProjects": "Personal projects",
     "uncategorized": "Uncategorized",
     "deleteEntryConfirm": "Delete this entry?",
     "headline": "Headline",
@@ -368,8 +421,6 @@
     "summaryHint": "Default summary; a CV variant can override it.",
     "saveBasics": "Save basics",
     "fields": {
-      "order": "Order",
-      "orderHint": "Lower numbers appear first.",
       "role": "Role",
       "company": "Company",
       "location": "Location",
@@ -378,7 +429,7 @@
       "endDateHint": "Leave empty for a current role.",
       "description": "Description",
       "highlights": "Highlights",
-      "highlightsHint": "One achievement per line; each becomes a bullet.",
+      "highlightsHint": "Each achievement becomes a bullet on the CV.",
       "degree": "Degree",
       "institution": "Institution",
       "skill": "Skill",
@@ -387,13 +438,68 @@
       "level": "Level (optional)",
       "name": "Name",
       "url": "URL",
-      "tech": "Tech stack"
+      "tech": "Tech stack",
+      "employmentType": "Employment type",
+      "experience": "Experience",
+      "experienceHint": "Where you built it. Leave it empty for a personal project."
+    },
+    "sectionsNav": "Profile sections",
+    "editBasics": "Edit basics",
+    "basicsEmpty": "Add your name, headline and contact details. They head every CV.",
+    "noSummary": "No summary yet. Each CV variant can still write its own.",
+    "newExperience": "New experience",
+    "editExperience": "Edit experience",
+    "newProject": "New project",
+    "editProject": "Edit project",
+    "newEducation": "New education",
+    "editEducation": "Edit education",
+    "editSkill": "Edit skill",
+    "rowActions": "Actions for {{name}}",
+    "editItem": "Edit {{name}}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveEarlier": "Move earlier",
+    "moveLater": "Move later",
+    "reorderHint": "Drag the handle to reorder, or use Move up and Move down in the ⋯ menu.",
+    "deleteEntryMessage": "“{{name}}” will be removed from your profile and from every CV variant that includes it.",
+    "deleteEntry": "Delete entry",
+    "empty": {
+      "experience": "No experience yet. Add your roles, newest first.",
+      "projects": "No projects yet. Side projects and open source work count.",
+      "education": "No education yet.",
+      "skills": "No skills yet. Type one above and press Enter."
+    },
+    "highlightsEditor": {
+      "add": "Add achievement",
+      "item": "Achievement {{n}}",
+      "remove": "Remove achievement {{n}}",
+      "moveUp": "Move achievement {{n}} up",
+      "moveDown": "Move achievement {{n}} down",
+      "empty": "No achievements yet."
+    },
+    "quickAdd": {
+      "title": "Add a skill",
+      "name": "Skill",
+      "category": "Category",
+      "submit": "Add",
+      "hint": "Type a skill and press Enter. Pick an existing category or type a new one."
+    },
+    "skillsReorderHint": "Drag a chip to reorder it within its category, or open it to move it.",
+    "preview": "Preview CV",
+    "previewTitle": "Master CV preview",
+    "previewHint": "Your whole profile as a CV. A variant with nothing picked prints exactly this.",
+    "savingOrder": "Saving order…",
+    "discard": {
+      "title": "Discard unsaved changes?",
+      "message": "The changes you made in this form will be lost.",
+      "confirm": "Discard changes",
+      "keep": "Keep editing"
     }
   },
   "cv": {
     "title": "CV variants",
     "new": "New variant",
-    "empty": "No variants yet. Create one per target role to tailor your CV.",
+    "empty": "A variant tailors your master CV to one target role: choose which experience, projects and skills it shows and give it its own summary.",
     "targetRole": "Target role",
     "language": "Language",
     "sections": "Sections",
@@ -410,13 +516,9 @@
     "titlesLanguage": "Section titles language",
     "customSummary": "Custom summary",
     "customSummaryHint": "Leave empty to use the profile summary.",
-    "pickHint": "Pick the sections to include. An empty selection includes every item from the profile.",
     "experience": "Experience",
     "projects": "Projects",
     "skills": "Skills",
-    "selectedCount": "{{count}} selected",
-    "pickerAll": "all",
-    "includeAll": "Include all",
     "save": "Save variant",
     "backToEditor": "Back to editor",
     "printTip": "Tip: in the print dialog choose “Save as PDF” and disable headers and footers.",
@@ -426,8 +528,34 @@
       "projects": "Projects",
       "skills": "Skills",
       "education": "Education",
-      "present": "Present"
-    }
+      "present": "Present",
+      "other": "Other"
+    },
+    "emptyTitle": "No CV variants yet",
+    "createFirst": "Create your first variant",
+    "sectionsTitle": "What this CV includes",
+    "educationAlways": "Education is always included.",
+    "include": {
+      "label": "Include",
+      "all": "Include all",
+      "pick": "Pick specific",
+      "allHint": "Every entry in your profile, including ones you add later.",
+      "noneWarning": "Nothing picked yet: saving now includes every entry.",
+      "search": "Search {{section}}",
+      "noMatches": "Nothing matches “{{query}}”.",
+      "count": "{{selected}} of {{total}} picked",
+      "selectShown": "Select all shown",
+      "clear": "Clear selection",
+      "summaryAll": "all",
+      "summaryPicked": "{{count}} picked"
+    },
+    "preview": "Preview",
+    "editor": "Editor",
+    "previewLabel": "CV preview",
+    "previewLive": "Live preview, including unsaved changes.",
+    "viewMode": "Show",
+    "staleWarning": "This variant was changed elsewhere since you opened it. Saving now overwrites those changes.",
+    "loadLatest": "Load the latest version"
   },
   "notFound": {
     "title": "Page not found",
@@ -480,7 +608,8 @@
     "opportunityRestored": "Opportunity restored.",
     "opportunityApplied": "Application created as a draft.",
     "opportunityAlreadyTracked": "It was already in your applications: now linked.",
-    "opportunityPreferencesSaved": "Preferences saved."
+    "opportunityPreferencesSaved": "Preferences saved.",
+    "reorderFailed": "The new order could not be saved."
   },
   "errors": {
     "generic": "Something went wrong.",
@@ -641,7 +770,12 @@
       "general": "General",
       "statuses": "Statuses",
       "sources": "Sources",
-      "stages": "Stages"
+      "stages": "Stages",
+      "search": "Search parameters"
+    },
+    "searchParameters": {
+      "title": "Search parameters",
+      "help": "See how every search is configured and tune it without touching code. The same form is available from the Opportunities page."
     }
   },
   "prospects": {
@@ -808,9 +942,11 @@
       "attachments_too_large": "This conversation already holds too many files. Start a new conversation to continue.",
       "attachment_unavailable": "A file of this conversation is missing. Start a new conversation to continue.",
       "attachment_unreadable": "One of the files could not be read right now. Try again.",
-      "attachment_rejected": "The model refused a file (for example, a password-protected PDF or a huge image). Start a new conversation to continue."
+      "attachment_rejected": "The model refused a file (for example, a password-protected PDF or a huge image). Start a new conversation to continue.",
+      "daily_cap": "Today's AI spending limit for this feature has been reached. Try again tomorrow or raise the limit in the server settings."
     },
-    "charCount": "{{count}} / {{max}} characters",
+    "charCount": "{{count, number}} / {{max, number}}",
+    "tooLong": "The message is too long. Shorten it to send.",
     "attach": "Attach file",
     "removeFile": "Remove {{name}}",
     "uploading": "Uploading…",
@@ -906,7 +1042,8 @@
       "cost": "Cost",
       "conversation": "Conversation",
       "deletedConversation": "Deleted conversation",
-      "opportunityAnalysis": "Opportunity analysis #{{id}}"
+      "opportunityAnalysis": "Opportunity analysis #{{id}}",
+      "contentIdeas": "Content ideas (project #{{id}})"
     },
     "rates": {
       "input_per_mtok": "Input",
@@ -954,12 +1091,28 @@
     }
   },
   "opportunities": {
+    "sources": {
+      "getonboard": "Get on Board",
+      "linkedin": "LinkedIn Jobs",
+      "linkedin_post": "LinkedIn Posts"
+    },
     "title": "Opportunities",
     "searchNow": "Search now",
     "searching": "Searching…",
     "preferences": "Preferences",
     "hidePreferences": "Hide preferences",
     "statusTabs": "Status",
+    "filters": {
+      "sources": "Sources",
+      "allSources": "All",
+      "sourceCount": "{{label}} ({{count}})",
+      "kindLabel": "Type",
+      "kind": {
+        "all": "All",
+        "job": "Jobs",
+        "post": "Posts"
+      }
+    },
     "status": {
       "new": "New",
       "saved": "Saved",
@@ -970,7 +1123,30 @@
     "sort": {
       "label": "Sort by",
       "score": "Match",
-      "date": "Publication date"
+      "date": "Publication date",
+      "custom": "{{column}} ({{direction}})",
+      "ascending": "ascending",
+      "descending": "descending"
+    },
+    "view": {
+      "label": "View",
+      "cards": "Cards",
+      "grid": "Grid"
+    },
+    "grid": {
+      "score": "Match",
+      "ai_score": "Claude",
+      "title": "Title",
+      "company_name": "Company",
+      "source": "Source",
+      "work_mode": "Work mode",
+      "location": "Location",
+      "salary": "Salary",
+      "published_at": "Published",
+      "fetched_at": "Found",
+      "actions": "Actions",
+      "aiScore": "Fit according to Claude: {{score}}/100",
+      "notAnalyzed": "Not analyzed"
     },
     "loading": "Loading opportunities",
     "empty": "No opportunities yet. Set your preferences and press Search now.",
@@ -989,13 +1165,28 @@
       "score": "Match {{score}}/100",
       "reasons": "Why",
       "openPosting": "View posting",
-      "openPostingLabel": "View posting on Get on Board: {{title}} (opens in a new tab)",
+      "openPostingLabel": "View posting on {{source}}: {{title}} (opens in a new tab)",
       "showDescription": "Show description",
       "hideDescription": "Hide description",
       "dismissedBecause": "Reason: {{reason}}",
+      "dismissedByRule": "Dismissed by rule: {{rule}} - “{{evidence}}”",
       "applicationDeleted": "Its application was deleted. Restore it to New or apply again.",
       "viewApplication": "View application",
-      "remoteAnywhere": "From anywhere"
+      "remoteAnywhere": "From anywhere",
+      "openPost": "View post",
+      "openPostLabel": "View post on LinkedIn: {{title}} (opens in a new tab)",
+      "author": "Author",
+      "contactLabel": "How to apply",
+      "contact": {
+        "email": "Email: {{value}}",
+        "link": "Link",
+        "dm": "Message the author (DM)",
+        "form": "Form"
+      },
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "dismissedCategory": "Category: {{category}}",
+      "failedFilters": "Fails: {{filters}}"
     },
     "actions": {
       "apply": "Apply",
@@ -1015,9 +1206,11 @@
     "dismissDialog": {
       "title": "Dismiss opportunity",
       "message": "“{{title}}” will not show up again.",
-      "reason": "Reason (optional)",
-      "reasonHint": "For example: asks for advanced English, low salary, a stack you do not want.",
-      "confirm": "Dismiss"
+      "confirm": "Dismiss",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "note": "Note (optional)",
+      "noteHint": "A detail to remember why. For example: asks for C1 English, Mexico residents only."
     },
     "ai": {
       "title": "Claude analysis",
@@ -1038,6 +1231,32 @@
       "newCount_one": "{{count}} new",
       "newCount_other": "{{count}} new",
       "inProgress": "A search is already running. Try again in a minute.",
+      "searchIn": "Search in…",
+      "allSources": "All sources",
+      "atLeastOne": "Keep at least one source selected.",
+      "progress": "Searching. This can take a few minutes; keep this page open.",
+      "resultTitle": "Search result",
+      "closeResult": "Close result",
+      "outcome": {
+        "ran_one": "{{source}}: {{fetched}} found, {{count}} new",
+        "ran_other": "{{source}}: {{fetched}} found, {{count}} new",
+        "partial_one": "{{source}}: partial, {{fetched}} found, {{count}} new",
+        "partial_other": "{{source}}: partial, {{fetched}} found, {{count}} new",
+        "failed": "{{source}}: failed",
+        "unknown": "{{source}}: no result",
+        "skipped": {
+          "none": "{{source}}: nothing to search or not due yet",
+          "no_token": "{{source}}: not configured",
+          "cooldown": "{{source}}: try again in {{minutes}} min",
+          "cooldownLater": "{{source}}: try again later",
+          "budget": "{{source}}: monthly budget reached",
+          "time": "{{source}}: not enough time left in this search; run it on its own",
+          "in_progress": "{{source}}: a search is already running",
+          "error": "{{source}}: could not be searched",
+          "no_ai": "{{source}}: AI analysis unavailable today; not searching to avoid paying for posts that cannot be read",
+          "no_queries": "{{source}}: No valid search phrases: check your post search phrases in the preferences"
+        }
+      },
       "errors": {
         "no_keywords": "Add at least one keyword",
         "source_error": "Get on Board partly failed ({{detail}})",
@@ -1049,12 +1268,51 @@
       "result_one": "Search done: {{count}} new opportunity.",
       "result_other": "Search done: {{count}} new opportunities."
     },
+    "linkedin": {
+      "running": "LinkedIn: search in progress",
+      "ok_one": "LinkedIn: {{when}} · {{count}} new",
+      "ok_other": "LinkedIn: {{when}} · {{count}} new",
+      "partial_one": "LinkedIn: {{when}} · partial, {{count}} new; some keywords were skipped",
+      "partial_other": "LinkedIn: {{when}} · partial, {{count}} new; some keywords were skipped",
+      "failed": "LinkedIn: {{when}} · {{reason}}",
+      "errors": {
+        "source_error": "could not be read",
+        "rate_limited": "asked to slow down, it will retry later",
+        "time_budget": "stopped for time, the rest comes next time",
+        "unexpected": "unexpected error",
+        "stale": "stopped before finishing"
+      }
+    },
+    "linkedinPosts": {
+      "running": "LinkedIn Posts: search in progress",
+      "ok_one": "LinkedIn Posts: {{when}} · {{count}} new",
+      "ok_other": "LinkedIn Posts: {{when}} · {{count}} new",
+      "partial_one": "LinkedIn Posts: {{when}} · partial, {{count}} new; some searches were skipped",
+      "partial_other": "LinkedIn Posts: {{when}} · partial, {{count}} new; some searches were skipped",
+      "failed": "LinkedIn Posts: {{when}} · {{reason}}",
+      "pending_one": "{{count}} post waiting for analysis",
+      "pending_other": "{{count}} posts waiting for analysis",
+      "errors": {
+        "source_error": "could not be read",
+        "rate_limited": "asked to slow down, it will retry later",
+        "time_budget": "stopped for time, the rest comes next time",
+        "unexpected": "unexpected error",
+        "stale": "stopped before finishing"
+      }
+    },
     "prefs": {
       "title": "Search preferences",
       "intro": "Get on Board is searched once per keyword. Get on Board salaries are gross, in USD per month.",
       "keywords": "Keywords",
       "keywordsHint": "Separate them with commas and press Enter. Each one is a search.",
       "keywordsPlaceholder": "python, django, react",
+      "postQueries": "LinkedIn Posts searches",
+      "postQueriesHint": "One search phrase per line, for example: hiring python developer remote. Leave it empty to use automatic searches built from your keywords.",
+      "postQueriesPlaceholder": "hiring python developer remote",
+      "postQueriesCount": "{{count}} of {{max}} phrases",
+      "postQueriesTooMany": "Use at most {{max}} phrases.",
+      "postQueriesTooLong": "Phrase {{line}} is longer than {{max}} characters.",
+      "postQueriesOperators": "Phrase {{line}} has more than {{max}} AND/OR/NOT operators; LinkedIn search may ignore or reject it.",
       "addKeyword": "Add",
       "removeKeyword": "Remove {{keyword}}",
       "workModes": "Work mode",
@@ -1112,6 +1370,409 @@
       "title": "New opportunities",
       "count": "New opportunities: {{count}}",
       "open": "View opportunities"
+    },
+    "english": {
+      "max": {
+        "any": "Any level (no filter)",
+        "none": "No English required",
+        "A1": "A1",
+        "A2": "A2",
+        "B1": "B1",
+        "B2": "B2",
+        "C1": "C1",
+        "C2": "C2"
+      },
+      "badge": {
+        "level": "English: {{level}}",
+        "unspecified": "English required (level not stated)",
+        "prefix": "English requirement"
+      }
+    },
+    "dismissReasons": {
+      "english_required": "Requires more English than you accept",
+      "blocked_phrase": "Contains a blocked phrase",
+      "blocked_company": "Blocked company",
+      "no_hiring_signal": "No sign that it is hiring",
+      "not_hiring": "Not a hiring post",
+      "filtered_after_analysis": "Filtered out after reading it"
+    },
+    "ruleDetail": {
+      "english_required": "English required ({{level}})",
+      "english_required_unspecified": "English required (level not stated)",
+      "english_required_nolevel": "English required",
+      "blocked_phrase": "Blocked phrase",
+      "blocked_company": "Blocked company"
+    },
+    "ruleNames": {
+      "english_required": "English level",
+      "blocked_phrase": "Blocked phrase",
+      "blocked_company": "Blocked company"
+    },
+    "params": {
+      "unsaved": "Unsaved changes",
+      "discard": "Discard changes",
+      "saveHelp": "Save preferences keeps these settings for future searches. It does not dismiss anything that is already in your inbox.",
+      "editable": "Editable",
+      "protected": "Set by the server",
+      "legend": "Fields with an \"Editable\" badge can be changed here. Values with a \"Set by the server\" badge are protected and read-only.",
+      "effectiveError": "The values currently in force could not be loaded.",
+      "sections": {
+        "search": {
+          "title": "What I search",
+          "help": "The terms sent to each source."
+        },
+        "accept": {
+          "title": "What I accept",
+          "help": "Filters that decide which postings reach your inbox."
+        },
+        "reject": {
+          "title": "What I reject",
+          "help": "Postings that match these rules are rejected automatically."
+        },
+        "tuning": {
+          "title": "Fine tuning",
+          "help": "Limits you can adjust. Leave a value on its default unless you need something different."
+        },
+        "limits": {
+          "title": "Current limits and budget",
+          "help": "Read-only. These come from the server configuration and cannot be changed here."
+        }
+      },
+      "queries": {
+        "title": "Queries that will actually be sent",
+        "derived": "You have not saved any phrases, so these are built automatically from your keywords.",
+        "saved": "These are your saved phrases, limited by the \"Queries per run\" setting.",
+        "none": "No queries will be sent.",
+        "skipped": "Skipped as invalid:",
+        "unsavedNote": "This reflects your saved preferences, not unsaved edits."
+      },
+      "english": {
+        "maxLevel": "Maximum English level you accept",
+        "maxHint": "Postings that require a higher level are rejected. CEFR scale: A1-A2 basic, B1-B2 intermediate, C1-C2 advanced. Example: with A2, a post asking for B2+ is rejected.",
+        "unspecified": "When English is required but no level is stated",
+        "unspecifiedHint": "Allow keeps those postings; reject dismisses them. It has no effect when the maximum is \"Any level\"; with \"No English required\" they are always rejected.",
+        "allow": "Allow",
+        "reject": "Reject"
+      },
+      "reject": {
+        "phrases": "Blocked phrases",
+        "phrasesHint": "A posting whose title or text contains one of these is rejected.",
+        "companies": "Blocked companies",
+        "companiesHint": "A posting from one of these companies is rejected.",
+        "matchingHint": "Matching ignores case and accents and compares whole words: \"java\" does not match \"JavaScript\", and \"acme\" blocks \"ACME Corp\", not \"Acmeology\". Phrases need {{minPhrase}} to {{max}} characters; companies, {{minCompany}} to {{max}}.",
+        "addPhrase": "Add phrase",
+        "addCompany": "Add company",
+        "remove": "Remove {{entry}}",
+        "count": "{{count}} of {{max}} entries",
+        "lengthError": "Each entry must have between {{min}} and {{max}} characters.",
+        "tooMany": "You can use at most {{max}} entries.",
+        "phrasePlaceholder": "for example: English B2",
+        "companyPlaceholder": "for example: Acme"
+      },
+      "tuning": {
+        "custom": "Custom",
+        "default": "Default",
+        "inForce": "In force now: {{value}}",
+        "range": "Allowed: {{min}} to {{max}}",
+        "envDefault": "Default: {{value}}",
+        "reset": "Reset to default",
+        "resetLabel": "Reset {{name}} to default",
+        "invalid": "Enter a whole number between {{min}} and {{max}}, or reset it.",
+        "emptyHint": "Empty means the default is used.",
+        "names": {
+          "max_age_days": {
+            "label": "Maximum age of postings (days)",
+            "help": "Postings published before this window are ignored."
+          },
+          "jobs_limit_per_keyword": {
+            "label": "LinkedIn jobs per keyword",
+            "help": "How many LinkedIn jobs are requested for each keyword. Cost impact: every job fetched is billed by Apify, so more jobs per keyword means more spend."
+          },
+          "max_keywords_per_run": {
+            "label": "Keywords per run",
+            "help": "How many of your keywords each LinkedIn run searches."
+          },
+          "posts_per_query": {
+            "label": "Posts per query",
+            "help": "How many LinkedIn posts are requested for each phrase. Cost impact: every post fetched is billed by Apify and may be read by the AI, so more posts means more spend."
+          },
+          "posts_max_queries": {
+            "label": "Queries per run",
+            "help": "How many post phrases each run sends. Cost impact: each extra query multiplies the posts fetched, so it raises the spend directly."
+          }
+        }
+      },
+      "limits": {
+        "apify": {
+          "title": "Apify budget this month",
+          "spend": "{{spent}} of {{budget}} spent",
+          "bar": "Apify spend this month",
+          "pricing": "Price per job: {{job}} · per post: {{post}}",
+          "postsOff": "The LinkedIn Posts source is disabled on the server.",
+          "estimated": "Estimated at one run a day: about {{amount}} per month."
+        },
+        "items": {
+          "title": "Apify items used this month",
+          "bar": "{{source}} items used this month",
+          "row": "{{source}}: {{used}} of {{cap}}"
+        },
+        "ai": {
+          "title": "AI analysis today",
+          "spend": "{{spent}} of {{cap}} spent",
+          "bar": "AI spend today",
+          "model": "Model: {{model}}",
+          "perRun": "Posts read per run: up to {{count}}"
+        },
+        "schedule": {
+          "title": "Schedule and protections",
+          "interval": "Automatic search every {{hours}} hours",
+          "cooldown": "Wait between manual LinkedIn searches: {{minutes}} minutes",
+          "backoff": "Pause after a failed run: {{minutes}} minutes",
+          "timeouts": "Time limits: {{run}} s per run, {{scheduled}} s when scheduled, {{keyword}} s per keyword, {{manual}} s for a manual search"
+        },
+        "sources": {
+          "title": "Status per source",
+          "enabled": "Enabled",
+          "disabled": "Disabled",
+          "never": "Never run",
+          "nextDue": "Next automatic run: {{when}}",
+          "dueNow": "Due now",
+          "notScheduled": "Automatic search is off",
+          "rejected": "Rejected by your rules: {{rules}}",
+          "cost": "Estimated cost: {{run}} per run, about {{month}} per month at one run a day"
+        },
+        "credentials": {
+          "title": "Credentials",
+          "apify": "Apify token",
+          "anthropic": "Anthropic key",
+          "configured": "Configured",
+          "missing": "Missing"
+        }
+      },
+      "preview": {
+        "button": "Preview effect",
+        "loading": "Calculating…",
+        "hint": "Shows how many NEW inbox items these rules (English level and blocked lists, as written above, saved or not) would dismiss. Nothing changes until you confirm.",
+        "summary_one": "{{count}} of {{scanned}} new items would be dismissed",
+        "summary_other": "{{count}} of {{scanned}} new items would be dismissed",
+        "byRule": "By rule",
+        "bySource": "By source",
+        "byKind": "By type",
+        "kind": {
+          "job": "Jobs",
+          "post": "Posts"
+        },
+        "truncated": "Only the newest {{scanned}} new items were checked. Older ones were not scanned.",
+        "samples": "Examples of matching items (up to 20)",
+        "colTitle": "Title",
+        "colSource": "Source",
+        "colRule": "Rule",
+        "colEvidence": "Evidence",
+        "apply": "Dismiss matching now",
+        "applyHelp": "Dismisses the matching items in your inbox right now. It does not save these rules: use \"Save preferences\" for that.",
+        "confirmTitle": "Dismiss matching items?",
+        "confirmMessage_one": "{{count}} new item will be dismissed. You can restore it from the Dismissed tab.",
+        "confirmMessage_other": "{{count}} new items will be dismissed. You can restore them from the Dismissed tab.",
+        "confirmLabel": "Dismiss now",
+        "result_one": "{{count}} item dismissed. You can restore it from the Dismissed tab.",
+        "result_other": "{{count}} items dismissed. You can restore them from the Dismissed tab.",
+        "resultTruncated": "Only the newest {{scanned}} new items were checked; run it again to cover older ones.",
+        "changed": "The inbox changed since the preview. Run the preview again before dismissing."
+      },
+      "unavailable": "This information is not available right now. Standard values are shown where needed.",
+      "busy": "The database is busy. Try again in a moment.",
+      "restore": {
+        "button_one": "Restore {{count}} item dismissed by rules",
+        "button_other": "Restore {{count}} items dismissed by rules",
+        "help": "Brings back every item these rules dismissed. Restored items are never dismissed by the rules again.",
+        "confirmTitle": "Restore items dismissed by rules?",
+        "confirmMessage_one": "{{count}} item will go back to New. The rules will not dismiss it again.",
+        "confirmMessage_other": "{{count}} items will go back to New. The rules will not dismiss them again.",
+        "confirmLabel": "Restore",
+        "result_one": "{{count}} item restored.",
+        "result_other": "{{count}} items restored."
+      }
+    },
+    "dismissCategories": {
+      "english": "English",
+      "location": "Location",
+      "seniority": "Seniority",
+      "stack": "Tech stack",
+      "work_mode": "Work mode",
+      "salary": "Salary",
+      "low_match": "Low match",
+      "not_hiring": "Not hiring",
+      "removed": "Posting removed",
+      "other": "Other"
+    },
+    "dismissFilters": {
+      "location": "location",
+      "work_mode": "work mode",
+      "seniority": "seniority",
+      "salary": "salary",
+      "salaryFound": "{{amount}} USD/month",
+      "historical": "(past preference)"
+    },
+    "dismissals": {
+      "title": "Dismissals",
+      "from": "From",
+      "to": "To",
+      "source": "Source",
+      "allSources": "All",
+      "clearFilters": "Clear filters",
+      "kpis": "Dismissals summary",
+      "total": "Dismissed",
+      "automatic": "Automatic",
+      "autoManual": "{{auto}} automatic · {{manual}} manual",
+      "topReason": "Top reason",
+      "byCategory": "Dismissals by category",
+      "byCategorySource": "Dismissals by category and source",
+      "weekly": "Dismissals per week",
+      "byFilter": "Failed filters",
+      "byFilterNote_one": "{{count}} dismissal with at least one failed filter; one can fail several.",
+      "byFilterNote_other": "{{count}} dismissals with at least one failed filter; one can fail several.",
+      "filter": "Filter",
+      "weeklySummary": "{{weeks}} weeks, from {{from}} to {{to}}. Peak: {{max}} in the week of {{week}}.",
+      "weekOf": "Week of {{date}}",
+      "week": "Week",
+      "category": "Category",
+      "count": "Dismissals",
+      "share": "%",
+      "sources": "Sources",
+      "series": "Categories",
+      "rest": "Rest",
+      "showTable": "Show table",
+      "keywords": "Keywords per category",
+      "keywordsHelp": "The terms that best set each category apart (TF-IDF over title and description). In brackets, how many postings mention them.",
+      "postings_one": "{{count}} posting",
+      "postings_other": "{{count}} postings",
+      "lowData": "Too little data to extract keywords",
+      "noKeywords": "No term repeats often enough",
+      "emptyTitle": "No dismissals in this period",
+      "emptyText": "When you dismiss opportunities (or the rules and filters do), this page shows why."
     }
+  },
+  "delta": {
+    "none": "no comparison"
+  },
+  "interview": {
+    "title": "Profile interview",
+    "intro": "An AI interviewer asks about your background, phase by phase, and proposes changes to your profile. Nothing is saved until you approve it.",
+    "start": "Start interview",
+    "starting": "Starting…",
+    "previous": "Previous interviews",
+    "noSessions": "No interviews yet.",
+    "sessionName": "Interview of {{date}}",
+    "pendingCount": "Pending proposals: {{count}}",
+    "resume": "Resume",
+    "back": "All interviews",
+    "progress": "Interview progress",
+    "phaseStatus": {
+      "complete": "completed",
+      "current": "current",
+      "upcoming": "not started"
+    },
+    "phases": {
+      "identity": "Identity",
+      "education": "Education",
+      "experience": "Experience",
+      "skills": "Skills",
+      "projects": "Projects",
+      "behavioral": "Behavioral",
+      "goals": "Goals",
+      "references": "References",
+      "done": "Done"
+    },
+    "chat": {
+      "label": "Interview chat",
+      "empty": "Say hello to start. The interviewer asks about you phase by phase and proposes changes in the Proposals panel.",
+      "interviewer": "Interviewer",
+      "messageLabel": "Your answer",
+      "placeholder": "Answer the question or tell me about yourself",
+      "hint": "Enter to send, Shift+Enter for a new line.",
+      "send": "Send",
+      "stop": "Stop",
+      "attach": "Attach PDF or image",
+      "thinking": "Thinking…",
+      "status": {
+        "default": "Working…",
+        "get_profile": "Checking your profile…",
+        "propose_profile_change": "Drafting a proposal…",
+        "set_phase": "Moving to the next topic…",
+        "read_attachment": "Reading the file…"
+      }
+    },
+    "proposals": {
+      "title": "Proposals",
+      "empty": "No pending proposals. They appear here as the interview goes on.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "edit": "Edit",
+      "cancel": "Cancel",
+      "approveEdited": "Approve with changes",
+      "editLabel": "Edit the proposal",
+      "inferred": "Inferred — please verify",
+      "rationale": "Why",
+      "emptyValue": "(empty)",
+      "previous": "Now: {{value}}",
+      "removes": "This entry will be removed:",
+      "unknownRow": "{{target}} #{{id}} (not found in your current profile)",
+      "noChanges": "Nothing changes: your profile already has these values.",
+      "conflict": "This proposal was already resolved elsewhere. The list was refreshed.",
+      "targetMissing": "The entry this proposal changes no longer exists, so it was rejected. The list was refreshed.",
+      "invalid": "It cannot be applied as proposed. Edit it or reject it.",
+      "fixFields": "Fix the highlighted fields and approve again.",
+      "failed": "The proposal could not be updated. Try again.",
+      "resolved": "Resolved ({{count}})",
+      "status": {
+        "approved": "Approved",
+        "rejected": "Rejected"
+      }
+    },
+    "targets": {
+      "profile": "Profile",
+      "experience": "Experience",
+      "education": "Education",
+      "skill": "Skill",
+      "project": "Project"
+    },
+    "ops": {
+      "create": "New",
+      "update": "Update",
+      "delete": "Delete"
+    },
+    "fields": {
+      "full_name": "Full name",
+      "headline": "Headline",
+      "email": "Email",
+      "phone": "Phone",
+      "location": "Location",
+      "linkedin_url": "LinkedIn URL",
+      "github_url": "GitHub URL",
+      "portfolio_url": "Portfolio URL",
+      "summary": "Summary",
+      "company": "Company",
+      "role": "Role",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "description": "Description",
+      "highlights": "Highlights",
+      "institution": "Institution",
+      "degree": "Degree",
+      "name": "Name",
+      "category": "Category",
+      "level": "Level",
+      "url": "URL",
+      "tech": "Tech stack",
+      "order": "Order"
+    },
+    "toasts": {
+      "approved": "Proposal applied to your profile."
+    },
+    "errors": {
+      "createFailed": "The interview could not be started."
+    },
+    "emptyTitle": "No interviews yet",
+    "emptyBody": "Start one and the AI interviewer asks about your background, phase by phase, and proposes additions to your profile. Nothing changes until you approve it."
   }
 }

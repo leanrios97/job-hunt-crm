@@ -52,7 +52,9 @@ export const MODULES: ModuleNav[] = [
     tabs: [
       { to: '/applications', key: 'nav.applications' },
       { to: '/prospects', key: 'nav.prospects' },
-      { to: '/opportunities', key: 'nav.opportunities' },
+      // `end`: the dismissals dashboard lives under /opportunities/ and has its own tab.
+      { to: '/opportunities', key: 'nav.opportunities', end: true },
+      { to: '/opportunities/dismissals', key: 'nav.dismissals' },
     ],
   },
   {
@@ -70,6 +72,16 @@ export const MODULES: ModuleNav[] = [
     ],
   },
   {
+    id: 'content',
+    key: 'nav.modules.content',
+    // A pen over a page: content is written, planned and published.
+    icon: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
+    tabs: [
+      { to: '/content', key: 'nav.content', end: true },
+      { to: '/content/projects', key: 'nav.contentProjects' },
+    ],
+  },
+  {
     id: 'assistant',
     key: 'nav.modules.assistant',
     // Two speech bubbles: the assistant chats.
@@ -84,7 +96,9 @@ export const MODULES: ModuleNav[] = [
     key: 'nav.modules.myCv',
     icon: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6" />,
     tabs: [
-      { to: '/profile', key: 'nav.profile' },
+      // `end`: the interview lives under /profile/ and has its own tab.
+      { to: '/profile', key: 'nav.profile', end: true },
+      { to: '/profile/interview', key: 'nav.interview' },
       { to: '/cv-variants', key: 'nav.cvVariants' },
     ],
   },

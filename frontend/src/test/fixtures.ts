@@ -1,10 +1,5 @@
-import type {
-  AppNotification,
-  ApplicationNotification,
-  NotificationList,
-  Paginated,
-  ProspectNotification,
-} from '../api/types'
+import type { Paginated } from '../shared/api'
+import type { AppNotification, ApplicationNotification, NotificationList, ProspectNotification } from '../modules/notifications'
 import type { CatalogChoice, Choices, StatusChoice } from '../modules/catalogs'
 import type { Attachment, JobApplication } from '../modules/applications'
 import type { Prospect } from '../modules/prospects'

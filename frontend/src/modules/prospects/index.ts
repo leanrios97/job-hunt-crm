@@ -13,4 +13,5 @@ export const prospectPages = {
 // What the bell shows for a due follow-up.
 export { nextActionLabel as prospectNextActionLabel, prospectWho } from './model/followUp'
 
-export type { Prospect, ProspectChannel, ProspectSegment } from './model/types'
+export type { Prospect, ProspectChannel, ProspectCloseReason, ProspectSegment, ProspectStatus } from './model/types'
+export { PROSPECT_CLOSE_REASONS, PROSPECT_STATUSES } from './model/types'
