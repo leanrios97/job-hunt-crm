@@ -40,13 +40,14 @@ describe('CompaniesPage websites', () => {
   })
 })
 
-describe('CompaniesPage empty columns', () => {
-  it('leaves out a column that is empty on every row of the page', async () => {
+describe('CompaniesPage columns', () => {
+  it('keeps every column, sortable ones included, even when empty on every row of the page', async () => {
     renderPage()
     await screen.findByRole('link', { name: 'acme.example' })
-    expect(screen.getByRole('columnheader', { name: /Name/ })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: /Website/ })).toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: /Industry/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: /Location/ })).not.toBeInTheDocument()
+    for (const name of [/Name/, /Industry/, /Location/, /Applications/, /Website/]) {
+      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument()
+    }
+    // A sortable column stays reachable to sort by, whatever the current page holds.
+    expect(screen.getByRole('button', { name: /Industry/ })).toBeInTheDocument()
   })
 })

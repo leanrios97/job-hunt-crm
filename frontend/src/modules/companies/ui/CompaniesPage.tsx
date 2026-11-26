@@ -45,20 +45,19 @@ export function CompaniesPage() {
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto">
         {isLoading ? (
-          <TableSkeleton columns={4} />
+          <TableSkeleton columns={5} />
         ) : !data?.results.length ? (
           <Empty>{t('companies.empty')}</Empty>
         ) : (
           <>
-            {/* A column with nothing on any row of the page is left out instead of a wall of dashes. */}
             <table className="table">
               <thead>
                 <tr>
                   <SortHeader label={t('common.name')} field="name" ordering={ordering} onSort={sort} />
-                  {data.results.some((c) => c.industry) && <SortHeader label={t('common.industry')} field="industry" ordering={ordering} onSort={sort} />}
-                  {data.results.some((c) => c.location) && <th>{t('common.location')}</th>}
+                  <SortHeader label={t('common.industry')} field="industry" ordering={ordering} onSort={sort} />
+                  <th>{t('common.location')}</th>
                   <SortHeader label={t('companies.applications')} field="application_count" ordering={ordering} onSort={sort} />
-                  {data.results.some((c) => c.website) && <th>{t('common.website')}</th>}
+                  <th>{t('common.website')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -69,10 +68,9 @@ export function CompaniesPage() {
                         {c.name}
                       </Link>
                     </td>
-                    {data.results.some((r) => r.industry) && <td>{c.industry || <span className="text-ink-3">—</span>}</td>}
-                    {data.results.some((r) => r.location) && <td>{c.location || <span className="text-ink-3">—</span>}</td>}
+                    <td>{c.industry || <span className="text-ink-3">—</span>}</td>
+                    <td>{c.location || <span className="text-ink-3">—</span>}</td>
                     <td>{c.application_count ?? 0}</td>
-                    {data.results.some((r) => r.website) && (
                     <td className="max-w-56 truncate">
                       {safeHref(c.website) ? (
                         <a className="btn-link" href={safeHref(c.website)} target="_blank" rel="noopener noreferrer">
@@ -83,7 +81,6 @@ export function CompaniesPage() {
                         c.website || <span className="text-ink-3">—</span>
                       )}
                     </td>
-                    )}
                   </tr>
                 ))}
               </tbody>
