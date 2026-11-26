@@ -51,27 +51,29 @@ export function CompaniesPage() {
           <Empty>{t('companies.empty')}</Empty>
         ) : (
           <>
+            {/* A column with nothing on any row of the page is left out instead of a wall of dashes. */}
             <table className="table">
               <thead>
                 <tr>
                   <SortHeader label={t('common.name')} field="name" ordering={ordering} onSort={sort} />
-                  <SortHeader label={t('common.industry')} field="industry" ordering={ordering} onSort={sort} />
-                  <th>{t('common.location')}</th>
+                  {data.results.some((c) => c.industry) && <SortHeader label={t('common.industry')} field="industry" ordering={ordering} onSort={sort} />}
+                  {data.results.some((c) => c.location) && <th>{t('common.location')}</th>}
                   <SortHeader label={t('companies.applications')} field="application_count" ordering={ordering} onSort={sort} />
-                  <th>{t('common.website')}</th>
+                  {data.results.some((c) => c.website) && <th>{t('common.website')}</th>}
                 </tr>
               </thead>
               <tbody>
                 {data.results.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      <Link className="btn-link" to={`/companies/${c.id}`}>
+                      <Link className="role-link" to={`/companies/${c.id}`}>
                         {c.name}
                       </Link>
                     </td>
-                    <td>{c.industry || '—'}</td>
-                    <td>{c.location || '—'}</td>
+                    {data.results.some((r) => r.industry) && <td>{c.industry || <span className="text-ink-3">—</span>}</td>}
+                    {data.results.some((r) => r.location) && <td>{c.location || <span className="text-ink-3">—</span>}</td>}
                     <td>{c.application_count ?? 0}</td>
+                    {data.results.some((r) => r.website) && (
                     <td className="max-w-56 truncate">
                       {safeHref(c.website) ? (
                         <a className="btn-link" href={safeHref(c.website)} target="_blank" rel="noopener noreferrer">
@@ -79,9 +81,10 @@ export function CompaniesPage() {
                         </a>
                       ) : (
                         // Not an http(s) URL: shown as text, never as a clickable href.
-                        c.website || '—'
+                        c.website || <span className="text-ink-3">—</span>
                       )}
                     </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

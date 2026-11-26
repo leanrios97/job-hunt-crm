@@ -39,3 +39,14 @@ describe('CompaniesPage websites', () => {
     expect(screen.getByText('javascript:alert(1)').closest('a')).toBeNull()
   })
 })
+
+describe('CompaniesPage empty columns', () => {
+  it('leaves out a column that is empty on every row of the page', async () => {
+    renderPage()
+    await screen.findByRole('link', { name: 'acme.example' })
+    expect(screen.getByRole('columnheader', { name: /Name/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Website/ })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /Industry/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /Location/ })).not.toBeInTheDocument()
+  })
+})
