@@ -5,6 +5,7 @@ import { useApplyOpportunity, useOpportunityStatus } from '../hooks'
 import { availableActions, type OpportunityAction } from '../model/actions'
 import type { ApplyResult, Opportunity } from '../model/types'
 import { DismissDialog } from './DismissDialog'
+import { useTriageHandler } from './triageContext'
 
 export interface AnalysisControl {
   pending: boolean
@@ -17,10 +18,12 @@ interface ActionsProps {
   opportunity: Opportunity
   analysis: AnalysisControl
   onApplied: (result: ApplyResult) => void
+  /** The card is the inbox's selected one: the triage keys (P, G, D, A) run these actions. */
+  triage?: boolean
 }
 
 /** The buttons of a card: what its status allows (model/actions.ts), in a fixed order. */
-export function OpportunityActions({ opportunity: o, analysis, onApplied }: ActionsProps) {
+export function OpportunityActions({ opportunity: o, analysis, onApplied, triage = false }: ActionsProps) {
   const { t } = useTranslation()
   const [dismissing, setDismissing] = useState(false)
   const save = useOpportunityStatus('save')
@@ -31,6 +34,16 @@ export function OpportunityActions({ opportunity: o, analysis, onApplied }: Acti
   async function applyNow() {
     onApplied(await apply.mutateAsync(o.id))
   }
+
+  const actions = availableActions(o.status, o.application !== null)
+  // A key only does what the card offers right now, exactly like its button would.
+  useTriageHandler((action) => {
+    if (!actions.includes(action) || dismissing) return
+    if (action === 'apply' && !busy) void applyNow().catch(() => undefined)
+    else if (action === 'save' && !busy) save.mutate({ id: o.id })
+    else if (action === 'dismiss' && !busy) setDismissing(true)
+    else if (action === 'analyze' && !analysis.pending) analysis.run()
+  }, triage)
 
   function render(action: OpportunityAction) {
     switch (action) {
@@ -79,7 +92,7 @@ export function OpportunityActions({ opportunity: o, analysis, onApplied }: Acti
 
   return (
     <>
-      {availableActions(o.status, o.application !== null).map(render)}
+      {actions.map(render)}
       {dismissing && <DismissDialog opportunity={o} onClose={() => setDismissing(false)} />}
     </>
   )

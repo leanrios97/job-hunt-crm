@@ -1674,6 +1674,17 @@
       "noKeywords": "No hay términos que se repitan lo suficiente",
       "emptyTitle": "Sin descartes en este período",
       "emptyText": "Cuando descartes oportunidades (o lo hagan las reglas y los filtros), acá vas a ver por qué."
+    },
+    "triage": {
+      "keys": "Atajos de teclado",
+      "move": "moverse",
+      "apply": "postular",
+      "save": "guardar",
+      "dismiss": "descartar",
+      "analyze": "analizar",
+      "showing": "Mostrando {{shown}} de {{count}}",
+      "detail": "Detalle de la oportunidad",
+      "score": "Coincidencia {{score}} de 100"
     }
   },
   "delta": {

@@ -5,7 +5,7 @@ import { ApiError } from '../../../shared/api'
 import { useToast } from '../../../shared/feedback'
 import { Empty, ErrorMessage, PageHeader, Pagination, Skeleton, SkeletonRegion, Tabs } from '../../../shared/ui'
 import { useOpportunities, useOpportunitySummary, useRunSearch } from '../hooks'
-import { linkedinStatus, postsPendingText, runStatus } from '../model/describe'
+import { formatAiCost, linkedinStatus, postsPendingText, runStatus } from '../model/describe'
 import { orderingParts, parseOrdering, parseView, type InboxView } from '../model/ordering'
 import { parseKindParam, parseSourceParam, runRequestSources } from '../model/sources'
 import {
@@ -19,10 +19,10 @@ import {
   type SourceOutcome,
 } from '../model/types'
 import { KindFilter, SourceFilter } from './InboxFilters'
-import { OpportunityCard } from './OpportunityCard'
 import { OpportunityGrid } from './OpportunityGrid'
 import { PreferencesPanel } from './PreferencesPanel'
 import { RunResultList, RunSourcesSelect } from './RunControls'
+import { TriageList } from './TriageList'
 import { useRunSources } from './useRunSources'
 
 const PAGE_SIZE = 25
@@ -130,6 +130,13 @@ export function InboxPage() {
     <>
       <PageHeader
         title={t('opportunities.title')}
+        lede={
+          <div className="flex flex-col gap-0.5">
+            <p role="status">{summary.data ? runStatus(summary.data.latest_run, undefined, i18n.resolvedLanguage) : ' '}</p>
+            {linkedin && <p>{linkedin}</p>}
+            {linkedinPosts && <p>{linkedinPosts}</p>}
+          </div>
+        }
         actions={
           <>
             <div className="flex flex-wrap items-end gap-2">
@@ -144,15 +151,6 @@ export function InboxPage() {
           </>
         }
       />
-      <p role="status" className="-mt-2 mb-4 text-sm text-slate-600">
-        {summary.data ? runStatus(summary.data.latest_run, undefined, i18n.resolvedLanguage) : ' '}
-      </p>
-      {(linkedin || linkedinPosts) && (
-        <div className="-mt-3 mb-4 space-y-0.5 text-sm text-slate-600">
-          {linkedin && <p>{linkedin}</p>}
-          {linkedinPosts && <p>{linkedinPosts}</p>}
-        </div>
-      )}
       {run.isPending && (
         <p role="status" className="mb-4 text-sm text-slate-600">
           {t('opportunities.run.progress')}
@@ -168,20 +166,20 @@ export function InboxPage() {
       {showPrefs && <PreferencesPanel onSaved={() => setPrefsOpen(false)} />}
 
       {applied && applied.application !== null && (
-        <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-ctl border border-line bg-surface px-4 py-2.5 text-sm shadow-[inset_3px_0_0_var(--s-applied)]">
           <span>
             {t(applied.already_tracked ? 'opportunities.applied.alreadyTracked' : 'opportunities.applied.message', { title: applied.title })}{' '}
             <Link className="btn-link font-medium" to={`/applications/${applied.application}`}>
               {t('opportunities.applied.open')}
             </Link>
           </span>
-          <button type="button" className="rounded px-1 text-emerald-700 hover:bg-emerald-100" aria-label={t('opportunities.applied.close')} onClick={() => setApplied(null)}>
+          <button type="button" className="icon-btn size-7" aria-label={t('opportunities.applied.close')} onClick={() => setApplied(null)}>
             <span aria-hidden="true">×</span>
           </button>
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-3 text-sm">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-5 gap-y-3 text-sm">
         <div className="flex flex-wrap items-end gap-3">
           <KindFilter kind={kind} onChange={(value) => setFilter('kind', value)} />
           <SourceFilter selected={sources} counts={summary.data?.by_source} onChange={(value) => setFilter('source', value)} />
@@ -245,7 +243,17 @@ interface ListProps {
 
 function OpportunityList({ status, page, onPage, ordering, view, onSort, kind, source, ai, thresholds, empty, onApplied }: ListProps) {
   const { t } = useTranslation()
+  const { i18n } = useTranslation()
   const list = useOpportunities({ status, ordering, ...(kind && { kind }), ...(source && { source }), page: String(page) })
+  // The AI cost note is said once for the whole list, not repeated on every card.
+  const costNote =
+    ai && status !== 'dismissed'
+      ? t('opportunities.ai.costHint', {
+          model: ai.model,
+          cap: formatAiCost(ai.daily_cap_usd, i18n.resolvedLanguage),
+          spent: formatAiCost(ai.spent_today_usd, i18n.resolvedLanguage),
+        })
+      : null
 
   if (list.error) return <ErrorMessage error={list.error} />
   if (!list.data) return <ListSkeleton />
@@ -255,15 +263,12 @@ function OpportunityList({ status, page, onPage, ordering, view, onSort, kind, s
   return (
     <div aria-busy={refreshing} className={`transition-opacity ${refreshing ? 'opacity-60' : ''}`}>
       {view === 'grid' ? (
-        <OpportunityGrid items={list.data.results} ordering={ordering} onSort={onSort} ai={ai} thresholds={thresholds} onApplied={onApplied} />
+        <>
+          {costNote && <p className="mb-2 text-[13px] text-ink-2">{costNote}</p>}
+          <OpportunityGrid items={list.data.results} ordering={ordering} onSort={onSort} ai={ai} thresholds={thresholds} onApplied={onApplied} />
+        </>
       ) : (
-        <ul aria-label={t('opportunities.card.listLabel')} className="space-y-3">
-          {list.data.results.map((opportunity) => (
-            <li key={opportunity.id}>
-              <OpportunityCard opportunity={opportunity} ai={ai} thresholds={thresholds} onApplied={onApplied} />
-            </li>
-          ))}
-        </ul>
+        <TriageList items={list.data.results} count={list.data.count} ai={ai} thresholds={thresholds} onApplied={onApplied} note={costNote} />
       )}
       {list.data.count > PAGE_SIZE && <Pagination page={page} count={list.data.count} pageSize={PAGE_SIZE} onPage={onPage} />}
     </div>
@@ -293,10 +298,10 @@ function SortSelect({ ordering, onChange }: { ordering: Ordering; onChange: (ord
   const custom = ORDERINGS.some((o) => o.value === ordering) ? null : orderingParts(ordering)
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor="opportunity-sort" className="text-slate-600">
+      <label htmlFor="opportunity-sort" className="font-medium text-ink-2">
         {t('opportunities.sort.label')}
       </label>
-      <select id="opportunity-sort" className="input w-auto" value={ordering} onChange={(e) => onChange(parseOrdering(e.target.value))}>
+      <select id="opportunity-sort" className="input w-auto min-w-[15ch]" value={ordering} onChange={(e) => onChange(parseOrdering(e.target.value))}>
         {ORDERINGS.map((o) => (
           <option key={o.value} value={o.value}>
             {t(o.key)}
@@ -326,13 +331,12 @@ function ViewToggle({ view, onChange }: { view: InboxView; onChange: (view: Inbo
       <span id={labelId} className="field-label">
         {t('opportunities.view.label')}
       </span>
-      <div role="group" aria-labelledby={labelId} className="inline-flex overflow-hidden rounded-md border border-slate-300">
+      <div role="group" aria-labelledby={labelId} className="seg-ctl">
         {VIEW_OPTIONS.map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={view === value}
-            className={`px-3 py-1.5 text-sm ${view === value ? 'bg-sky-700 font-medium text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
             onClick={() => onChange(value)}
           >
             {t(`opportunities.view.${value}`)}

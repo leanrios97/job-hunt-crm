@@ -1674,6 +1674,17 @@
       "noKeywords": "No term repeats often enough",
       "emptyTitle": "No dismissals in this period",
       "emptyText": "When you dismiss opportunities (or the rules and filters do), this page shows why."
+    },
+    "triage": {
+      "keys": "Keyboard shortcuts",
+      "move": "move",
+      "apply": "apply",
+      "save": "save",
+      "dismiss": "dismiss",
+      "analyze": "analyze",
+      "showing": "Showing {{shown}} of {{count}}",
+      "detail": "Opportunity detail",
+      "score": "Match {{score}} of 100"
     }
   },
   "delta": {

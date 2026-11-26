@@ -282,7 +282,8 @@ describe('InboxPage', () => {
       handler: (url, init) => (init.method === 'POST' && url.endsWith('/analyze/') ? jsonResponse(analyzed) : undefined),
     })
     const card = await screen.findByRole('article', { name: 'Senior Python Developer' })
-    expect(within(card).getByText(/Cada análisis usa claude-haiku-5-5/)).toBeInTheDocument()
+    // The cost note is said once above the list, not inside each card.
+    expect(screen.getByText(/Cada análisis usa claude-haiku-5-5/)).toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Analizar con Claude' }))
     const panel = await within(card).findByRole('region', { name: 'Análisis con Claude' })
     expect(within(panel).getByText('Encaje según Claude: 75/100')).toBeInTheDocument()
@@ -807,5 +808,87 @@ describe('InboxPage grid view', () => {
     const card = await screen.findByRole('article', { name: 'Senior Python Developer' })
     expect(within(card).getByText('LinkedIn Posts')).toHaveAttribute('data-source', 'linkedin_post')
     expect(card.className).toContain('border-l-teal-500')
+  })
+})
+
+describe('InboxPage triage', () => {
+  const two = () => [opportunity(), opportunity({ id: 2, title: 'Data Engineer', company_name: 'Globex', external_id: 'data-eng' })]
+  const rows = () => within(screen.getByRole('list', { name: 'Oportunidades' })).getAllByRole('listitem')
+
+  it('lists the opportunities as rows and shows the selected one in full', async () => {
+    setup({ items: two() })
+    expect(await screen.findByRole('article', { name: 'Senior Python Developer' })).toBeInTheDocument()
+    expect(rows()).toHaveLength(2)
+    expect(rows()[0]).toHaveAttribute('aria-current', 'true')
+    expect(rows()[1]).not.toHaveAttribute('aria-current')
+    expect(within(rows()[1]).getByText('Globex')).toBeInTheDocument()
+    // Only the selected opportunity is expanded: one card, not one per row.
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('selects a row with a click', async () => {
+    const { user } = setup({ items: two() })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.click(within(rows()[1]).getByRole('button', { name: 'Data Engineer' }))
+    expect(await screen.findByRole('article', { name: 'Data Engineer' })).toBeInTheDocument()
+    expect(rows()[1]).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('moves through the list with J and K', async () => {
+    const { user } = setup({ items: two() })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('j')
+    expect(await screen.findByRole('article', { name: 'Data Engineer' })).toBeInTheDocument()
+    await user.keyboard('j')
+    expect(screen.getByRole('article', { name: 'Data Engineer' })).toBeInTheDocument()
+    await user.keyboard('k')
+    expect(await screen.findByRole('article', { name: 'Senior Python Developer' })).toBeInTheDocument()
+  })
+
+  it('applies to the selected opportunity with P', async () => {
+    const { fetch, user } = setup({
+      items: two(),
+      handler: (url, init) =>
+        init.method === 'POST' && url === '/api/opportunities/2/apply/' ? jsonResponse(opportunity({ id: 2, status: 'applied', application: 9 }), 201) : undefined,
+    })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('jp')
+    await waitFor(() => expect(calls(fetch, 'POST')).toEqual([['/api/opportunities/2/apply/', '{}']]))
+    expect(await screen.findByRole('link', { name: 'Abrir la postulación' })).toHaveAttribute('href', '/applications/9')
+  })
+
+  it('saves with G and analyzes with A', async () => {
+    const { fetch, user } = setup({
+      handler: (_url, init) => (init.method === 'POST' ? jsonResponse(opportunity()) : undefined),
+    })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('g')
+    await waitFor(() => expect(calls(fetch, 'POST')).toEqual([['/api/opportunities/1/save/', '{}']]))
+    await user.keyboard('a')
+    await waitFor(() => expect(calls(fetch, 'POST')).toContainEqual(['/api/opportunities/1/analyze/', '{}']))
+  })
+
+  it('opens the dismiss dialog with D, and the dialog keeps its keys', async () => {
+    const { fetch, user } = setup()
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('d')
+    const dialog = await screen.findByRole('dialog', { name: 'Descartar oportunidad' })
+    await user.type(within(dialog).getByLabelText('Nota (opcional)'), 'pga')
+    expect(calls(fetch, 'POST')).toEqual([])
+  })
+
+  it('ignores an action the selected opportunity does not allow', async () => {
+    const { fetch, user } = setup({ items: [opportunity({ status: 'dismissed' })], path: '/opportunities?status=dismissed' })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('dp')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(calls(fetch, 'POST')).toEqual([])
+  })
+
+  it('shows the keyboard shortcuts and the AI cost note once for the whole list', async () => {
+    setup({ items: two() })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    expect(screen.getByRole('group', { name: 'Atajos de teclado' })).toHaveTextContent('J')
+    expect(screen.getAllByText(/Cada análisis usa claude-haiku-5-5/)).toHaveLength(1)
   })
 })

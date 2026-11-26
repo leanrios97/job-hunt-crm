@@ -38,10 +38,12 @@ interface CardProps {
   /** From the summary; the model's defaults until it loads. */
   thresholds?: ScoreThresholds
   onApplied: (result: ApplyResult) => void
+  /** Shown as the inbox's selected opportunity: its actions answer the triage keys. */
+  triage?: boolean
 }
 
 /** One posting of the inbox: what it offers, why it matches, and what to do with it. */
-export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: CardProps) {
+export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, triage = false }: CardProps) {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage
   const headingId = useId()
@@ -174,6 +176,7 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
           opportunity={o}
           analysis={{ pending: analyze.isPending, done: Boolean(analyzed.ai_analyzed_at), run: () => analyze.mutate(o.id) }}
           onApplied={onApplied}
+          triage={triage}
         />
         <span className="ml-auto flex items-center gap-3 text-sm">
           {!isPost && (
@@ -204,15 +207,6 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied }: C
           )}
         </span>
       </div>
-      {ai && !analyzed.ai_analyzed_at && o.status !== 'dismissed' && (
-        <p className="mt-2 text-xs text-slate-500">
-          {t('opportunities.ai.costHint', {
-            model: ai.model,
-            cap: formatAiCost(ai.daily_cap_usd, lng),
-            spent: formatAiCost(ai.spent_today_usd, lng),
-          })}
-        </p>
-      )}
     </article>
   )
 }
