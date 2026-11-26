@@ -4,7 +4,7 @@
  * interview > test > offer, plus no-reply and closed). Every stage value is >= 4.5:1 as text on
  * surface, bg, surface-2 and its own tint.
  *
- * Dark mode: `<html data-theme="dark|light">` wins; without it, `prefers-color-scheme` decides.
+ * Dark mode: `<html data-theme="dark">`, the single switch (see public/theme-init.js).
  */
 :root {
   color-scheme: light;
@@ -47,45 +47,8 @@
   --r-ctl: 9px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0e1419;
-    --surface: #151d24;
-    --surface-2: #1b252e;
-    --line: #25313b;
-    --line-strong: #3a4955;
-    --ink: #e3e9ee;
-    --ink-2: #b3c0cb;
-    --ink-3: #96a4b1;
-    --accent: #5cc8e0;
-    --accent-strong: #8ad9ea;
-    --accent-ink: #062530;
-    --accent-soft: #123340;
-    --sel: #15394a;
-    --attn: #f0a44b;
-    --attn-fill: #f0a44b;
-    --attn-soft: #352611;
-    --danger: #ff8a80;
-    --danger-soft: #3a1714;
-    --closed: #8592a0;
-    --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px #2c3944;
-    --accent-text: var(--accent);
-    --focus: var(--accent-strong);
-    --brand-bg: #0e1419;
-    --s-draft: #96a4b1;
-    --s-applied: #86aaba;
-    --s-review: #5cc8e0;
-    --s-interview: #8ad9ea;
-    --s-test: #bdedf7;
-    --s-offer: #6fd8b8;
-    --s-noreply: #f0a44b;
-    --s-closed: #939fac;
-    --s-feed: #e3e9ee;
-    --tint: 17%;
-  }
-}
-
+/* Dark values, defined once. public/theme-init.js always sets data-theme (stored choice, else the
+ * system preference), so no prefers-color-scheme copy of this block is needed. */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0e1419;

@@ -1,7 +1,8 @@
 /**
- * Light/dark theme. The choice lives on `<html data-theme>`; with no attribute the CSS follows
- * `prefers-color-scheme`. `public/theme-init.js` applies the stored value before first paint, so
- * the key and the raw (not JSON-encoded) value format must stay in sync with that script.
+ * Light/dark theme. `<html data-theme>` is the single switch (the dark tokens are defined only
+ * under it): `public/theme-init.js` always sets it before first paint, from the stored choice or
+ * the system preference, so the key and the raw (not JSON-encoded) value format must stay in
+ * sync with that script.
  */
 export type Theme = 'light' | 'dark'
 
@@ -31,6 +32,11 @@ function systemTheme(): Theme {
 export function currentTheme(): Theme {
   const attr = document.documentElement.getAttribute('data-theme')
   return isTheme(attr) ? attr : systemTheme()
+}
+
+/** Paints `theme` without remembering it (following the system preference). */
+export function paintTheme(theme: Theme): void {
+  document.documentElement.setAttribute('data-theme', theme)
 }
 
 /** Paints `theme` and remembers it for the next visit. */

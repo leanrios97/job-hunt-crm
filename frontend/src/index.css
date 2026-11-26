@@ -6,17 +6,8 @@
 @import './styles/shell.css';
 @import './styles/screens.css';
 
-/* `dark:` follows the same rule as the tokens: explicit data-theme first, then the system. */
-@custom-variant dark {
-  &:where([data-theme='dark'], [data-theme='dark'] *) {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
-      @slot;
-    }
-  }
-}
+/* `dark:` follows the same single switch as the tokens: <html data-theme="dark">. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
  * Tailwind wiring. Semantic names (bg-surface, text-ink-2, border-line, text-s-offer...) are the
@@ -57,6 +48,14 @@
   --color-s-noreply: var(--s-noreply);
   --color-s-closed: var(--s-closed);
 
+  /*
+   * TEMPORARY BRIDGE. The slate/sky/white utilities below are remapped onto the tokens only so
+   * the markup written before the redesign follows the theme. They are not the design system:
+   * new or reworked markup MUST use the token utilities above (bg-surface, bg-bg, text-ink,
+   * text-ink-2, border-line, bg-accent, text-accent-text, text-s-*...), never slate/sky/white.
+   * TODO(design-tokens): migrate the remaining slate/sky/white usages module by module, then
+   * delete this block and src/styles/palette-dark.css (the same bridge for the other palettes).
+   */
   --color-white: var(--surface);
   --color-slate-50: var(--bg);
   --color-slate-100: var(--surface-2);

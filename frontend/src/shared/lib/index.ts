@@ -14,7 +14,7 @@ export {
 export type { Option } from './option'
 export { buildQuery, toggleOrdering, type QueryValue } from './query'
 export { readStorage, writeStorage } from './storage'
-export { THEME_STORAGE_KEY, applyTheme, currentTheme, storedTheme, type Theme } from './theme'
+export { THEME_STORAGE_KEY, applyTheme, currentTheme, paintTheme, storedTheme, type Theme } from './theme'
 export { useDebounced } from './useDebounced'
 export { useMediaQuery } from './useMediaQuery'
 export { useDebouncedFilter, useUrlFilters, type UrlFilters } from './useUrlFilters'

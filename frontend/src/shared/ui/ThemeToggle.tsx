@@ -1,32 +1,25 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { applyTheme, currentTheme, storedTheme, type Theme } from '../lib/theme'
+import { applyTheme, paintTheme, storedTheme, type Theme } from '../lib/theme'
+import { useMediaQuery } from '../lib/useMediaQuery'
 
 /** Top-bar toggle between light and dark; pressed means dark mode is on. */
 export function ThemeToggle() {
   const { t } = useTranslation()
-  const [theme, setTheme] = useState<Theme>(currentTheme)
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
+  // An explicit pick wins; until there is one, the system preference decides, live.
+  const [picked, setPicked] = useState<Theme | null>(storedTheme)
+  const theme: Theme = picked ?? (systemDark ? 'dark' : 'light')
 
-  // While the user has not picked a theme, follow live changes of the system preference.
   useEffect(() => {
-    let query: MediaQueryList
-    try {
-      query = window.matchMedia('(prefers-color-scheme: dark)')
-    } catch {
-      return
-    }
-    const onChange = () => {
-      if (!storedTheme()) setTheme(currentTheme())
-    }
-    query.addEventListener?.('change', onChange)
-    return () => query.removeEventListener?.('change', onChange)
-  }, [])
+    if (!picked) paintTheme(theme)
+  }, [picked, theme])
 
   const dark = theme === 'dark'
   function toggle() {
     const next: Theme = dark ? 'light' : 'dark'
     applyTheme(next)
-    setTheme(next)
+    setPicked(next)
   }
 
   return (
