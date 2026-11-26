@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 export interface OverflowMenuItem {
   label: string
@@ -13,7 +13,16 @@ export interface OverflowMenuItem {
  * enabled items, Escape or an outside click closes it; choosing an item closes it and gives
  * the focus back to the button before the action runs (so a dialog it opens can restore it).
  */
-export function OverflowMenu({ label, items }: { label: string; items: OverflowMenuItem[] }) {
+export function OverflowMenu({
+  label,
+  items,
+  trigger,
+}: {
+  label: string
+  items: OverflowMenuItem[]
+  /** Visible content of the button (e.g. "Move to…"); the "⋯" icon by default. `label` stays its name. */
+  trigger?: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -62,13 +71,19 @@ export function OverflowMenu({ label, items }: { label: string; items: OverflowM
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className="icon-btn size-8 text-ink-2 aria-expanded:bg-surface-2"
+        className={
+          trigger
+            ? 'inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] border border-line px-2 text-[12.5px] font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink aria-expanded:bg-surface-2'
+            : 'icon-btn size-8 text-ink-2 aria-expanded:bg-surface-2'
+        }
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
-          <circle cx="5" cy="12" r="1.75" />
-          <circle cx="12" cy="12" r="1.75" />
-          <circle cx="19" cy="12" r="1.75" />
-        </svg>
+        {trigger ?? (
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
+            <circle cx="5" cy="12" r="1.75" />
+            <circle cx="12" cy="12" r="1.75" />
+            <circle cx="19" cy="12" r="1.75" />
+          </svg>
+        )}
       </button>
       {open && (
         <div
@@ -92,8 +107,8 @@ export function OverflowMenu({ label, items }: { label: string; items: OverflowM
                 close()
                 item.onSelect()
               }}
-              className={`flex min-h-8 w-full items-center rounded-[7px] px-2.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent ${
-                item.destructive ? 'mt-1 text-danger' : 'text-slate-800'
+              className={`flex min-h-8 w-full items-center rounded-[7px] px-2.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:bg-transparent ${
+                item.destructive ? 'mt-1 text-danger' : 'text-ink'
               }`}
             >
               {item.label}

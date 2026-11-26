@@ -352,6 +352,13 @@
         "yearly": "year",
         "hourly": "hour"
       }
+    },
+    "filterPanel": {
+      "toggle": "Filters",
+      "toggleCount": "Filters, {{count}} active",
+      "chips": "Active filters",
+      "remove": "Remove filter {{filter}}",
+      "chip": "{{label}}: {{value}}"
     }
   },
   "board": {

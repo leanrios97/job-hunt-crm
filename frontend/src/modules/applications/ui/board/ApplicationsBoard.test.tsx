@@ -117,7 +117,8 @@ describe('ApplicationsBoard', () => {
     renderBoard()
     await screen.findByText('Backend Engineer')
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Move Backend Engineer to' }), 'interviewing')
+    await user.click(screen.getByRole('button', { name: 'Move Backend Engineer to' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Interviewing' }))
 
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!
     expect(patch[0]).toBe('/api/applications/1/')
@@ -139,7 +140,8 @@ describe('ApplicationsBoard', () => {
     renderBoard()
     await screen.findByText('Backend Engineer')
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Move Backend Engineer to' }), 'hired')
+    await user.click(screen.getByRole('button', { name: 'Move Backend Engineer to' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hired' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not move "Backend Engineer": Server exploded')
     await waitFor(() => expect(within(column(/^Applied/)).getByText('Backend Engineer')).toBeInTheDocument())
@@ -180,8 +182,9 @@ describe('ApplicationsBoard', () => {
     expect(headings.at(-1)).toBe('Archived0')
     expect(screen.getByRole('button', { name: 'Collapse Archived' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Collapse On hold' })).not.toBeInTheDocument()
-    const menu = screen.getByRole('combobox', { name: 'Move Backend Engineer to' })
-    expect(within(menu).getByRole('option', { name: 'On hold' })).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Move Backend Engineer to' }))
+    const menu = screen.getByRole('menu', { name: 'Move Backend Engineer to' })
+    expect(within(menu).getByRole('menuitem', { name: 'On hold' })).toBeInTheDocument()
   })
 
   it('hides inactive statuses from the columns and the move menu', async () => {
@@ -191,9 +194,10 @@ describe('ApplicationsBoard', () => {
     expect(screen.queryByRole('region', { name: /^Ghosted/ })).not.toBeInTheDocument()
     // Still shown while an application (SRE) sits in it.
     expect(column(/^Rejected/)).toBeInTheDocument()
-    const menu = screen.getByRole('combobox', { name: 'Move Backend Engineer to' })
-    expect(within(menu).queryByRole('option', { name: 'Ghosted' })).not.toBeInTheDocument()
-    expect(within(menu).queryByRole('option', { name: 'Rejected' })).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Move Backend Engineer to' }))
+    const menu = screen.getByRole('menu', { name: 'Move Backend Engineer to' })
+    expect(within(menu).queryByRole('menuitem', { name: 'Ghosted' })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: 'Rejected' })).not.toBeInTheDocument()
   })
 })
 

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { choiceLabel, useLocalizedChoices } from '../../../catalogs'
+import { choiceLabel, stageOf, useLocalizedChoices } from '../../../catalogs'
 import { formatDate, toggleOrdering } from '../../../../shared/lib'
 import { Empty, SortHeader } from '../../../../shared/ui'
 import type { JobApplication } from '../../model/types'
@@ -31,7 +31,8 @@ export function ApplicationsTable({ items, showCompany = true, detailed = false,
 
   return (
     <div className="overflow-x-auto">
-      <table className="table">
+      {/* Each row carries its stage: the left bar is colored by it (the status badge names it). */}
+      <table className="table apps-table">
         <thead>
           <tr>
             {header(t('common.position'), 'position_title')}
@@ -51,32 +52,32 @@ export function ApplicationsTable({ items, showCompany = true, detailed = false,
         </thead>
         <tbody>
           {items.map((a) => (
-            <tr key={a.id}>
+            <tr key={a.id} className={`st-${stageOf(a.status, choices?.status.find((s) => s.value === a.status))}`}>
               <td>
-                <Link className="btn-link" to={`/applications/${a.id}`}>
+                <Link className="role-link" to={`/applications/${a.id}`}>
                   {a.position_title}
                 </Link> <NextActionIndicator application={a} />
               </td>
               {showCompany && (
-                <td>
+                <td data-label={t('common.company')}>
                   <Link className="hover:underline" to={`/companies/${a.company}`}>
                     {a.company_name}
                   </Link>
                 </td>
               )}
-              <td>
+              <td data-label={t('common.status')}>
                 <StatusBadge status={a.status} />
               </td>
               {detailed && (
                 <>
-                  <td className="whitespace-nowrap">{choiceLabel('stage_reached', a.stage_reached, choices?.stage_reached)}</td>
-                  <td>{choiceLabel('source', a.source, choices?.source)}</td>
-                  <td>{a.work_mode ? choiceLabel('work_mode', a.work_mode, choices?.work_mode) : '—'}</td>
-                  <td>{a.contacts_detail.map((c) => c.full_name).join(', ') || '—'}</td>
+                  <td data-label={t('common.stage')} className="whitespace-nowrap">{choiceLabel('stage_reached', a.stage_reached, choices?.stage_reached)}</td>
+                  <td data-label={t('common.source')}>{choiceLabel('source', a.source, choices?.source)}</td>
+                  <td data-label={t('applications.posting.workMode')}>{a.work_mode ? choiceLabel('work_mode', a.work_mode, choices?.work_mode) : <span className="text-ink-3">—</span>}</td>
+                  <td data-label={t('common.contacts')}>{a.contacts_detail.map((c) => c.full_name).join(', ') || <span className="text-ink-3">—</span>}</td>
                 </>
               )}
-              <td className="whitespace-nowrap">{formatDate(a.applied_at)}</td>
-              <td className="whitespace-nowrap">
+              <td data-label={t('common.applied')} className="whitespace-nowrap">{formatDate(a.applied_at)}</td>
+              <td data-label={t('common.lastContact')} className="whitespace-nowrap">
                 {formatDate(a.last_contact_at)} <StaleIndicator isStale={a.is_stale} days={a.days_since_last_contact} />
               </td>
             </tr>

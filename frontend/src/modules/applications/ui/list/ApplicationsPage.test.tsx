@@ -70,6 +70,7 @@ describe('ApplicationsPage view toggle', () => {
     const user = userEvent.setup()
     const router = renderPage('/applications?view=board')
     await screen.findByRole('region', { name: /^Applied/ })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Follow-up' }), 'true')
     expect(router.state.location.search).toContain('is_stale=true')
     expect(router.state.location.search).toContain('view=board')
@@ -78,7 +79,8 @@ describe('ApplicationsPage view toggle', () => {
   it('applies the ghosted filter from the URL and the select', async () => {
     const user = userEvent.setup()
     const router = renderPage('/applications?ghosted=true')
-    const select = await screen.findByRole('combobox', { name: 'Response' })
+    await user.click(await screen.findByRole('button', { name: 'Filters, 1 active' }))
+    const select = screen.getByRole('combobox', { name: 'Response' })
     expect(select).toHaveValue('true')
     await user.selectOptions(select, 'false')
     expect(router.state.location.search).toContain('ghosted=false')
@@ -105,6 +107,7 @@ describe('ApplicationsPage posting data', () => {
     const user = userEvent.setup()
     const router = renderPage()
     await screen.findByRole('table')
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Work mode' }), 'hybrid')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Seniority' }), 'senior')
     expect(router.state.location.search).toContain('work_mode=hybrid')
@@ -115,5 +118,43 @@ describe('ApplicationsPage posting data', () => {
         fetchMock.mock.calls.some(([url]) => String(url).includes('work_mode=hybrid') && String(url).includes('seniority=senior')),
       ).toBe(true),
     )
+  })
+})
+
+describe('ApplicationsPage filters panel', () => {
+  it('keeps the search visible and folds the other filters behind a button', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('table')
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: 'Filters' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('combobox', { name: 'Company' })).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('combobox', { name: 'Company' })).toBeInTheDocument()
+  })
+
+  it('counts the active filters on the button and lists them as removable chips', async () => {
+    const user = userEvent.setup()
+    const router = renderPage('/applications?ghosted=true&work_mode=remote&search=acme&ordering=company')
+    await screen.findByRole('table')
+    // Search and sort order are not hidden filters: they do not count.
+    expect(screen.getByRole('button', { name: 'Filters, 2 active' })).toBeInTheDocument()
+    const chips = screen.getByRole('list', { name: 'Active filters' })
+    expect(within(chips).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Response: Ghosted only', 'Work mode: Remote'])
+
+    await user.click(within(chips).getByRole('button', { name: 'Remove filter Response: Ghosted only' }))
+    expect(router.state.location.search).not.toContain('ghosted')
+    expect(router.state.location.search).toContain('work_mode=remote')
+    expect(screen.getByRole('button', { name: 'Filters, 1 active' })).toBeInTheDocument()
+  })
+
+  it('shows a status filter as one chip with every chosen status', async () => {
+    renderPage('/applications?status=applied,in_review')
+    await screen.findByRole('table')
+    const chips = await screen.findByRole('list', { name: 'Active filters' })
+    expect(await within(chips).findByText('Status: Applied, In review')).toBeInTheDocument()
   })
 })
