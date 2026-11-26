@@ -183,7 +183,7 @@ function BoardColumn({
       className={`col st-${stage} ${narrow ? 'is-narrow' : ''} ${isOver ? 'is-target' : ''}`}
     >
       <header className="col-head">
-        {collapsible && (
+        {collapsible && items.length > 0 && (
           <button
             type="button"
             className="inline-flex size-6 cursor-pointer items-center justify-center rounded text-ink-2 hover:bg-surface-2"

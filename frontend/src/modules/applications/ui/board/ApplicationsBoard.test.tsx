@@ -165,21 +165,26 @@ describe('ApplicationsBoard', () => {
     expect(screen.queryByText('SRE')).not.toBeInTheDocument()
   })
 
-  it('only offers collapse on closed columns', async () => {
+  it('only offers collapse on closed columns that hold cards', async () => {
     renderBoard()
     await screen.findByText('Backend Engineer')
     expect(screen.queryByRole('button', { name: 'Collapse Applied' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Collapse Withdrawn' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Collapse Rejected' })).toBeInTheDocument()
+    // An empty column is already a narrow strip: a toggle there would do nothing.
+    expect(column(/^Withdrawn/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /(Collapse|Expand) Withdrawn/ })).not.toBeInTheDocument()
   })
 
   it('builds columns from the status catalog, including user-created statuses', async () => {
     choices.status.splice(2, 0, makeStatusChoice('on_hold', 'orange', { label: 'On hold', counts_as_active: true }))
     choices.status.push(makeStatusChoice('archived', 'zinc', { label: 'Archived', is_closed: true }))
+    const archived = makeApplication({ id: 9, position_title: 'QA Lead', company_name: 'Umbrella', status: 'archived' })
+    fetchMock.mockImplementation(async (url: string) => jsonResponse(url.startsWith('/api/choices/') ? choices : paginated([...apps, archived])))
     renderBoard()
     await screen.findByText('Backend Engineer')
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(headings.slice(0, 3)).toEqual(['Draft0', 'Applied1', 'On hold0'])
-    expect(headings.at(-1)).toBe('Archived0')
+    expect(headings.at(-1)).toBe('Archived1')
     expect(screen.getByRole('button', { name: 'Collapse Archived' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Collapse On hold' })).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Move Backend Engineer to' }))
