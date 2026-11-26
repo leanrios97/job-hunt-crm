@@ -34,11 +34,11 @@ export function RestoreByRules({ count }: { count: number }) {
   }
 
   return (
-    <div className="space-y-1 rounded-md bg-slate-50 p-3">
+    <div className="space-y-1 rounded-md bg-bg p-3">
       <button type="button" className="btn" onClick={() => void restore()} disabled={undo.isPending}>
         {t('opportunities.params.restore.button', { count })}
       </button>
-      <p className="text-xs text-slate-600">{t('opportunities.params.restore.help')}</p>
+      <p className="text-xs text-ink-2">{t('opportunities.params.restore.help')}</p>
       {confirmDialog}
     </div>
   )

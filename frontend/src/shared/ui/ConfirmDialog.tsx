@@ -27,7 +27,7 @@ export function ConfirmDialog({ title, message, confirmLabel, cancelLabel, destr
   return (
     <Modal title={title} onClose={cancel} role="alertdialog" describedBy={message ? messageId : undefined} busy={pending}>
       {message && (
-        <p id={messageId} className="text-sm text-slate-700">
+        <p id={messageId} className="text-sm text-ink-2">
           {message}
         </p>
       )}

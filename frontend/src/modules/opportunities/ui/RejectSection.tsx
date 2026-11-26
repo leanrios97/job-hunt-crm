@@ -24,7 +24,7 @@ export function RejectSection({ form, patch, errors, typed, onTyped, showPending
       : t('opportunities.params.reject.tooMany', { max: limit.maxEntries })
   return (
     <>
-      <p className="text-xs text-slate-600">{t('opportunities.params.reject.matchingHint', { minPhrase: limits.phrase.minLength, minCompany: limits.company.minLength, max: limits.phrase.maxLength })}</p>
+      <p className="text-xs text-ink-2">{t('opportunities.params.reject.matchingHint', { minPhrase: limits.phrase.minLength, minCompany: limits.company.minLength, max: limits.phrase.maxLength })}</p>
       <div className="grid gap-4 md:grid-cols-2">
         <ChipsInput
           label={t('opportunities.params.reject.phrases')}

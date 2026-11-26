@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 /** One placeholder block. Decorative: the surrounding SkeletonRegion announces the loading. */
 export function Skeleton({ className = 'h-4 w-full' }: { className?: string }) {
   // Pulses only when motion is allowed (prefers-reduced-motion keeps it static).
-  return <span aria-hidden="true" className={`block rounded bg-slate-200 motion-safe:animate-pulse ${className}`} />
+  return <span aria-hidden="true" className={`block rounded bg-line motion-safe:animate-pulse ${className}`} />
 }
 
 /** A busy container with a visually hidden "Loading…" status for screen readers. */
@@ -24,8 +24,8 @@ export function SkeletonRegion({ label, className = '', children }: { label?: st
 export function TableSkeleton({ rows = 6, columns = 4, label }: { rows?: number; columns?: number; label?: string }) {
   const cells = Array.from({ length: columns })
   return (
-    <SkeletonRegion label={label} className="divide-y divide-slate-100">
-      <div className="flex gap-4 bg-slate-50 px-3 py-2.5">
+    <SkeletonRegion label={label} className="divide-y divide-line">
+      <div className="flex gap-4 bg-bg px-3 py-2.5">
         {cells.map((_, i) => (
           <Skeleton key={i} className="h-3 flex-1" />
         ))}

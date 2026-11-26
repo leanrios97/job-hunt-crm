@@ -81,7 +81,7 @@ export function IdeasTab({ projectId }: { projectId: Id }) {
               {suggest.isPending ? t('ideas.ai.loading') : t('ideas.ai.button')}
             </button>
             {budget && (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-ink-3">
                 {capReached
                   ? t('ideas.ai.capReached')
                   : t('ideas.ai.budget', { remaining: formatUsd(budget.remaining_usd), cap: formatUsd(budget.daily_cap_usd) })}
@@ -96,19 +96,19 @@ export function IdeasTab({ projectId }: { projectId: Id }) {
 
       <QueryState query={ideas} isEmpty={(d) => d.results.length === 0} empty={status ? t('ideas.emptyFiltered') : t('ideas.empty')}>
         {(data) => (
-          <ul className="card divide-y divide-slate-100">
+          <ul className="card divide-y divide-line">
             {data.results.map((idea) => (
               <li key={idea.id} className="flex flex-wrap items-start justify-between gap-3 p-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-slate-900">{idea.title}</p>
+                    <p className="font-medium text-ink">{idea.title}</p>
                     <StatusBadge kind="idea" status={idea.status} />
                     {idea.source === 'ai' && (
                       <span className="inline-block rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">{t('ideas.ai.badge')}</span>
                     )}
                   </div>
-                  {idea.description && <p className="mt-1 text-sm text-slate-600">{idea.description}</p>}
-                  <p className="mt-1 text-xs text-slate-500">
+                  {idea.description && <p className="mt-1 text-sm text-ink-2">{idea.description}</p>}
+                  <p className="mt-1 text-xs text-ink-3">
                     {[idea.topic ? topicName.get(idea.topic) : null, formatDate(idea.created_at.slice(0, 10))].filter(Boolean).join(' · ')}
                   </p>
                 </div>
@@ -143,7 +143,7 @@ export function IdeasTab({ projectId }: { projectId: Id }) {
                   </button>
                   <button
                     type="button"
-                    className="btn-link text-red-700"
+                    className="btn-link text-danger"
                     onClick={() =>
                       void askDelete(idea.id, {
                         title: t('ideas.deleteTitle'),

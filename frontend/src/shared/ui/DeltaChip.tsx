@@ -9,7 +9,7 @@ export function DeltaChip({ points }: { points: number | null | undefined }) {
   const { t, i18n } = useTranslation()
   if (points === null || points === undefined) {
     return (
-      <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
+      <span className="inline-flex items-center rounded bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-ink-2">
         {t('delta.none')}
       </span>
     )
@@ -23,9 +23,9 @@ export function DeltaChip({ points }: { points: number | null | undefined }) {
   }).format(rounded + 0)
   const direction = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat'
   const style = {
-    up: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-    down: 'bg-red-50 text-red-800 ring-red-200',
-    flat: 'bg-slate-100 text-slate-700 ring-slate-200',
+    up: 'bg-s-offer/10 text-s-offer ring-s-offer/30',
+    down: 'bg-danger-soft text-danger ring-danger/30',
+    flat: 'bg-surface-2 text-ink-2 ring-line',
   }[direction]
   const arrow = { up: '▲', down: '▼', flat: '▬' }[direction]
   return (

@@ -47,7 +47,7 @@ export function OverviewPage() {
           {t('overview.nextWeek')}
         </button>
         {roadmap.data && (
-          <p className="ml-2 text-sm font-medium text-slate-700">
+          <p className="ml-2 text-sm font-medium text-ink-2">
             {t('overview.range', { from: formatDate(roadmap.data.week_start), to: formatDate(roadmap.data.week_end) })}
           </p>
         )}

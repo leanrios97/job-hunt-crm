@@ -77,7 +77,7 @@ function PieceView({ piece }: { piece: Piece }) {
           <Detail label={t('fields.productionDate')} value={formatDate(piece.production_date)} />
           <Detail label={t('fields.status')} value={piece.production_done ? t('piece.produced') : t('piece.pending')} />
         </dl>
-        {piece.description && <p className="mt-3 text-sm whitespace-pre-line text-slate-700">{piece.description}</p>}
+        {piece.description && <p className="mt-3 text-sm whitespace-pre-line text-ink-2">{piece.description}</p>}
       </Card>
 
       <VariantsSection piece={piece} />
@@ -91,8 +91,8 @@ function PieceView({ piece }: { piece: Piece }) {
 function Detail({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="text-slate-900">{value}</dd>
+      <dt className="text-xs font-medium text-ink-3">{label}</dt>
+      <dd className="text-ink">{value}</dd>
     </div>
   )
 }
@@ -118,21 +118,21 @@ function VariantsSection({ piece }: { piece: Piece }) {
     >
       <QueryState query={variants} isEmpty={(d) => d.results.length === 0} empty={t('variants.empty')}>
         {(data) => (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-line">
             {data.results.map((variant) => {
               const label = labelOf(accountOf.get(variant.account))
               const href = safeHref(variant.url)
               return (
                 <li key={variant.id} className="space-y-1 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-slate-900">{label}</p>
+                    <p className="font-medium text-ink">{label}</p>
                     <StatusBadge kind="variant" status={variant.status} />
                   </div>
-                  <p className="flex flex-wrap gap-x-4 text-xs text-slate-500">
+                  <p className="flex flex-wrap gap-x-4 text-xs text-ink-3">
                     {variant.scheduled_at && <span>{t('variants.scheduled', { date: formatDateTime(variant.scheduled_at) })}</span>}
                     {variant.published_at && <span>{t('variants.published', { date: formatDateTime(variant.published_at) })}</span>}
                   </p>
-                  {variant.caption && <p className="text-sm whitespace-pre-line text-slate-700">{variant.caption}</p>}
+                  {variant.caption && <p className="text-sm whitespace-pre-line text-ink-2">{variant.caption}</p>}
                   <LatestMetrics variantId={variant.id} />
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     {href && (
@@ -148,7 +148,7 @@ function VariantsSection({ piece }: { piece: Piece }) {
                     </button>
                     <button
                       type="button"
-                      className="btn-link text-red-700"
+                      className="btn-link text-danger"
                       onClick={() =>
                         void askDelete(variant.id, {
                           title: t('variants.deleteTitle'),
@@ -179,9 +179,9 @@ function LatestMetrics({ variantId }: { variantId: number }) {
   const snapshots = content.metrics.useList({ variant: variantId, ordering: '-date', page_size: 1 })
   if (!snapshots.isSuccess) return null
   const latest = latestSnapshot(snapshots.data.results)
-  if (!latest) return <p className="text-xs text-slate-500">{t('variants.noMetrics')}</p>
+  if (!latest) return <p className="text-xs text-ink-3">{t('variants.noMetrics')}</p>
   return (
-    <p className="text-xs text-slate-600">
+    <p className="text-xs text-ink-2">
       {t('metrics.latestInline', { date: formatDate(latest.date) })} {METRIC_FIELDS.map((f) => `${t(`metricFields.${f}`)}: ${formatCount(latest[f])}`).join(' · ')}
     </p>
   )

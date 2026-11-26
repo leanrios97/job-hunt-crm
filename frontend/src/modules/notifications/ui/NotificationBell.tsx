@@ -94,22 +94,22 @@ export function NotificationBell() {
           aria-label={t('notifications.title')}
           className="absolute right-0 z-20 mt-2 w-[min(360px,calc(100vw-24px))] rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
             <h2 className="text-[15px] font-bold text-ink">{t('notifications.title')}</h2>
             <button
               type="button"
               disabled={unread === 0}
               onClick={() => markAllRead.mutate()}
-              className="text-xs font-medium text-sky-700 hover:underline disabled:cursor-default disabled:text-slate-400 disabled:no-underline"
+              className="text-xs font-medium text-accent-text hover:underline disabled:cursor-default disabled:text-ink-3 disabled:no-underline"
             >
               {t('notifications.markAllRead')}
             </button>
           </div>
 
           {notifications.length === 0 ? (
-            <p className="px-3 py-4 text-sm text-slate-500">{t('notifications.empty')}</p>
+            <p className="px-3 py-4 text-sm text-ink-3">{t('notifications.empty')}</p>
           ) : (
-            <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+            <ul className="max-h-96 divide-y divide-line overflow-y-auto">
               {notifications.map((n) => {
                 const { to, title } = notificationTarget(t, n)
                 return (
@@ -117,7 +117,7 @@ export function NotificationBell() {
                     <Link
                       to={to}
                       onClick={() => openTarget(n)}
-                      className={`flex-1 text-sm hover:underline ${n.read_at ? 'text-slate-600' : 'font-medium text-slate-900'}`}
+                      className={`flex-1 text-sm hover:underline ${n.read_at ? 'text-ink-2' : 'font-medium text-ink'}`}
                     >
                       {!n.read_at && <span className="sr-only">{t('notifications.unread')}: </span>}
                       {notificationMessage(t, n)}
@@ -127,7 +127,7 @@ export function NotificationBell() {
                       aria-label={t('notifications.dismiss', { title })}
                       title={t('notifications.dismiss', { title })}
                       onClick={() => dismiss.mutate(n.id)}
-                      className="rounded px-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      className="rounded px-1 text-ink-3 hover:bg-surface-2 hover:text-ink-2"
                     >
                       <span aria-hidden="true">×</span>
                     </button>

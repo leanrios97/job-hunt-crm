@@ -51,7 +51,7 @@ function SortableItem({ id, className, children }: { id: string; className: stri
   const { setNodeRef, setActivatorNodeRef, listeners, transform, isDragging } = useDraggable({ id })
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id })
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 10, position: 'relative' as const } : undefined
-  const indicator = isOver && !isDragging ? 'ring-2 ring-sky-500 ring-offset-1' : ''
+  const indicator = isOver && !isDragging ? 'ring-2 ring-accent ring-offset-1' : ''
   return (
     <li ref={setDropRef} className={`${className} ${indicator} rounded-md`}>
       <div ref={setNodeRef} style={style} className={isDragging ? 'opacity-80 shadow-lg' : undefined}>
@@ -69,7 +69,7 @@ export function DragHandle({ handle, className = '' }: { handle: DragHandleProps
       ref={ref}
       {...listeners}
       aria-hidden="true"
-      className={`inline-flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing ${className}`}
+      className={`inline-flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink-3 hover:bg-surface-2 hover:text-ink-2 active:cursor-grabbing ${className}`}
     >
       <svg viewBox="0 0 12 16" className="size-3.5" fill="currentColor">
         <circle cx="3" cy="3" r="1.3" />

@@ -73,7 +73,7 @@ export function TopicsTab({ projectId }: { projectId: Id }) {
                             </button>
                             <button
                               type="button"
-                              className="btn-link text-red-700"
+                              className="btn-link text-danger"
                               onClick={() =>
                                 void askDelete(topic.id, {
                                   title: t('topics.deleteTitle'),

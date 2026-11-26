@@ -19,14 +19,14 @@ export function DeltaBlock({
       <ul aria-label={t('metrics.deltaLabel')} className="flex flex-wrap gap-x-6 gap-y-2">
         {items.map((i) => (
           <li key={i.key} className="flex items-baseline gap-2">
-            <span className="text-xs text-slate-500">{i.label}</span>
-            <span className="text-lg font-semibold text-slate-900 tabular-nums">{percent(i.rate)}</span>
+            <span className="text-xs text-ink-3">{i.label}</span>
+            <span className="text-lg font-semibold text-ink tabular-nums">{percent(i.rate)}</span>
             <DeltaChip points={i.delta.pct_points} />
           </li>
         ))}
       </ul>
       {window && (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-ink-3">
           {t('metrics.deltaHint', { since: formatDate(window.since), until: formatDate(window.until) })}
         </p>
       )}

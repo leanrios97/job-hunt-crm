@@ -20,7 +20,7 @@ export function OutreachView({ period }: { period: MetricsPeriod }) {
       </Card>
     )
   }
-  const since = data.since && <span className="text-xs font-normal text-slate-500">{t('metrics.outreach.since', { date: formatDate(data.since) })}</span>
+  const since = data.since && <span className="text-xs font-normal text-ink-3">{t('metrics.outreach.since', { date: formatDate(data.since) })}</span>
   return (
     <div className="space-y-4">
       {data.deltas && (
@@ -49,7 +49,7 @@ export function OutreachView({ period }: { period: MetricsPeriod }) {
         overall={data.overall}
         rows={data.by_channel.map((r) => ({ label: t(`prospects.channels.${r.key}`), row: r, key: r.key }))}
       />
-      <p className="text-xs text-slate-500">{t('metrics.outreach.definitions')}</p>
+      <p className="text-xs text-ink-3">{t('metrics.outreach.definitions')}</p>
     </div>
   )
 }
@@ -77,12 +77,12 @@ function OutreachTable({
   const flagged = (row: ProspectMetricsRow) => row.sent > 0 && row.small_sample
   const hasSmallSample = flagged(overall) || rows.some((r) => flagged(r.row))
   const line = (label: string, row: ProspectMetricsRow, pinned = false, key?: string) => (
-    <tr key={key ?? label} data-small-sample={flagged(row)} className={pinned ? 'bg-slate-50 font-medium' : undefined}>
-      <th scope="row" className="px-3 py-1.5 text-left font-medium whitespace-nowrap text-slate-900">
+    <tr key={key ?? label} data-small-sample={flagged(row)} className={pinned ? 'bg-bg font-medium' : undefined}>
+      <th scope="row" className="px-3 py-1.5 text-left font-medium whitespace-nowrap text-ink">
         {label}
         {flagged(row) && (
           <span
-            className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200"
+            className="ml-2 rounded bg-attn-soft px-1.5 py-0.5 text-xs font-medium text-attn ring-1 ring-attn/30"
             title={t('metrics.outreach.smallSampleHint')}
             aria-describedby={hintId}
           >
@@ -128,7 +128,7 @@ function OutreachTable({
         </table>
       </div>
       {hasSmallSample && (
-        <p id={hintId} className="mt-3 text-xs text-slate-500">
+        <p id={hintId} className="mt-3 text-xs text-ink-3">
           {t('metrics.outreach.smallSampleHint')}
         </p>
       )}

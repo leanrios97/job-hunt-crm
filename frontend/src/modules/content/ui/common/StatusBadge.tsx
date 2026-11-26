@@ -2,13 +2,13 @@ import { useContentT } from '../../i18n'
 import type { IdeaStatus, VariantStatus } from '../../model/types'
 
 const TONES: Record<IdeaStatus | VariantStatus, string> = {
-  proposed: 'bg-slate-100 text-slate-700',
-  accepted: 'bg-sky-100 text-sky-800',
-  discarded: 'bg-slate-200 text-slate-600',
-  converted: 'bg-emerald-100 text-emerald-800',
-  draft: 'bg-slate-100 text-slate-700',
-  scheduled: 'bg-amber-100 text-amber-800',
-  published: 'bg-emerald-100 text-emerald-800',
+  proposed: 'bg-surface-2 text-ink-2',
+  accepted: 'bg-sel text-accent-text',
+  discarded: 'bg-line text-ink-2',
+  converted: 'bg-s-offer/15 text-s-offer',
+  draft: 'bg-surface-2 text-ink-2',
+  scheduled: 'bg-attn-soft text-attn',
+  published: 'bg-s-offer/15 text-s-offer',
 }
 
 /** A status pill: the text is the status itself, never colour alone. */

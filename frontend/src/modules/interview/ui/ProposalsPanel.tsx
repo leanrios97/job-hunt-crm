@@ -31,7 +31,7 @@ export function ProposalsPanel({ sessionId }: { sessionId: string }) {
         ) : !pending.data ? (
           <Loading />
         ) : pending.data.length === 0 ? (
-          <p className="py-4 text-center text-slate-500">{t('interview.proposals.empty')}</p>
+          <p className="py-4 text-center text-ink-3">{t('interview.proposals.empty')}</p>
         ) : (
           pending.data.map((proposal) => (
             <ProposalCard
@@ -45,8 +45,8 @@ export function ProposalsPanel({ sessionId }: { sessionId: string }) {
           ))
         )}
         {resolved.length > 0 && (
-          <details className="rounded-md border border-slate-200">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-slate-700">
+          <details className="rounded-md border border-line">
+            <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-ink-2">
               {t('interview.proposals.resolved', { count: resolved.length })}
             </summary>
             <div className="space-y-3 p-3 pt-0">

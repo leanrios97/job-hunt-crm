@@ -83,21 +83,21 @@ export function EntrySection<T extends { id: Id; order: number }>({
         items={list}
         onReorder={reorder}
         scope={scope}
-        className="divide-y divide-slate-100 px-2 py-1"
+        className="divide-y divide-line px-2 py-1"
         renderItem={(item, { index, handle }) => (
-          <div className="flex items-center gap-1 bg-white py-1.5">
+          <div className="flex items-center gap-1 bg-surface py-1.5">
             <DragHandle handle={handle} />
             <button
               type="button"
               onClick={() => editor.open(item)}
               aria-label={t('profile.editItem', { name: nameOf(item) })}
-              className="group flex min-w-0 flex-1 flex-col gap-x-4 rounded-md px-2 py-1.5 text-left hover:bg-slate-50 sm:flex-row sm:items-baseline sm:justify-between"
+              className="group flex min-w-0 flex-1 flex-col gap-x-4 rounded-md px-2 py-1.5 text-left hover:bg-bg sm:flex-row sm:items-baseline sm:justify-between"
             >
               <span className="min-w-0">
-                <span className="block font-medium text-slate-900 group-hover:text-sky-800">{nameOf(item)}</span>
-                {meta && <span className="block text-xs text-slate-500">{meta(item)}</span>}
+                <span className="block font-medium text-ink group-hover:text-accent-text">{nameOf(item)}</span>
+                {meta && <span className="block text-xs text-ink-3">{meta(item)}</span>}
               </span>
-              {aside && <span className="shrink-0 text-xs text-slate-500 tabular-nums">{aside(item)}</span>}
+              {aside && <span className="shrink-0 text-xs text-ink-3 tabular-nums">{aside(item)}</span>}
             </button>
             <OverflowMenu
               label={t('profile.rowActions', { name: nameOf(item) })}
@@ -133,13 +133,13 @@ export function EntrySection<T extends { id: Id; order: number }>({
         <>
           {groups
             ? groups.map((group) => (
-                <div key={group.key} role="group" aria-label={group.label} className="border-t border-slate-100 first:border-t-0">
-                  <h3 className="flex flex-wrap items-center gap-2 px-4 pt-3 text-xs font-semibold text-slate-700">{group.heading}</h3>
+                <div key={group.key} role="group" aria-label={group.label} className="border-t border-line first:border-t-0">
+                  <h3 className="flex flex-wrap items-center gap-2 px-4 pt-3 text-xs font-semibold text-ink-2">{group.heading}</h3>
                   {renderList(group.items, (next) => reorderGroup(group.key, next), `${id}-${group.key}`)}
                 </div>
               ))
             : renderList(items, onReorder, id)}
-          {items.length > 1 && <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">{t('profile.reorderHint')}</p>}
+          {items.length > 1 && <p className="border-t border-line px-4 py-2 text-xs text-ink-3">{t('profile.reorderHint')}</p>}
         </>
       )}
       {editing && (

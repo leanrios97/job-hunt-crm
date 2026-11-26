@@ -141,7 +141,7 @@ function ProfileSections({ profile }: { profile: Profile }) {
                   heading: (
                     <>
                       <span>{experience.company}</span>
-                      <span className="font-normal text-slate-500">{experience.role}</span>
+                      <span className="font-normal text-ink-3">{experience.role}</span>
                       <EmploymentBadge type={experience.employment_type} />
                     </>
                   ),

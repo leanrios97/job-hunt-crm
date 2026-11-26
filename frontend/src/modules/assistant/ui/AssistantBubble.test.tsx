@@ -272,9 +272,9 @@ describe('AssistantBubble', () => {
       await openPanel()
       expect(input()).not.toHaveAttribute('maxLength')
       const counter = screen.getByText('0 / 10,000')
-      expect(counter).toHaveClass('text-slate-500')
+      expect(counter).toHaveClass('text-ink-3')
       await userEvent.type(input(), 'abc')
-      expect(screen.getByText('3 / 10,000')).toHaveClass('text-slate-500')
+      expect(screen.getByText('3 / 10,000')).toHaveClass('text-ink-3')
     })
 
     it('turns amber near the limit', async () => {
@@ -283,7 +283,7 @@ describe('AssistantBubble', () => {
       await userEvent.click(input())
       await userEvent.paste('x'.repeat(9000))
       const counter = screen.getByText('9,000 / 10,000')
-      expect(counter).toHaveClass('text-amber-700')
+      expect(counter).toHaveClass('text-attn')
       expect(input()).not.toHaveAttribute('aria-invalid', 'true')
     })
 
@@ -294,7 +294,7 @@ describe('AssistantBubble', () => {
       await userEvent.click(input())
       await userEvent.paste('x'.repeat(10001))
       expect(input()).toHaveValue('x'.repeat(10001))
-      expect(screen.getByText('10,001 / 10,000')).toHaveClass('text-red-700')
+      expect(screen.getByText('10,001 / 10,000')).toHaveClass('text-danger')
       expect(input()).toHaveAttribute('aria-invalid', 'true')
       expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
       await userEvent.type(input(), '{Enter}')

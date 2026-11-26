@@ -9,12 +9,12 @@ import { useAddEvent, useDeleteEvent } from '../../hooks'
 import type { ApplicationContact, ApplicationEvent } from '../../model/types'
 
 const EVENT_TONE: Record<string, string> = {
-  cv_sent: 'bg-sky-600',
+  cv_sent: 'bg-accent',
   data_shared: 'bg-fuchsia-600',
   interview: 'bg-violet-600',
-  offer: 'bg-emerald-600',
-  rejection: 'bg-red-600',
-  response_received: 'bg-teal-600',
+  offer: 'bg-s-offer',
+  rejection: 'bg-danger',
+  response_received: 'bg-s-offer',
 }
 
 export function EventList({ events, showApplication = false }: { events: ApplicationEvent[]; showApplication?: boolean }) {
@@ -23,21 +23,21 @@ export function EventList({ events, showApplication = false }: { events: Applica
   const remove = useDeleteEvent()
   const { confirm, confirmDialog } = useConfirm()
   return (
-    <ol className="relative space-y-3 border-l border-slate-200 pl-4">
+    <ol className="relative space-y-3 border-l border-line pl-4">
       {confirmDialog}
       {events.map((e) => (
         <li key={e.id} className="relative">
           <span
             aria-hidden="true"
-            className={`absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full ring-2 ring-white ${EVENT_TONE[e.event_type] ?? 'bg-slate-400'}`}
+            className={`absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full ring-2 ring-surface ${EVENT_TONE[e.event_type] ?? 'bg-ink-3'}`}
           />
           <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-            <time dateTime={e.date} className="text-xs text-slate-500">
+            <time dateTime={e.date} className="text-xs text-ink-3">
               {formatDate(e.date)}
             </time>
             <span className="font-medium">{choiceLabel('event_type', e.event_type, choices?.event_type)}</span>
             {e.contact_name && (
-              <span className="text-slate-600">
+              <span className="text-ink-2">
                 {t('events.with')}{' '}
                 <Link className="btn-link" to={`/contacts/${e.contact}`}>
                   {e.contact_name}
@@ -52,7 +52,7 @@ export function EventList({ events, showApplication = false }: { events: Applica
             {!showApplication && (
               <button
                 type="button"
-                className="ml-auto text-xs text-slate-400 hover:text-red-700"
+                className="ml-auto text-xs text-ink-3 hover:text-danger"
                 onClick={() =>
                   void confirm({
                     title: t('events.deleteConfirm'),
@@ -67,7 +67,7 @@ export function EventList({ events, showApplication = false }: { events: Applica
               </button>
             )}
           </div>
-          {e.description && <p className="mt-0.5 whitespace-pre-line text-slate-700">{e.description}</p>}
+          {e.description && <p className="mt-0.5 whitespace-pre-line text-ink-2">{e.description}</p>}
         </li>
       ))}
     </ol>

@@ -20,13 +20,13 @@ export function SectionCard({ id, title, count, saving, actions, headingRef, chi
   const titleId = useId()
   return (
     <section id={id} aria-labelledby={titleId} className="card scroll-mt-28 lg:scroll-mt-20">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-        <h2 ref={headingRef} tabIndex={-1} className="flex items-baseline gap-2 text-base font-semibold text-slate-900 focus:outline-none">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <h2 ref={headingRef} tabIndex={-1} className="flex items-baseline gap-2 text-base font-semibold text-ink focus:outline-none">
           <span id={titleId}>{title}</span>
-          <span className="text-xs font-medium text-slate-500 tabular-nums">{count}</span>
+          <span className="text-xs font-medium text-ink-3 tabular-nums">{count}</span>
         </h2>
         <div className="flex items-center gap-3">
-          <span role="status" className="text-xs text-slate-500">
+          <span role="status" className="text-xs text-ink-3">
             {saving ? t('profile.savingOrder') : ''}
           </span>
           {actions}

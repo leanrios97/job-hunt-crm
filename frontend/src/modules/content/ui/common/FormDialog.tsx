@@ -27,7 +27,7 @@ export function FormDialog({ title, onClose, onSubmit, pending, errors, submitLa
     <Modal title={title} onClose={onClose} busy={pending}>
       <form onSubmit={submit} className="space-y-3">
         {errors && errors.general.length > 0 && (
-          <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <div role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
             {errors.general.map((message) => (
               <p key={message}>{message}</p>
             ))}

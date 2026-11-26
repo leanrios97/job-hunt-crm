@@ -75,20 +75,20 @@ export function MultiSelect({ label, options, value, onChange, placeholder, summ
         onClick={() => setOpen((o) => !o)}
       >
         <span className="truncate">{summary}</span>
-        <span aria-hidden="true" className="text-slate-400">
+        <span aria-hidden="true" className="text-ink-3">
           ▾
         </span>
       </button>
       {open && (
         <fieldset
           id={panelId}
-          className="absolute z-20 mt-1 max-h-72 w-full min-w-48 overflow-auto rounded-md border border-slate-200 bg-white p-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-72 w-full min-w-48 overflow-auto rounded-md border border-line bg-surface p-1 shadow-lg"
         >
           <legend className="sr-only">{label}</legend>
           {options.map((o) => (
             <label
               key={o.value}
-              className="flex min-h-7 cursor-pointer items-center gap-2 rounded px-2 text-sm hover:bg-slate-50"
+              className="flex min-h-7 cursor-pointer items-center gap-2 rounded px-2 text-sm hover:bg-bg"
             >
               <input
                 type="checkbox"
@@ -99,7 +99,7 @@ export function MultiSelect({ label, options, value, onChange, placeholder, summ
               {o.label}
             </label>
           ))}
-          {hint && <p className="px-2 py-1 text-xs text-slate-500">{hint}</p>}
+          {hint && <p className="px-2 py-1 text-xs text-ink-3">{hint}</p>}
           {value.length > 0 && minSelected === 0 && (
             <button type="button" className="btn-link w-full px-2 py-1 text-left" onClick={() => onChange([])}>
               {t('multiSelect.clear')}

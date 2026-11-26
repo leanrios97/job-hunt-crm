@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 export function UnavailableNotice() {
   const { t } = useTranslation()
   return (
-    <p role="note" className="text-xs text-amber-900">
+    <p role="note" className="text-xs text-attn">
       {t('opportunities.params.unavailable')}
     </p>
   )

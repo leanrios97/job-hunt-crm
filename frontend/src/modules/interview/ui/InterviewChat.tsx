@@ -82,7 +82,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
         {loadError ? (
           <ErrorMessage error={loadError} />
         ) : loading ? null : messages.length === 0 ? (
-          <p className="text-slate-500">{t('interview.chat.empty')}</p>
+          <p className="text-ink-3">{t('interview.chat.empty')}</p>
         ) : (
           <ol className="space-y-3">
             {messages.map((message) => (
@@ -92,11 +92,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
         )}
       </div>
 
-      <p role="status" className="min-h-6 shrink-0 px-4 text-xs text-slate-500">
+      <p role="status" className="min-h-6 shrink-0 px-4 text-xs text-ink-3">
         {status}
       </p>
 
-      <form onSubmit={submit} className="shrink-0 border-t border-slate-200 p-3">
+      <form onSubmit={submit} className="shrink-0 border-t border-line p-3">
         {files.files.length > 0 && (
           <ul className="mb-2 space-y-1">
             {files.files.map((file) => (
@@ -104,7 +104,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             ))}
           </ul>
         )}
-        {files.tooMany && <p className="mb-2 text-xs text-red-700">{t('assistant.fileErrors.count', { max: MAX_PER_MESSAGE })}</p>}
+        {files.tooMany && <p className="mb-2 text-xs text-danger">{t('assistant.fileErrors.count', { max: MAX_PER_MESSAGE })}</p>}
         <label htmlFor={inputId} className="field-label">
           {t('interview.chat.messageLabel')}
         </label>
@@ -121,13 +121,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           className="input min-h-0! resize-none"
         />
         <div className="mt-2 flex items-center gap-2">
-          <label className="shrink-0 cursor-pointer rounded-md p-1.5 text-slate-600 focus-within:ring-2 focus-within:ring-sky-600 hover:bg-slate-100">
+          <label className="shrink-0 cursor-pointer rounded-md p-1.5 text-ink-2 focus-within:ring-2 focus-within:ring-accent hover:bg-surface-2">
             <ChatIcon d={ATTACH_ICON} />
             <input type="file" multiple accept={CHAT_ACCEPT} aria-label={t('interview.chat.attach')} className="sr-only" onChange={onPick} />
           </label>
-          <p id={hintId} className="text-xs text-slate-500">
+          <p id={hintId} className="text-xs text-ink-3">
             {t('interview.chat.hint')}
-            {tooLong && <span className="ml-1 text-red-700">{t('assistant.tooLong')}</span>}
+            {tooLong && <span className="ml-1 text-danger">{t('assistant.tooLong')}</span>}
           </p>
           {pending ? (
             <button type="button" className="btn btn-danger ml-auto" onClick={stopReply}>

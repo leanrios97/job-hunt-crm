@@ -55,7 +55,7 @@ function SettingsSection({ title, help, children }: { title: string; help: strin
         <h2 id={id}>{title}</h2>
       </div>
       <div className="p-4">
-        <p className="mb-3 max-w-prose text-xs text-slate-600">{help}</p>
+        <p className="mb-3 max-w-prose text-xs text-ink-2">{help}</p>
         {children}
       </div>
     </section>

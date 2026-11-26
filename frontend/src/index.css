@@ -128,9 +128,83 @@
   textarea.input {
     @apply min-h-20;
   }
-  input[type='checkbox'],
-  input[type='radio'] {
-    accent-color: var(--accent);
+  /* Checkboxes and radios drawn from the tokens (the native ones ignore the theme). */
+  input[type='checkbox']:not(.sr-only),
+  input[type='radio']:not(.sr-only) {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    vertical-align: -3px;
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    cursor: pointer;
+  }
+  input[type='checkbox']:not(.sr-only) {
+    border-radius: 5px;
+  }
+  input[type='radio']:not(.sr-only) {
+    border-radius: 999px;
+  }
+  input[type='checkbox']:not(.sr-only):hover,
+  input[type='radio']:not(.sr-only):hover {
+    border-color: var(--ink-3);
+  }
+  input[type='checkbox']:not(.sr-only):checked,
+  input[type='checkbox']:not(.sr-only):indeterminate {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  input[type='checkbox']:not(.sr-only):checked::before {
+    content: '';
+    width: 10px;
+    height: 6px;
+    margin-top: -2px;
+    border-left: 2px solid var(--accent-ink);
+    border-bottom: 2px solid var(--accent-ink);
+    transform: rotate(-45deg);
+  }
+  input[type='checkbox']:not(.sr-only):indeterminate::before {
+    content: '';
+    width: 9px;
+    height: 2px;
+    background: var(--accent-ink);
+  }
+  input[type='radio']:not(.sr-only):checked {
+    border-color: var(--accent);
+    border-width: 5px;
+  }
+  input[type='checkbox']:not(.sr-only):disabled,
+  input[type='radio']:not(.sr-only):disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* Date and time pickers: the theme's color-scheme tints the calendar icon; keep it clickable. */
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.75;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator:hover,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+
+  /* File inputs: the picker button reads as a secondary button. */
+  input[type='file'] {
+    @apply max-w-full text-sm text-ink-2;
+  }
+  input[type='file']::file-selector-button {
+    @apply mr-3 inline-flex min-h-9 cursor-pointer items-center rounded-ctl border border-line-strong bg-surface px-3.5 text-sm font-semibold text-ink;
+    font-family: inherit;
+  }
+  input[type='file']::file-selector-button:hover {
+    @apply bg-surface-2;
   }
 
   .btn {
@@ -207,14 +281,21 @@
 
   /* Segmented control: a group of aria-pressed buttons. */
   .seg-ctl {
-    @apply inline-flex rounded-[10px] border border-line bg-surface-2 p-[3px];
+    @apply inline-flex max-w-full flex-wrap rounded-[10px] border border-line bg-surface-2 p-[3px];
   }
   .seg-ctl > button,
-  .seg-ctl > a {
-    @apply cursor-pointer rounded-[7px] border-0 bg-transparent px-3 py-1 text-[13.5px] font-semibold text-ink-2 hover:text-ink;
+  .seg-ctl > a,
+  .seg-ctl > label {
+    @apply inline-flex min-h-7 cursor-pointer items-center rounded-[7px] border-0 bg-transparent px-3 py-1 text-[13.5px] font-semibold text-ink-2 hover:text-ink;
+  }
+  /* Radio-based segments: the input is visually hidden, so its label shows the focus. */
+  .seg-ctl > label:has(:focus-visible) {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
   }
   .seg-ctl > [aria-pressed='true'],
-  .seg-ctl > [aria-current='page'] {
+  .seg-ctl > [aria-current='page'],
+  .seg-ctl > label:has(:checked) {
     @apply bg-surface text-ink;
     box-shadow:
       0 1px 2px rgb(0 0 0 / 0.12),

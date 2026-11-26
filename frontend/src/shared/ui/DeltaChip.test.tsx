@@ -11,7 +11,7 @@ describe('DeltaChip', () => {
     expect(chip).not.toHaveTextContent('▼')
     expect(chip).not.toHaveTextContent('▲')
     expect(chip).not.toHaveTextContent('-0.0')
-    expect(chip.className).toContain('bg-slate-100')
+    expect(chip.className).toContain('bg-surface-2')
   })
 
   it('still shows the down arrow for a real decrease', () => {
@@ -19,7 +19,7 @@ describe('DeltaChip', () => {
     const chip = container.firstElementChild as HTMLElement
     expect(chip).toHaveTextContent('▼')
     expect(chip).toHaveTextContent('-0.3 pp')
-    expect(chip.className).toContain('bg-red-50')
+    expect(chip.className).toContain('bg-danger-soft')
   })
 
   it('shows the up arrow for a real increase', () => {

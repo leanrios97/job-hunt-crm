@@ -129,20 +129,20 @@ export function PublicationWizard({ kind, projectId: fixedProject, onClose }: Pu
     <Modal title={t(`wizard.${kind}.title`)} onClose={onClose} busy={saving}>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div>
-          <p className="text-sm font-medium text-slate-700">{label}</p>
+          <p className="text-sm font-medium text-ink-2">{label}</p>
           <div
             role="progressbar"
             aria-label={label}
             aria-valuemin={1}
             aria-valuemax={ids.length}
             aria-valuenow={step + 1}
-            className="mt-1 h-1.5 overflow-hidden rounded bg-slate-200"
+            className="mt-1 h-1.5 overflow-hidden rounded bg-line"
           >
-            <div className="h-full rounded bg-sky-700 transition-all" style={{ width: `${progress(step, ids.length)}%` }} />
+            <div className="h-full rounded bg-accent transition-all" style={{ width: `${progress(step, ids.length)}%` }} />
           </div>
-          <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+          <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-3">
             {ids.map((id, index) => (
-              <li key={id} aria-current={index === step ? 'step' : undefined} className={index === step ? 'font-semibold text-sky-800' : undefined}>
+              <li key={id} aria-current={index === step ? 'step' : undefined} className={index === step ? 'font-semibold text-accent-text' : undefined}>
                 {`${index + 1}. ${t(`wizard.steps.${kind}.${id}`)}`}
               </li>
             ))}
@@ -150,7 +150,7 @@ export function PublicationWizard({ kind, projectId: fixedProject, onClose }: Pu
         </div>
 
         {apiErrors && apiErrors.general.length > 0 && (
-          <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <div role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
             {apiErrors.general.map((message) => (
               <p key={message}>{message}</p>
             ))}
@@ -316,7 +316,7 @@ function TopicField({ draft, projectId, disabled, update, error, t }: ProjectSco
         </button>
       )}
       {creating && (
-        <div className="mt-2 space-y-2 rounded-md border border-slate-200 p-2">
+        <div className="mt-2 space-y-2 rounded-md border border-line p-2">
           <TextField
             label={t('wizard.topicName')}
             maxLength={200}
@@ -380,7 +380,7 @@ function AccountField({ draft, projectId, update, error, t }: ProjectScoped) {
         onChange={(e) => update({ account: e.target.value })}
       />
       {none && (
-        <div className="space-y-2 rounded-md border border-slate-200 p-2">
+        <div className="space-y-2 rounded-md border border-line p-2">
           <SelectField
             label={t('fields.platform')}
             options={PLATFORMS.map((p) => ({ value: p, label: t(`platforms.${p}`) }))}
@@ -435,8 +435,8 @@ function WhenStep({ draft, projectId, update, error, t }: ProjectScoped) {
 function MetricsStep({ draft, update, error, t }: StepProps) {
   return (
     <>
-      <p className="text-sm text-slate-600">{t('wizard.metricsHint')}</p>
-      {error('metricsDate') && <p className="text-xs text-red-700">{error('metricsDate')}</p>}
+      <p className="text-sm text-ink-2">{t('wizard.metricsHint')}</p>
+      {error('metricsDate') && <p className="text-xs text-danger">{error('metricsDate')}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {METRIC_FIELDS.map((field) => (
           <TextField

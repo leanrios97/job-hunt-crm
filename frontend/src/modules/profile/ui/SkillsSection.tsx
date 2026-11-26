@@ -64,7 +64,7 @@ export function SkillsSection({ id, skills, fields, save, createSave, onDelete, 
             ))}
           </div>
         )}
-        {skills.length > 1 && <p className="text-xs text-slate-500">{t('profile.skillsReorderHint')}</p>}
+        {skills.length > 1 && <p className="text-xs text-ink-3">{t('profile.skillsReorderHint')}</p>}
       </div>
       {editing && editing !== 'new' && (
         <EntryDrawer
@@ -110,9 +110,9 @@ function SkillGroup({ label, scope, skills, onOpen, onReorder }: SkillGroupProps
   const headingId = useId()
   return (
     <div role="group" aria-labelledby={headingId}>
-      <h3 className="mb-1.5 flex items-baseline gap-1.5 text-xs font-semibold text-slate-700">
+      <h3 className="mb-1.5 flex items-baseline gap-1.5 text-xs font-semibold text-ink-2">
         <span id={headingId}>{label}</span>
-        <span className="font-normal text-slate-400 tabular-nums">{skills.length}</span>
+        <span className="font-normal text-ink-3 tabular-nums">{skills.length}</span>
       </h3>
       <SortableList
         items={skills}
@@ -128,10 +128,10 @@ function SkillGroup({ label, scope, skills, onOpen, onReorder }: SkillGroupProps
               type="button"
               onClick={() => onOpen(skill)}
               aria-label={t('profile.editItem', { name: describeSkill(skill) })}
-              className="inline-flex min-h-7 cursor-pointer touch-manipulation items-center gap-1 rounded-full border border-slate-300 bg-white px-3 text-sm text-slate-800 hover:border-sky-600 hover:bg-sky-50 hover:text-sky-900"
+              className="inline-flex min-h-7 cursor-pointer touch-manipulation items-center gap-1 rounded-full border border-line-strong bg-surface px-3 text-sm text-ink hover:border-accent hover:bg-accent-soft hover:text-accent-text"
             >
               {skill.name}
-              {skill.level && <span className="text-xs text-slate-500">· {skill.level}</span>}
+              {skill.level && <span className="text-xs text-ink-3">· {skill.level}</span>}
             </button>
           )
         }}

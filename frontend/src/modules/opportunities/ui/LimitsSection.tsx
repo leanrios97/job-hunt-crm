@@ -19,9 +19,9 @@ function Meter({ label, value, max, valueText }: { label: string; value: number;
         aria-valuemax={max}
         aria-valuenow={value}
         aria-valuetext={valueText}
-        className="h-2 w-full overflow-hidden rounded-full bg-slate-200"
+        className="h-2 w-full overflow-hidden rounded-full bg-line"
       >
-        <div className={`h-full ${full ? 'bg-red-600' : 'bg-sky-700'}`} style={{ width: `${percent}%` }} />
+        <div className={`h-full ${full ? 'bg-danger' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
       </div>
     </div>
   )
@@ -31,7 +31,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
     <div role="group" aria-labelledby={id} className="space-y-2">
-      <h4 id={id} className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+      <h4 id={id} className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
         {title}
       </h4>
       {children}
@@ -69,12 +69,12 @@ function BudgetBlocks({ limits }: { limits: Exclude<EffectivePreferences['limits
     <>
       <Block title={t('opportunities.params.limits.apify.title')}>
         <Meter label={t('opportunities.params.limits.apify.bar')} value={limits.apify.month_spend_usd} max={limits.apify.monthly_budget_usd} valueText={spend} />
-        <p className="text-sm text-slate-800">{spend}</p>
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-ink">{spend}</p>
+        <p className="text-xs text-ink-3">
           {t('opportunities.params.limits.apify.pricing', { job: money(limits.apify.price_per_job_usd), post: money(limits.apify.price_per_post_usd) })}
         </p>
-        {estimated !== undefined && <p className="text-xs text-slate-500">{t('opportunities.params.limits.apify.estimated', { amount: money(estimated) })}</p>}
-        {!limits.apify.posts_source_enabled && <p className="text-xs text-amber-800">{t('opportunities.params.limits.apify.postsOff')}</p>}
+        {estimated !== undefined && <p className="text-xs text-ink-3">{t('opportunities.params.limits.apify.estimated', { amount: money(estimated) })}</p>}
+        {!limits.apify.posts_source_enabled && <p className="text-xs text-attn">{t('opportunities.params.limits.apify.postsOff')}</p>}
       </Block>
 
       <Block title={t('opportunities.params.limits.items.title')}>
@@ -84,7 +84,7 @@ function BudgetBlocks({ limits }: { limits: Exclude<EffectivePreferences['limits
           return (
             <div key={source} className="space-y-1">
               <Meter label={t('opportunities.params.limits.items.bar', { source: sourceLabel(source, lng) })} value={used} max={cap} valueText={text} />
-              <p className="text-sm text-slate-800">{text}</p>
+              <p className="text-sm text-ink">{text}</p>
             </div>
           )
         })}
@@ -92,17 +92,17 @@ function BudgetBlocks({ limits }: { limits: Exclude<EffectivePreferences['limits
 
       <Block title={t('opportunities.params.limits.ai.title')}>
         <Meter label={t('opportunities.params.limits.ai.bar')} value={limits.ai.spent_today_usd} max={limits.ai.daily_cap_usd} valueText={aiSpend} />
-        <p className="text-sm text-slate-800">{aiSpend}</p>
-        <p className="text-xs text-slate-500">{t('opportunities.params.limits.ai.model', { model: limits.ai.model })}</p>
-        <p className="text-xs text-slate-500">{t('opportunities.params.limits.ai.perRun', { count: limits.ai.posts_max_analyses_per_run })}</p>
+        <p className="text-sm text-ink">{aiSpend}</p>
+        <p className="text-xs text-ink-3">{t('opportunities.params.limits.ai.model', { model: limits.ai.model })}</p>
+        <p className="text-xs text-ink-3">{t('opportunities.params.limits.ai.perRun', { count: limits.ai.posts_max_analyses_per_run })}</p>
       </Block>
 
       <Block title={t('opportunities.params.limits.schedule.title')}>
-        <ul className="space-y-1 text-sm text-slate-800">
+        <ul className="space-y-1 text-sm text-ink">
           <li>{t('opportunities.params.limits.schedule.interval', { hours: limits.fetch_interval_hours })}</li>
           <li>{t('opportunities.params.limits.schedule.cooldown', { minutes: limits.manual_cooldown_minutes })}</li>
           <li>{t('opportunities.params.limits.schedule.backoff', { minutes: limits.failure_backoff_minutes })}</li>
-          <li className="text-xs text-slate-500">
+          <li className="text-xs text-ink-3">
             {t('opportunities.params.limits.schedule.timeouts', {
               run: timeouts.run_timeout_seconds,
               scheduled: timeouts.scheduled_timeout_seconds,
@@ -138,7 +138,7 @@ function CredentialsBlock({ credentials }: { credentials?: { apify_token_configu
   return (
     <Block title={t('opportunities.params.limits.credentials.title')}>
       {credentials ? (
-        <ul className="space-y-1 text-sm text-slate-800">
+        <ul className="space-y-1 text-sm text-ink">
           <CredentialRow label={t('opportunities.params.limits.credentials.apify')} configured={credentials.apify_token_configured} />
           <CredentialRow label={t('opportunities.params.limits.credentials.anthropic')} configured={credentials.anthropic_key_configured} />
         </ul>
@@ -168,16 +168,16 @@ function SourceRow({ source, status }: { source: SourceKey; status: SourceStatus
   return (
     <li className="text-sm">
       <div className="flex items-center gap-2">
-        <span className="font-medium text-slate-900">{sourceLabel(source, lng)}</span>
-        <span className={`${pill} ${status.enabled ? 'bg-emerald-50 text-emerald-900 ring-emerald-200' : 'bg-slate-100 text-slate-700 ring-slate-300'}`}>
+        <span className="font-medium text-ink">{sourceLabel(source, lng)}</span>
+        <span className={`${pill} ${status.enabled ? 'bg-s-offer/10 text-s-offer ring-s-offer/30' : 'bg-surface-2 text-ink-2 ring-line-strong'}`}>
           {status.enabled ? t('opportunities.params.limits.sources.enabled') : t('opportunities.params.limits.sources.disabled')}
         </span>
       </div>
-      <p className="text-xs text-slate-600">{status.last_run ? runStatus(status.last_run, undefined, lng) : t('opportunities.params.limits.sources.never')}</p>
-      {rejected.length > 0 && <p className="text-xs text-slate-600">{t('opportunities.params.limits.sources.rejected', { rules: rejected.join(', ') })}</p>}
-      {schedule && <p className="text-xs text-slate-600">{schedule}</p>}
+      <p className="text-xs text-ink-2">{status.last_run ? runStatus(status.last_run, undefined, lng) : t('opportunities.params.limits.sources.never')}</p>
+      {rejected.length > 0 && <p className="text-xs text-ink-2">{t('opportunities.params.limits.sources.rejected', { rules: rejected.join(', ') })}</p>}
+      {schedule && <p className="text-xs text-ink-2">{schedule}</p>}
       {status.estimated_cost_per_run_usd !== undefined && status.estimated_cost_per_run_usd > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-3">
           {t('opportunities.params.limits.sources.cost', { run: money(status.estimated_cost_per_run_usd), month: money(status.estimated_cost_per_month_usd ?? 0) })}
         </p>
       )}
@@ -191,7 +191,7 @@ function CredentialRow({ label, configured }: { label: string; configured: boole
   return (
     <li className="flex items-center gap-2">
       <span>{label}</span>
-      <span className={`${pill} ${configured ? 'bg-emerald-50 text-emerald-900 ring-emerald-200' : 'bg-amber-50 text-amber-900 ring-amber-200'}`}>
+      <span className={`${pill} ${configured ? 'bg-s-offer/10 text-s-offer ring-s-offer/30' : 'bg-attn-soft text-attn ring-attn/30'}`}>
         {configured ? t('opportunities.params.limits.credentials.configured') : t('opportunities.params.limits.credentials.missing')}
       </span>
     </li>

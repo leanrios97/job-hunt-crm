@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next'
 import type { Experience } from '../model/types'
 
 const TONE: Record<Experience['employment_type'], string> = {
-  employee: 'bg-slate-50 text-slate-700 ring-slate-200',
-  freelance: 'bg-amber-50 text-amber-800 ring-amber-200',
+  employee: 'bg-bg text-ink-2 ring-line',
+  freelance: 'bg-attn-soft text-attn ring-attn/30',
 }
 
 /** Small pill telling whether an experience was a job or freelance work. */

@@ -86,7 +86,7 @@ export function PricesSection({ locale }: { locale: string }) {
         </div>
       }
     >
-      <p className="mb-3 text-sm text-slate-600">{t('usage.prices.help')}</p>
+      <p className="mb-3 text-sm text-ink-2">{t('usage.prices.help')}</p>
       {prices.isLoading ? (
         <TableSkeleton rows={4} columns={8} label={t('usage.prices.loading')} />
       ) : prices.error ? (
@@ -95,7 +95,7 @@ export function PricesSection({ locale }: { locale: string }) {
         <>
           <PriceTable prices={prices.data.current} locale={locale} caption={t('usage.prices.current')} />
           <details className="mt-4">
-            <summary className="cursor-pointer text-sm text-slate-600">
+            <summary className="cursor-pointer text-sm text-ink-2">
               {t('usage.prices.history', { count: prices.data.history.length })}
             </summary>
             <div className="mt-2">

@@ -67,11 +67,11 @@ export function ProspectContactField({ value, onChange, contacts, companies, com
           {t('applications.createContact')}
         </button>
       </div>
-      <p id={`${selectId}-hint`} className="mt-1 text-xs text-slate-500">
+      <p id={`${selectId}-hint`} className="mt-1 text-xs text-ink-3">
         {t('prospects.contactHint')}
       </p>
       {error && (
-        <p id={`${selectId}-error`} className="mt-1 text-xs text-red-700">
+        <p id={`${selectId}-error`} className="mt-1 text-xs text-danger">
           {error}
         </p>
       )}

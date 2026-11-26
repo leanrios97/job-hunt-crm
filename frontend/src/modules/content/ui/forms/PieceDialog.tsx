@@ -53,7 +53,7 @@ export function PieceDialog({ projectId, piece, onClose }: { projectId: Id; piec
         <SelectField label={t('fields.format')} required options={PIECE_FORMATS.map((f) => ({ value: f, label: t(`formats.${f}`) }))} value={format} error={errors.fields.format} onChange={(e) => setFormat(e.target.value as PieceFormat)} />
         <TextField label={t('fields.productionDate')} type="date" value={productionDate} error={errors.fields.production_date} onChange={(e) => setProductionDate(e.target.value)} />
       </div>
-      <label className="flex items-center gap-2 text-sm text-slate-700">
+      <label className="flex items-center gap-2 text-sm text-ink-2">
         <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
         {t('fields.produced')}
       </label>

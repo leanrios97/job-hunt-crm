@@ -64,7 +64,7 @@ export function CompanyDetailPage() {
                     <Link className="btn-link" to={`/contacts/${c.id}`}>
                       {c.full_name}
                     </Link>{' '}
-                    <span className="text-xs text-slate-500">{c.role}</span>
+                    <span className="text-xs text-ink-3">{c.role}</span>
                   </li>
                 ))}
               </ul>

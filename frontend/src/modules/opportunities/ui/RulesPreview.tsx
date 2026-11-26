@@ -77,8 +77,8 @@ export function RulesPreview({ candidate }: { candidate: RulesFields }) {
   }
 
   return (
-    <div role="group" aria-label={t('opportunities.params.preview.button')} className="space-y-3 rounded-md bg-slate-50 p-3">
-      <p className="text-xs text-slate-600">{t('opportunities.params.preview.hint')}</p>
+    <div role="group" aria-label={t('opportunities.params.preview.button')} className="space-y-3 rounded-md bg-bg p-3">
+      <p className="text-xs text-ink-2">{t('opportunities.params.preview.hint')}</p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="btn" onClick={() => void run()} disabled={preview.isPending} aria-busy={preview.isPending}>
           {preview.isPending ? t('opportunities.params.preview.loading') : t('opportunities.params.preview.button')}
@@ -87,12 +87,12 @@ export function RulesPreview({ candidate }: { candidate: RulesFields }) {
           {t('opportunities.params.preview.apply')}
         </button>
       </div>
-      <p className="text-xs text-slate-600">{t('opportunities.params.preview.applyHelp')}</p>
+      <p className="text-xs text-ink-2">{t('opportunities.params.preview.applyHelp')}</p>
 
       {current && !current.data && <ErrorMessage error={current.error} />}
       {data && <PreviewResult data={data} lng={lng} />}
       {applied && (
-        <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <div role="status" className="rounded-md border border-s-offer/30 bg-s-offer/10 px-3 py-2 text-sm text-s-offer">
           <p>{t('opportunities.params.preview.result', { count: applied.dismissed })}</p>
           {applied.truncated && <p className="mt-1 text-xs">{t('opportunities.params.preview.resultTruncated', { scanned: applied.scanned })}</p>}
         </div>
@@ -106,8 +106,8 @@ function Breakdown({ title, rows }: { title: string; rows: { key: string; label:
   if (rows.length === 0) return null
   return (
     <div>
-      <h4 className="text-xs font-semibold tracking-wide text-slate-600 uppercase">{title}</h4>
-      <ul className="mt-1 space-y-0.5 text-sm text-slate-800">
+      <h4 className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{title}</h4>
+      <ul className="mt-1 space-y-0.5 text-sm text-ink">
         {rows.map((row) => (
           <li key={row.key}>{`${row.label}: ${row.count}`}</li>
         ))}
@@ -122,9 +122,9 @@ function PreviewResult({ data, lng }: { data: Preview; lng?: string }): ReactNod
     order.filter((k) => (counts[k] ?? 0) > 0).map((k) => ({ key: k, label: label(k), count: counts[k] as number }))
   return (
     <div className="space-y-3" aria-live="polite">
-      <p className="text-sm font-semibold text-slate-900">{t('opportunities.params.preview.summary', { count: data.affected, scanned: data.scanned })}</p>
+      <p className="text-sm font-semibold text-ink">{t('opportunities.params.preview.summary', { count: data.affected, scanned: data.scanned })}</p>
       {data.truncated && (
-        <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <p role="status" className="rounded-md border border-attn/30 bg-attn-soft px-3 py-2 text-xs text-attn">
           {t('opportunities.params.preview.truncated', { scanned: data.scanned })}
         </p>
       )}
@@ -136,7 +136,7 @@ function PreviewResult({ data, lng }: { data: Preview; lng?: string }): ReactNod
       {data.samples.length > 0 && (
         <div className="overflow-x-auto">
           <table aria-label={t('opportunities.params.preview.samples')} className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-600">
+            <thead className="text-xs text-ink-2">
               <tr>
                 <th scope="col" className="py-1 pr-3 font-medium">
                   {t('opportunities.params.preview.colTitle')}
@@ -154,11 +154,11 @@ function PreviewResult({ data, lng }: { data: Preview; lng?: string }): ReactNod
             </thead>
             <tbody>
               {data.samples.map((sample) => (
-                <tr key={sample.id} className="border-t border-slate-200">
+                <tr key={sample.id} className="border-t border-line">
                   <td className="py-1 pr-3">{sample.title || '—'}</td>
                   <td className="py-1 pr-3">{sourceLabel(sample.source, lng)}</td>
                   <td className="py-1 pr-3">{ruleLabel(sample.rule, lng)}</td>
-                  <td className="max-w-xs py-1 break-words text-slate-700">{sample.evidence || '—'}</td>
+                  <td className="max-w-xs py-1 break-words text-ink-2">{sample.evidence || '—'}</td>
                 </tr>
               ))}
             </tbody>

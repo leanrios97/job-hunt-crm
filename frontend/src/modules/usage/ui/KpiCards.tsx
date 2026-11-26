@@ -6,9 +6,9 @@ import type { UsageBucket } from '../model/types'
 function Kpi({ label, value, detail }: { label: string; value: ReactNode; detail?: ReactNode }) {
   return (
     <div className="card p-4">
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{value}</dd>
-      {detail && <dd className="mt-0.5 text-xs text-slate-500">{detail}</dd>}
+      <dt className="text-xs font-medium text-ink-3">{label}</dt>
+      <dd className="mt-1 text-2xl font-semibold text-ink tabular-nums">{value}</dd>
+      {detail && <dd className="mt-0.5 text-xs text-ink-3">{detail}</dd>}
     </div>
   )
 }

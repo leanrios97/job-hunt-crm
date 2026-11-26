@@ -51,7 +51,7 @@ function TuningField({ name, raw, onChange, state, apiError }: FieldProps) {
         {state && (
           <span
             className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ring-1 ${
-              state.source === 'custom' ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-slate-100 text-slate-700 ring-slate-300'
+              state.source === 'custom' ? 'bg-attn-soft text-attn ring-attn/30' : 'bg-surface-2 text-ink-2 ring-line-strong'
             }`}
           >
             {state.source === 'custom' ? t('opportunities.params.tuning.custom') : t('opportunities.params.tuning.default')}
@@ -79,14 +79,14 @@ function TuningField({ name, raw, onChange, state, apiError }: FieldProps) {
         )}
       </div>
       {error && (
-        <p id={errorId} className="text-xs text-red-700">
+        <p id={errorId} className="text-xs text-danger">
           {error}
         </p>
       )}
-      <p id={helpId} className="text-xs text-slate-600">
+      <p id={helpId} className="text-xs text-ink-2">
         {t(`opportunities.params.tuning.names.${name}.help`)}
       </p>
-      <p className="flex flex-wrap gap-x-3 text-xs text-slate-500">
+      <p className="flex flex-wrap gap-x-3 text-xs text-ink-3">
         {state && <span>{t('opportunities.params.tuning.inForce', { value: state.value })}</span>}
         <span>{t('opportunities.params.tuning.range', { min, max })}</span>
         {state && <span>{t('opportunities.params.tuning.envDefault', { value: state.default })}</span>}

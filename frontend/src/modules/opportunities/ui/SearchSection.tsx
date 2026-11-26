@@ -67,9 +67,9 @@ export function SearchSection({ form, patch, errors, saveError, typed, onTyped, 
           onChange={(e) => patch({ postText: e.target.value })}
           placeholder={t('opportunities.prefs.postQueriesPlaceholder')}
         />
-        <p className="mt-1 text-xs text-slate-500">{t('opportunities.prefs.postQueriesCount', { count: posts.queries.length, max: limits.maxQueries })}</p>
+        <p className="mt-1 text-xs text-ink-3">{t('opportunities.prefs.postQueriesCount', { count: posts.queries.length, max: limits.maxQueries })}</p>
         {posts.manyOperators.map((line) => (
-          <p key={line} role="status" className="mt-1 text-xs text-amber-800">
+          <p key={line} role="status" className="mt-1 text-xs text-attn">
             {t('opportunities.prefs.postQueriesOperators', { line, max: MAX_BOOLEAN_OPERATORS })}
           </p>
         ))}
@@ -80,8 +80,8 @@ export function SearchSection({ form, patch, errors, saveError, typed, onTyped, 
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={form.enabled} onChange={(e) => patch({ enabled: e.target.checked })} />
         <span>
-          <span className="font-medium text-slate-800">{t('opportunities.prefs.enabled')}</span>
-          <span className="block text-xs text-slate-500">{t('opportunities.prefs.enabledHint')}</span>
+          <span className="font-medium text-ink">{t('opportunities.prefs.enabled')}</span>
+          <span className="block text-xs text-ink-3">{t('opportunities.prefs.enabledHint')}</span>
         </span>
       </label>
     </>
@@ -92,24 +92,24 @@ function EffectiveQueries({ queries }: { queries: PostQueriesState }) {
   const { t } = useTranslation()
   const id = useId()
   return (
-    <div role="group" aria-labelledby={id} className="rounded-md bg-slate-50 p-3">
-      <h4 id={id} className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+    <div role="group" aria-labelledby={id} className="rounded-md bg-bg p-3">
+      <h4 id={id} className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
         {t('opportunities.params.queries.title')}
       </h4>
       {queries.effective.length > 0 ? (
         <>
-          <p className="mt-1 text-xs text-slate-600">{queries.derived ? t('opportunities.params.queries.derived') : t('opportunities.params.queries.saved')}</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-slate-800">
+          <p className="mt-1 text-xs text-ink-2">{queries.derived ? t('opportunities.params.queries.derived') : t('opportunities.params.queries.saved')}</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">
             {queries.effective.map((query) => (
               <li key={query}>{query}</li>
             ))}
           </ul>
         </>
       ) : (
-        <p className="mt-1 text-sm text-slate-700">{t('opportunities.params.queries.none')}</p>
+        <p className="mt-1 text-sm text-ink-2">{t('opportunities.params.queries.none')}</p>
       )}
       {queries.skipped_invalid.length > 0 && (
-        <div className="mt-2 text-xs text-amber-900">
+        <div className="mt-2 text-xs text-attn">
           <p>{t('opportunities.params.queries.skipped')}</p>
           <ul className="list-disc pl-5">
             {queries.skipped_invalid.map((query, index) => (
@@ -118,7 +118,7 @@ function EffectiveQueries({ queries }: { queries: PostQueriesState }) {
           </ul>
         </div>
       )}
-      <p className="mt-2 text-xs text-slate-500">{t('opportunities.params.queries.unsavedNote')}</p>
+      <p className="mt-2 text-xs text-ink-3">{t('opportunities.params.queries.unsavedNote')}</p>
     </div>
   )
 }

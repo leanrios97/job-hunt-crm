@@ -42,13 +42,13 @@ export function Drawer({ title, onClose, children, footer, size = 'default', des
           size === 'wide' ? 'sm:max-w-3xl' : 'sm:max-w-xl'
         }`}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-3">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-3">
           <div className="min-w-0">
             <h2 id={titleId} className="text-[17px] font-bold text-ink">
               {title}
             </h2>
             {description && (
-              <p id={descriptionId} className="mt-0.5 text-xs text-slate-500">
+              <p id={descriptionId} className="mt-0.5 text-xs text-ink-3">
                 {description}
               </p>
             )}

@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { formatDate, nextStepUrgency, type NextStepFlags, type NextStepUrgency } from '../lib'
 
 const CARD_TONE: Record<NextStepUrgency, string> = {
-  overdue: 'border-red-300 bg-red-50',
-  today: 'border-amber-300 bg-amber-50',
+  overdue: 'border-danger/45 bg-danger-soft',
+  today: 'border-attn/45 bg-attn-soft',
 }
 
 interface NextStepCardProps {
@@ -38,14 +38,14 @@ export function NextStepCard({ title, step, label = step.next_action, headerActi
       <div className="p-4">
         {step.next_action ? (
           <>
-            <p className="font-medium text-slate-900">{label}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <p className="font-medium text-ink">{label}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-2">
               {t('nextAction.dueOn', { date: formatDate(step.next_action_due) })}
               {step.next_action_overdue && (
-                <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">{t('nextAction.overdue')}</span>
+                <span className="rounded bg-danger-soft px-1.5 py-0.5 text-xs font-medium text-danger">{t('nextAction.overdue')}</span>
               )}
               {step.next_action_due_today && (
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">{t('nextAction.dueToday')}</span>
+                <span className="rounded bg-attn-soft px-1.5 py-0.5 text-xs font-medium text-attn">{t('nextAction.dueToday')}</span>
               )}
             </p>
             {children}

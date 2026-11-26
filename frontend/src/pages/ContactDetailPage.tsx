@@ -26,7 +26,7 @@ export function ContactDetailPage() {
         title={
           <>
             {contact.full_name}
-            {contact.company_name && <span className="ml-2 text-sm font-normal text-slate-500">{contact.company_name}</span>}
+            {contact.company_name && <span className="ml-2 text-sm font-normal text-ink-3">{contact.company_name}</span>}
           </>
         }
         actions={

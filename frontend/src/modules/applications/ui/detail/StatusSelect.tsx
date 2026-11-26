@@ -19,8 +19,8 @@ export function StatusSelect({ app, statuses }: { app: JobApplication; statuses:
   const value = shownStatus(app.status, move.isPending ? move.variables : undefined)
 
   return (
-    <div className="mb-3 border-b border-slate-100 pb-3">
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-500">
+    <div className="mb-3 border-b border-line pb-3">
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-ink-3">
         {t('common.status')}
       </label>
       <Select

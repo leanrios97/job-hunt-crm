@@ -20,7 +20,7 @@ export function NextActionCard({ app }: { app: JobApplication }) {
         </Link>
       }
       empty={
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-ink-3">
           {t('nextAction.none')}{' '}
           <Link to={editUrl} className="btn-link">
             {t('nextAction.add')}

@@ -61,7 +61,7 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
     <figure>
       <div className="flex gap-2">
         {/* Recessive y axis: the top of the scale, its middle and the zero baseline. */}
-        <div aria-hidden="true" className="flex h-40 flex-col justify-between text-right text-xs text-slate-500 tabular-nums">
+        <div aria-hidden="true" className="flex h-40 flex-col justify-between text-right text-xs text-ink-3 tabular-nums">
           <span className="-translate-y-1/2">{formatAxisUsd(max, locale)}</span>
           <span>{formatAxisUsd(max / 2, locale)}</span>
           <span className="translate-y-1/2">{formatAxisUsd(0, locale)}</span>
@@ -72,7 +72,7 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
             aria-label={t('usage.chart.title')}
             aria-describedby={`${id}-hint`}
             tabIndex={days.length > 0 ? 0 : -1}
-            className="relative h-40 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            className="relative h-40 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/45"
             onFocus={() => setActive((current) => current ?? days.length - 1)}
             onBlur={() => setActive(null)}
             onKeyDown={onKeyDown}
@@ -148,7 +148,7 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
           <p role="status" className="sr-only">
             {shown ? describe(shown) : ''}
           </p>
-          <div aria-hidden="true" className="relative mt-1 h-4 text-xs text-slate-500">
+          <div aria-hidden="true" className="relative mt-1 h-4 text-xs text-ink-3">
             {ticks.map((index) => (
               <span
                 key={days[index].date}
@@ -164,12 +164,12 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
               data-testid="chart-tooltip"
               // Visual only: the status line above announces the same day to screen readers.
               aria-hidden="true"
-              className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs whitespace-nowrap text-slate-700 shadow-md"
+              className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap text-ink-2 shadow-md"
               style={{ left: `${tooltipLeft}%` }}
             >
-              <p className="font-medium text-slate-900">{formatDate(shown.date)}</p>
+              <p className="font-medium text-ink">{formatDate(shown.date)}</p>
               <p className="tabular-nums">{formatUsd(shown.cost_usd, locale)}</p>
-              <p className="text-slate-500">
+              <p className="text-ink-3">
                 {t('usage.kpi.calls', { count: shown.calls })} · {formatTokens(shown.output_tokens, locale)} {t('usage.chart.outputTokens')}
               </p>
             </div>
@@ -177,7 +177,7 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
         </div>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-slate-600">{t('usage.chart.showTable')}</summary>
+        <summary className="cursor-pointer text-ink-2">{t('usage.chart.showTable')}</summary>
         <table className="table mt-2">
           <caption className="sr-only">{t('usage.chart.title')}</caption>
           <thead>

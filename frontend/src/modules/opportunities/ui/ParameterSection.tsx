@@ -23,21 +23,21 @@ export function ParameterSection({ title, help, kind, children }: Props) {
   const id = useId()
   const editable = kind === 'editable'
   return (
-    <section aria-labelledby={id} className="space-y-4 rounded-md border border-slate-200 p-4">
+    <section aria-labelledby={id} className="space-y-4 rounded-md border border-line p-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id={id} className="text-sm font-semibold text-slate-900">
+          <h3 id={id} className="text-sm font-semibold text-ink">
             {title}
           </h3>
           <span
             className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ring-1 ${
-              editable ? 'bg-sky-50 text-sky-900 ring-sky-200' : 'bg-slate-100 text-slate-700 ring-slate-300'
+              editable ? 'bg-accent-soft text-accent-text ring-accent/30' : 'bg-surface-2 text-ink-2 ring-line-strong'
             }`}
           >
             {editable ? t('opportunities.params.editable') : t('opportunities.params.protected')}
           </span>
         </div>
-        <p className="mt-1 text-xs text-slate-600">{help}</p>
+        <p className="mt-1 text-xs text-ink-2">{help}</p>
       </div>
       {children}
     </section>

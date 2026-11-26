@@ -17,24 +17,24 @@ const components: Components = {
   ul: ({ node: _node, ...props }) => <ul className="my-1.5 list-disc space-y-0.5 pl-5 first:mt-0 last:mb-0 [&_ul]:my-0.5" {...props} />,
   ol: ({ node: _node, ...props }) => <ol className="my-1.5 list-decimal space-y-0.5 pl-5 first:mt-0 last:mb-0 [&_ol]:my-0.5" {...props} />,
   a: ({ node: _node, ...props }) => (
-    <a className="font-medium text-sky-700 underline hover:text-sky-900" target="_blank" rel="noopener noreferrer" {...props} />
+    <a className="font-medium text-accent-text underline hover:text-accent-text" target="_blank" rel="noopener noreferrer" {...props} />
   ),
-  code: ({ node: _node, ...props }) => <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[0.85em]" {...props} />,
+  code: ({ node: _node, ...props }) => <code className="rounded bg-line px-1 py-0.5 font-mono text-[0.85em]" {...props} />,
   pre: ({ node: _node, ...props }) => (
     <pre
-      className="my-1.5 overflow-x-auto rounded-md bg-slate-800 p-2 font-mono text-xs text-slate-100 first:mt-0 last:mb-0 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"
+      className="my-1.5 overflow-x-auto rounded-md bg-ink p-2 font-mono text-xs text-surface-2 first:mt-0 last:mb-0 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"
       {...props}
     />
   ),
-  blockquote: ({ node: _node, ...props }) => <blockquote className="my-1.5 border-l-2 border-slate-300 pl-2 text-slate-700" {...props} />,
+  blockquote: ({ node: _node, ...props }) => <blockquote className="my-1.5 border-l-2 border-line-strong pl-2 text-ink-2" {...props} />,
   table: ({ node: _node, ...props }) => (
     <div className="my-1.5 overflow-x-auto first:mt-0 last:mb-0">
       <table className="w-full border-collapse text-xs" {...props} />
     </div>
   ),
-  th: ({ node: _node, ...props }) => <th className="border border-slate-300 bg-slate-200 px-1.5 py-1 text-left font-semibold" {...props} />,
-  td: ({ node: _node, ...props }) => <td className="border border-slate-300 px-1.5 py-1 align-top" {...props} />,
-  hr: () => <hr className="my-2 border-slate-300" />,
+  th: ({ node: _node, ...props }) => <th className="border border-line-strong bg-line px-1.5 py-1 text-left font-semibold" {...props} />,
+  td: ({ node: _node, ...props }) => <td className="border border-line-strong px-1.5 py-1 align-top" {...props} />,
+  hr: () => <hr className="my-2 border-line-strong" />,
 }
 
 /** An assistant reply rendered as GitHub-flavoured markdown, safe for partial (streaming) text. */

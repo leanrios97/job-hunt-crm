@@ -252,12 +252,12 @@ function BoardColumnView({ column, index, label, items, empty, disabled, draggin
   const headingId = useId()
   const { setNodeRef, isOver } = useDroppable({ id: column, disabled })
   const state = disabled
-    ? 'cursor-no-drop border-dashed border-slate-300 opacity-60'
+    ? 'cursor-no-drop border-dashed border-line-strong opacity-60'
     : isOver
-      ? 'border-sky-500 ring-2 ring-sky-300'
+      ? 'border-accent ring-2 ring-accent/45'
       : dragging
-        ? 'border-sky-300 border-dashed'
-        : 'border-slate-200'
+        ? 'border-accent/45 border-dashed'
+        : 'border-line'
 
   return (
     <section
@@ -265,13 +265,13 @@ function BoardColumnView({ column, index, label, items, empty, disabled, draggin
       aria-labelledby={headingId}
       data-board-column={column}
       data-board-index={index}
-      className={`flex min-h-32 flex-col rounded-lg border bg-slate-100/70 transition-colors ${state}`}
+      className={`flex min-h-32 flex-col rounded-lg border bg-surface-2/70 transition-colors ${state}`}
     >
       <header className="flex items-center justify-between gap-2 px-3 py-2">
-        <h2 id={headingId} className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+        <h2 id={headingId} className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
           {label}
         </h2>
-        <span className="rounded-full bg-white px-1.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+        <span className="rounded-full bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-line">
           <span className="sr-only">{t('overview.count')} </span>
           {items.length}
         </span>
@@ -284,7 +284,7 @@ function BoardColumnView({ column, index, label, items, empty, disabled, draggin
             </li>
           ))
         ) : (
-          <li className="px-1 py-2 text-sm text-slate-500">{empty}</li>
+          <li className="px-1 py-2 text-sm text-ink-3">{empty}</li>
         )}
       </ul>
     </section>
@@ -326,28 +326,28 @@ function BoardCard({
       aria-label={title}
       aria-busy={busy || undefined}
       style={style}
-      className={`touch-manipulation rounded-md border border-slate-200 bg-white p-2.5 shadow-xs ${dragging ? 'relative z-10 shadow-lg ring-2 ring-sky-300' : ''}`}
+      className={`touch-manipulation rounded-md border border-line bg-surface p-2.5 shadow-xs ${dragging ? 'relative z-10 shadow-lg ring-2 ring-accent/45' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="leading-snug font-medium text-slate-900">{title}</p>
+        <p className="leading-snug font-medium text-ink">{title}</p>
         <button
           type="button"
           ref={setActivatorNodeRef}
           {...attributes}
           aria-disabled={busy}
           aria-label={t('overview.dnd.handle', { title })}
-          className="inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-sky-600 active:cursor-grabbing"
+          className="inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded text-ink-3 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing"
         >
           <span aria-hidden="true">⠿</span>
         </button>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
         {item.kind === 'piece' && <FormatBadge format={item.format} />}
-        {item.overdue && <span className="inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">{t('overview.overdue')}</span>}
-        {busy && <span className="text-xs text-slate-500">{t('common.saving')}</span>}
+        {item.overdue && <span className="inline-block rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">{t('overview.overdue')}</span>}
+        {busy && <span className="text-xs text-ink-3">{t('common.saving')}</span>}
       </div>
-      <p className="mt-1 text-xs text-slate-500">{item.project_name}</p>
-      <p className="flex flex-wrap gap-x-3 text-sm text-slate-600">
+      <p className="mt-1 text-xs text-ink-3">{item.project_name}</p>
+      <p className="flex flex-wrap gap-x-3 text-sm text-ink-2">
         {item.kind === 'variant' && <span>{`${t(`platforms.${item.platform}`)} · ${item.handle}`}</span>}
         {when && <span>{when}</span>}
       </p>

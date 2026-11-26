@@ -45,11 +45,11 @@ export function ConversationItem({ conversation, options, onDelete }: Props) {
       {mode === 'rename' ? (
         <RenameForm conversation={conversation} onDone={finish} />
       ) : (
-        <h2 id={titleId} className="font-medium break-words text-slate-900">
+        <h2 id={titleId} className="font-medium break-words text-ink">
           {conversation.title}
         </h2>
       )}
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-ink-3">
         {t('conversations.lastActivity')}: <time dateTime={conversation.last_message_at}>{formatDateTime(conversation.last_message_at)}</time>
       </p>
       <LinkChips conversation={conversation} />
@@ -79,12 +79,12 @@ function LinkChips({ conversation }: { conversation: Conversation }) {
     conversation.company && { to: `/companies/${conversation.company}`, text: t('conversations.linkCompany', { label: conversation.company_name }) },
     conversation.contact && { to: `/contacts/${conversation.contact}`, text: t('conversations.linkContact', { label: conversation.contact_name }) },
   ].filter((chip) => !!chip)
-  if (!chips.length) return <p className="mt-2 text-xs text-slate-400">{t('conversations.noLinks')}</p>
+  if (!chips.length) return <p className="mt-2 text-xs text-ink-3">{t('conversations.noLinks')}</p>
   return (
     <ul className="mt-2 flex flex-wrap gap-1.5">
       {chips.map((chip) => (
         <li key={chip.to}>
-          <Link to={chip.to} className="inline-flex min-h-6 items-center rounded-md bg-sky-50 px-2 py-0.5 text-xs text-sky-900 hover:bg-sky-100">
+          <Link to={chip.to} className="inline-flex min-h-6 items-center rounded-md bg-accent-soft px-2 py-0.5 text-xs text-accent-text hover:bg-sel">
             {chip.text}
           </Link>
         </li>
@@ -167,8 +167,8 @@ function LinksForm({ conversation, options, onDone }: { conversation: Conversati
 
   return (
     <form onSubmit={submit} onKeyDown={cancelOnEscape(onDone)} className="mt-3">
-      <fieldset className="rounded-md border border-slate-200 p-3">
-        <legend className="px-1 text-sm font-medium text-slate-700">{t('conversations.links')}</legend>
+      <fieldset className="rounded-md border border-line p-3">
+        <legend className="px-1 text-sm font-medium text-ink-2">{t('conversations.links')}</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {LINK_FIELDS.map((field) => (
             <SelectField

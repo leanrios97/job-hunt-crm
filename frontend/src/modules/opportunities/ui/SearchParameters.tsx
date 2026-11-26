@@ -116,8 +116,8 @@ function ParametersFormView({ initial, effective, onSaved }: FormProps) {
 
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
-      <p className="text-sm text-slate-600">{t('opportunities.prefs.intro')}</p>
-      <p className="text-xs text-slate-500">{t('opportunities.params.legend')}</p>
+      <p className="text-sm text-ink-2">{t('opportunities.prefs.intro')}</p>
+      <p className="text-xs text-ink-3">{t('opportunities.params.legend')}</p>
 
       <ParameterSection {...section('search')} kind="editable">
         <SearchSection
@@ -176,7 +176,7 @@ function ParametersFormView({ initial, effective, onSaved }: FormProps) {
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {dirty && (
-          <p role="status" className="mr-auto rounded bg-amber-50 px-2 py-1 text-sm font-medium text-amber-900 ring-1 ring-amber-200">
+          <p role="status" className="mr-auto rounded bg-attn-soft px-2 py-1 text-sm font-medium text-attn ring-1 ring-attn/30">
             {t('opportunities.params.unsaved')}
           </p>
         )}
@@ -187,7 +187,7 @@ function ParametersFormView({ initial, effective, onSaved }: FormProps) {
           {save.isPending ? t('common.saving') : t('opportunities.prefs.save')}
         </button>
       </div>
-      <p className="text-right text-xs text-slate-500">{t('opportunities.params.saveHelp')}</p>
+      <p className="text-right text-xs text-ink-3">{t('opportunities.params.saveHelp')}</p>
     </form>
   )
 }

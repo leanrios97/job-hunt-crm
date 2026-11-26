@@ -47,7 +47,7 @@ export function AddPriceDialog({ onClose, initialModel = '' }: { onClose: () => 
           data-autofocus
         />
         <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="mb-1 text-xs text-slate-500">{t('usage.priceForm.ratesLegend')}</legend>
+          <legend className="mb-1 text-xs text-ink-3">{t('usage.priceForm.ratesLegend')}</legend>
           {RATE_FIELDS.map((field) => (
             <TextField
               key={field}

@@ -131,7 +131,7 @@ function CvVariantEditor({ id, variant, profile }: { id?: Id; variant?: CvVarian
       />
 
       {stale && dirty && variant && (
-        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-attn/30 bg-attn-soft px-3 py-2 text-sm text-attn">
           {t('cv.staleWarning')}
           <button type="button" className="btn" onClick={() => adopt(variant)}>
             {t('cv.loadLatest')}
@@ -139,14 +139,13 @@ function CvVariantEditor({ id, variant, profile }: { id?: Id; variant?: CvVarian
         </div>
       )}
 
-      <div role="group" aria-label={t('cv.viewMode')} className="mb-3 inline-flex rounded-md border border-slate-300 bg-white p-0.5 lg:hidden">
+      <div role="group" aria-label={t('cv.viewMode')} className="seg-ctl mb-3 lg:hidden">
         {(['editor', 'preview'] as const).map((p) => (
           <button
             key={p}
             type="button"
             aria-pressed={pane === p}
             onClick={() => setPane(p)}
-            className="min-h-8 rounded px-3 text-sm font-medium text-slate-600 aria-pressed:bg-sky-700 aria-pressed:text-white"
           >
             {t(p === 'editor' ? 'cv.editor' : 'cv.preview')}
           </button>
@@ -188,15 +187,15 @@ function CvVariantEditor({ id, variant, profile }: { id?: Id; variant?: CvVarian
 
           <Card title={t('cv.sectionsTitle')}>
             {/* Remounted when a newer version is adopted, so each picker's mode follows it. */}
-            <div key={syncedAt} className="divide-y divide-slate-100 [&>*]:py-4 [&>*:first-child]:pt-0">
+            <div key={syncedAt} className="divide-y divide-line [&>*]:py-4 [&>*:first-child]:pt-0">
               <SectionPicker title={t('cv.experience')} items={items.experiences} selected={form.experiences} onChange={setSelection('experiences')} />
               <SectionPicker title={t('cv.projects')} items={items.projects} selected={form.projects} onChange={setSelection('projects')} />
               <SectionPicker title={t('cv.skills')} items={items.skills} selected={form.skills} onChange={setSelection('skills')} columns />
-              <p className="text-xs text-slate-500">{t('cv.educationAlways')}</p>
+              <p className="text-xs text-ink-3">{t('cv.educationAlways')}</p>
             </div>
           </Card>
 
-          <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-3 border-t border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur-sm sm:mx-0 sm:rounded-lg sm:border sm:bg-white/95">
+          <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-3 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur-sm sm:mx-0 sm:rounded-lg sm:border sm:bg-surface/95">
             <button type="submit" className="btn btn-primary" disabled={save.isPending}>
               {save.isPending ? t('common.saving') : t('cv.save')}
             </button>
@@ -206,8 +205,8 @@ function CvVariantEditor({ id, variant, profile }: { id?: Id; variant?: CvVarian
 
         <aside className={`lg:sticky lg:top-16 ${pane === 'editor' ? 'max-lg:hidden' : ''}`}>
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-800">{t('cv.preview')}</h2>
-            <p className="text-xs text-slate-500">{t('cv.previewLive')}</p>
+            <h2 className="text-sm font-semibold text-ink">{t('cv.preview')}</h2>
+            <p className="text-xs text-ink-3">{t('cv.previewLive')}</p>
           </div>
           <div className="lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
             <CvPreview cv={resolveCv(profile, form, id)} label={t('cv.previewLabel')} />

@@ -33,13 +33,13 @@ export function RunSourcesSelect({ selected, onChange, disabled }: RunSourcesPro
 export function RunResultList({ outcomes, onClose }: { outcomes: SourceOutcome[]; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   return (
-    <section aria-label={t('opportunities.run.resultTitle')} className="mb-4 flex items-start justify-between gap-3 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800">
+    <section aria-label={t('opportunities.run.resultTitle')} className="mb-4 flex items-start justify-between gap-3 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">
       <ul className="space-y-0.5">
         {outcomes.map((outcome, index) => (
           <li key={`${outcome.source}-${index}`}>{outcomeText(outcome, i18n.resolvedLanguage)}</li>
         ))}
       </ul>
-      <button type="button" className="rounded px-1 text-slate-500 hover:bg-slate-100" aria-label={t('opportunities.run.closeResult')} onClick={onClose}>
+      <button type="button" className="rounded px-1 text-ink-3 hover:bg-surface-2" aria-label={t('opportunities.run.closeResult')} onClick={onClose}>
         <span aria-hidden="true">×</span>
       </button>
     </section>

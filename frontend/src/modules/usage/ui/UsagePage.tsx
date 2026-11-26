@@ -67,7 +67,7 @@ function Report({ data, locale }: { data: UsageSummary; locale: string }) {
   return (
     <>
       {data.unpriced_models.length > 0 && (
-        <p role="status" className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p role="status" className="mb-4 rounded-md border border-attn/30 bg-attn-soft px-3 py-2 text-sm text-attn">
           {t('usage.unpriced', { models: data.unpriced_models.join(', ') })}
         </p>
       )}

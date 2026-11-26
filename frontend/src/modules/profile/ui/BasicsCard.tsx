@@ -23,20 +23,20 @@ export function BasicsCard({ id, profile }: { id: string; profile: Profile }) {
 
   return (
     <section id={id} aria-label={t('profile.basics')} className="card scroll-mt-28 overflow-hidden lg:scroll-mt-20">
-      <div className="border-l-4 border-sky-700 px-5 py-4">
+      <div className="border-l-4 border-accent px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {blank ? (
               <>
-                <h2 className="text-base font-semibold text-slate-900">{t('profile.basics')}</h2>
-                <p className="mt-1 text-sm text-slate-600">{t('profile.basicsEmpty')}</p>
+                <h2 className="text-base font-semibold text-ink">{t('profile.basics')}</h2>
+                <p className="mt-1 text-sm text-ink-2">{t('profile.basicsEmpty')}</p>
               </>
             ) : (
               <>
-                <h2 className="text-xl font-semibold tracking-tight text-slate-900">{profile.full_name || t('profile.basics')}</h2>
-                {profile.headline && <p className="mt-0.5 text-sm text-slate-700">{profile.headline}</p>}
+                <h2 className="text-xl font-semibold tracking-tight text-ink">{profile.full_name || t('profile.basics')}</h2>
+                {profile.headline && <p className="mt-0.5 text-sm text-ink-2">{profile.headline}</p>}
                 {(contacts.length > 0 || links.length > 0) && (
-                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
                     {contacts.map((c) => (
                       <li key={c}>{c}</li>
                     ))}
@@ -45,7 +45,7 @@ export function BasicsCard({ id, profile }: { id: string; profile: Profile }) {
                       return (
                         <li key={l}>
                           {href ? (
-                            <a href={href} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">
+                            <a href={href} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">
                               {displayUrl(l)}
                             </a>
                           ) : (
@@ -63,12 +63,12 @@ export function BasicsCard({ id, profile }: { id: string; profile: Profile }) {
             {t('profile.editBasics')}
           </button>
         </div>
-        <div className="mt-3 border-t border-slate-100 pt-3">
+        <div className="mt-3 border-t border-line pt-3">
           <h3 className="field-label">{t('profile.summary')}</h3>
           {profile.summary ? (
-            <p className="max-w-prose text-sm whitespace-pre-line text-slate-800">{profile.summary}</p>
+            <p className="max-w-prose text-sm whitespace-pre-line text-ink">{profile.summary}</p>
           ) : (
-            <p className="text-sm text-slate-500">{t('profile.noSummary')}</p>
+            <p className="text-sm text-ink-3">{t('profile.noSummary')}</p>
           )}
         </div>
       </div>

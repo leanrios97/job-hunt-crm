@@ -49,18 +49,15 @@ export function SectionPicker({ title, items, selected, onChange, columns }: Sec
 
   return (
     <fieldset>
-      <legend className="flex w-full flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-slate-900">
+      <legend className="flex w-full flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-ink">
         {title}
-        <span className="text-xs font-normal text-slate-500">
+        <span className="text-xs font-normal text-ink-3">
           {mode === 'all' || !known.length ? t('cv.include.summaryAll') : t('cv.include.summaryPicked', { count: known.length })}
         </span>
       </legend>
-      <div role="radiogroup" aria-label={t('cv.include.label')} className="mt-2 inline-flex rounded-md border border-slate-300 bg-slate-50 p-0.5">
+      <div role="radiogroup" aria-label={t('cv.include.label')} className="seg-ctl mt-2">
         {(['all', 'pick'] as const).map((m) => (
-          <label
-            key={m}
-            className="relative inline-flex min-h-8 cursor-pointer items-center rounded px-3 text-sm text-slate-700 hover:text-slate-900 has-checked:bg-sky-700 has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-sky-600"
-          >
+          <label key={m}>
             <input type="radio" className="sr-only" name={name} checked={mode === m} onChange={() => choose(m)} />
             {t(m === 'all' ? 'cv.include.all' : 'cv.include.pick')}
           </label>
@@ -68,11 +65,11 @@ export function SectionPicker({ title, items, selected, onChange, columns }: Sec
       </div>
 
       {mode === 'all' ? (
-        <p className="mt-2 text-xs text-slate-500">{t('cv.include.allHint')}</p>
+        <p className="mt-2 text-xs text-ink-3">{t('cv.include.allHint')}</p>
       ) : (
         <div className="mt-3 space-y-2">
           {known.length === 0 && (
-            <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <p role="status" className="rounded-md border border-attn/30 bg-attn-soft px-3 py-2 text-xs text-attn">
               {t('cv.include.noneWarning')}
             </p>
           )}
@@ -84,7 +81,7 @@ export function SectionPicker({ title, items, selected, onChange, columns }: Sec
               <input id={searchId} type="search" className="input" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
             <span aria-live="polite">{t('cv.include.count', { selected: known.length, total: items.length })}</span>
             <span className="flex gap-3">
               <button type="button" className="btn-link text-xs" onClick={() => emit([...new Set([...selected, ...shown.map((i) => i.id)])])} disabled={!shown.length}>
@@ -96,16 +93,16 @@ export function SectionPicker({ title, items, selected, onChange, columns }: Sec
             </span>
           </div>
           {shown.length === 0 ? (
-            <p className="py-2 text-sm text-slate-500">{t('cv.include.noMatches', { query: query.trim() })}</p>
+            <p className="py-2 text-sm text-ink-3">{t('cv.include.noMatches', { query: query.trim() })}</p>
           ) : (
             <ul className={columns ? 'grid gap-x-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-0.5'}>
               {shown.map((item) => (
                 <li key={item.id}>
-                  <label className="flex min-h-8 cursor-pointer items-start gap-2 rounded px-1.5 py-1 hover:bg-slate-50">
+                  <label className="flex min-h-8 cursor-pointer items-start gap-2 rounded px-1.5 py-1 hover:bg-bg">
                     <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={selected.includes(item.id)} onChange={() => toggle(item.id)} />
                     <span className="min-w-0 text-sm">
-                      <span className="block text-slate-900">{item.label}</span>
-                      {item.meta && <span className="block text-xs break-words text-slate-500">{item.meta}</span>}
+                      <span className="block text-ink">{item.label}</span>
+                      {item.meta && <span className="block text-xs break-words text-ink-3">{item.meta}</span>}
                     </span>
                   </label>
                 </li>

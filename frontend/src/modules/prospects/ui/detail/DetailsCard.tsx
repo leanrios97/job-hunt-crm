@@ -21,7 +21,7 @@ export function DetailsCard({ prospect: p }: { prospect: Prospect }) {
               <Link className="btn-link" to={`/contacts/${p.contact_detail.id}`}>
                 {p.contact_detail.full_name}
               </Link>
-              {p.contact_detail.role && <span className="text-slate-500"> · {p.contact_detail.role}</span>}
+              {p.contact_detail.role && <span className="text-ink-3"> · {p.contact_detail.role}</span>}
             </>
           ) : (
             '—'
@@ -51,7 +51,7 @@ export function DetailsCard({ prospect: p }: { prospect: Prospect }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dt className="text-xs font-medium text-ink-3">{label}</dt>
       <dd>{children}</dd>
     </>
   )
@@ -59,9 +59,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Block({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="mt-3 border-t border-slate-100 pt-3">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className="whitespace-pre-line text-slate-700">{children}</p>
+    <div className="mt-3 border-t border-line pt-3">
+      <p className="text-xs font-medium text-ink-3">{label}</p>
+      <p className="whitespace-pre-line text-ink-2">{children}</p>
     </div>
   )
 }

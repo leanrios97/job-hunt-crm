@@ -30,7 +30,7 @@ export function DeleteConversationDialog({ conversation, onDeleted, onClose }: P
 
   return (
     <Modal title={t('conversations.deleteTitle')} onClose={onClose}>
-      <p className="text-sm text-slate-700">{t('conversations.deleteConfirm', { title: conversation.title })}</p>
+      <p className="text-sm text-ink-2">{t('conversations.deleteConfirm', { title: conversation.title })}</p>
       <div className="mt-3">
         <ErrorMessage error={isBusy(remove.error) ? new Error(t('conversations.deleteBusy')) : remove.error} />
       </div>

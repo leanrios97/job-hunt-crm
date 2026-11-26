@@ -20,10 +20,10 @@ export function ConversionView({ period, groupBy, minAgeDays }: { period: Metric
       ) : (
         <Card
           title={t(`metrics.tableTitle.${data.group_by}`)}
-          actions={data.since && <span className="text-xs font-normal text-slate-500">{t('metrics.since', { date: formatDate(data.since) })}</span>}
+          actions={data.since && <span className="text-xs font-normal text-ink-3">{t('metrics.since', { date: formatDate(data.since) })}</span>}
         >
           {data.min_age_days > 0 && (
-            <p className="mb-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <p className="mb-3 rounded-md bg-bg px-3 py-2 text-xs text-ink-2">
               {t('metrics.maturedNote', { matured: data.matured_total, population: data.population_total, days: data.min_age_days })}
             </p>
           )}
@@ -40,7 +40,7 @@ export function ConversionView({ period, groupBy, minAgeDays }: { period: Metric
           {data.overall.total === 0 ? (
             <div className="text-center">
               <Empty>{t('metrics.empty')}</Empty>
-              <p className="-mt-4 pb-4 text-xs text-slate-500">{t('metrics.emptyHint')}</p>
+              <p className="-mt-4 pb-4 text-xs text-ink-3">{t('metrics.emptyHint')}</p>
             </div>
           ) : (
             <ConversionTable data={data} />
@@ -110,7 +110,7 @@ function ConversionTable({ data }: { data: ConversionMetrics }) {
           </tbody>
         </table>
       </div>
-      <div className="mt-3 space-y-1 text-xs text-slate-500">
+      <div className="mt-3 space-y-1 text-xs text-ink-3">
         {hasSmallSample && <p id={hintId}>{t('metrics.smallSampleHint')}</p>}
         <p>{t('metrics.definitions')}</p>
       </div>
@@ -124,14 +124,14 @@ function Row({ label, row, hintId, pinned = false }: { label: string; row: Conve
   const days = useDays()
   const small = row.small_sample
   const ttr = row.time_to_response
-  const muted = small ? 'text-slate-400' : 'text-slate-700'
+  const muted = small ? 'text-ink-3' : 'text-ink-2'
   return (
-    <tr data-small-sample={small} className={pinned ? 'bg-slate-50 font-medium' : undefined}>
-      <th scope="row" className="px-3 py-1.5 text-left align-top font-medium whitespace-nowrap text-slate-900">
+    <tr data-small-sample={small} className={pinned ? 'bg-bg font-medium' : undefined}>
+      <th scope="row" className="px-3 py-1.5 text-left align-top font-medium whitespace-nowrap text-ink">
         {label}
         {small && (
           <span
-            className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200"
+            className="ml-2 rounded bg-attn-soft px-1.5 py-0.5 text-xs font-medium text-attn ring-1 ring-attn/30"
             title={t('metrics.smallSampleHint')}
             aria-describedby={hintId}
           >
@@ -165,15 +165,15 @@ function LevelCell({ count, rate, stepRate = null, muted }: { count: number; rat
   const percent = usePercent()
   return (
     <td className="min-w-24">
-      <span className={`block text-xs whitespace-nowrap tabular-nums ${muted ? 'text-slate-400' : 'text-slate-700'}`}>
+      <span className={`block text-xs whitespace-nowrap tabular-nums ${muted ? 'text-ink-3' : 'text-ink-2'}`}>
         {`${count} · ${percent(rate)}`}
       </span>
       {stepRate !== null && (
-        <span className="block text-xs whitespace-nowrap text-slate-500 tabular-nums">{t('metrics.ofPreviousStep', { rate: percent(stepRate) })}</span>
+        <span className="block text-xs whitespace-nowrap text-ink-3 tabular-nums">{t('metrics.ofPreviousStep', { rate: percent(stepRate) })}</span>
       )}
-      <span aria-hidden="true" className="mt-1 block h-1.5 w-full rounded-full bg-slate-100">
+      <span aria-hidden="true" className="mt-1 block h-1.5 w-full rounded-full bg-surface-2">
         <span
-          className={`block h-full rounded-full ${muted ? 'bg-sky-300' : 'bg-sky-600'}`}
+          className={`block h-full rounded-full ${muted ? 'bg-accent/45' : 'bg-accent'}`}
           style={{ width: `${Math.round((rate ?? 0) * 100)}%` }}
         />
       </span>

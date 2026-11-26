@@ -13,9 +13,9 @@ const isFieldKey = (field: string): field is FieldKey => Object.hasOwn(en.interv
 
 const BADGE = 'rounded px-1.5 py-0.5 text-xs font-medium'
 const OP_STYLES = {
-  create: 'bg-emerald-50 text-emerald-800',
-  update: 'bg-sky-50 text-sky-800',
-  delete: 'bg-red-50 text-red-800',
+  create: 'bg-s-offer/10 text-s-offer',
+  update: 'bg-accent-soft text-accent-text',
+  delete: 'bg-danger-soft text-danger',
 } as const
 
 interface ProposalCardProps {
@@ -95,21 +95,21 @@ export function ProposalCard({ sessionId, proposal, current, onResolved }: Propo
   }
 
   return (
-    <article aria-labelledby={headingId} className="rounded-md border border-slate-200 bg-white p-3">
+    <article aria-labelledby={headingId} className="rounded-md border border-line bg-surface p-3">
       <header className="mb-2 flex flex-wrap items-center gap-1.5">
-        <h3 id={headingId} className="mr-1 font-semibold text-slate-800">
+        <h3 id={headingId} className="mr-1 font-semibold text-ink">
           {t(`interview.targets.${proposal.target}`)}
         </h3>
         <span className={`${BADGE} ${OP_STYLES[proposal.op]}`}>{t(`interview.ops.${proposal.op}`)}</span>
-        {proposal.inferred && <span className={`${BADGE} bg-amber-100 text-amber-900`}>{t('interview.proposals.inferred')}</span>}
+        {proposal.inferred && <span className={`${BADGE} bg-attn-soft text-attn`}>{t('interview.proposals.inferred')}</span>}
         {proposal.status !== 'pending' && (
-          <span className={`${BADGE} ml-auto bg-slate-100 text-slate-700`}>{t(`interview.proposals.status.${proposal.status}`)}</span>
+          <span className={`${BADGE} ml-auto bg-surface-2 text-ink-2`}>{t(`interview.proposals.status.${proposal.status}`)}</span>
         )}
       </header>
 
       {proposal.rationale && (
-        <p className="mb-2 text-slate-600">
-          <span className="font-medium text-slate-700">{t('interview.proposals.rationale')}: </span>
+        <p className="mb-2 text-ink-2">
+          <span className="font-medium text-ink-2">{t('interview.proposals.rationale')}: </span>
           <span>{proposal.rationale}</span>
         </p>
       )}
@@ -170,15 +170,15 @@ function Changes({ proposal, current, fieldLabel }: { proposal: Proposal; curren
   const isDelete = proposal.op === 'delete'
   return (
     <>
-      {isDelete && <p className="mb-1 font-medium text-red-800">{t('interview.proposals.removes')}</p>}
+      {isDelete && <p className="mb-1 font-medium text-danger">{t('interview.proposals.removes')}</p>}
       {rows.length > 0 ? (
         <FieldList rows={rows} fieldLabel={fieldLabel} />
       ) : isDelete ? (
-        <p className="text-slate-600">
+        <p className="text-ink-2">
           {t('interview.proposals.unknownRow', { target: t(`interview.targets.${proposal.target}`), id: proposal.target_id })}
         </p>
       ) : (
-        <p className="text-slate-600">{t('interview.proposals.noChanges')}</p>
+        <p className="text-ink-2">{t('interview.proposals.noChanges')}</p>
       )}
     </>
   )
@@ -191,10 +191,10 @@ function FieldList({ rows, fieldLabel }: { rows: PayloadRow[]; fieldLabel: (fiel
     <dl className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1">
       {rows.map((row) => (
         <div key={row.field} className="contents">
-          <dt className="text-xs font-medium text-slate-500">{fieldLabel(row.field)}</dt>
-          <dd className="min-w-0 break-words whitespace-pre-wrap text-slate-900">
+          <dt className="text-xs font-medium text-ink-3">{fieldLabel(row.field)}</dt>
+          <dd className="min-w-0 break-words whitespace-pre-wrap text-ink">
             <span>{show(row.value)}</span>
-            {'previous' in row && <span className="block text-xs text-slate-500">{t('interview.proposals.previous', { value: show(row.previous) })}</span>}
+            {'previous' in row && <span className="block text-xs text-ink-3">{t('interview.proposals.previous', { value: show(row.previous) })}</span>}
           </dd>
         </div>
       ))}
@@ -214,7 +214,7 @@ function ErrorNotice({ error, payloadFields, fieldLabel }: { error: ResolveError
         ? `${t('interview.proposals.invalid')}${error.detail ? ` ${error.detail}` : ''}`
         : t('interview.proposals.failed')
   return (
-    <div role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+    <div role="alert" className="mt-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
       <p>{message}</p>
       {others.length > 0 && (
         <ul className="mt-1 list-disc pl-4">

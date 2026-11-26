@@ -56,7 +56,7 @@ export function AccountsTab({ projectId }: { projectId: Id }) {
                       </button>
                       <button
                         type="button"
-                        className="btn-link text-red-700"
+                        className="btn-link text-danger"
                         onClick={() =>
                           void askDelete(account.id, {
                             title: t('accounts.deleteTitle'),

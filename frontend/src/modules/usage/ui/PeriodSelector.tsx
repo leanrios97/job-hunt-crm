@@ -13,7 +13,7 @@ export function PeriodSelector({ value, onChange }: Props) {
   const error = value.period === 'custom' ? customRangeError(value.from, value.to) : null
   return (
     <div className="mb-4 flex flex-wrap items-end gap-3">
-      <div role="group" aria-label={t('usage.period.label')} className="inline-flex overflow-hidden rounded-md border border-slate-300">
+      <div role="group" aria-label={t('usage.period.label')} className="seg-ctl">
         {PERIODS.map((period: Period) => {
           const active = value.period === period
           return (
@@ -22,9 +22,6 @@ export function PeriodSelector({ value, onChange }: Props) {
               type="button"
               aria-pressed={active}
               onClick={() => onChange({ period })}
-              className={`border-l border-slate-300 px-3 py-1.5 text-sm first:border-l-0 ${
-                active ? 'bg-sky-700 font-medium text-white' : 'bg-white text-slate-700 hover:bg-slate-50'
-              }`}
             >
               {t(`usage.period.${period}`)}
             </button>
@@ -48,7 +45,7 @@ export function PeriodSelector({ value, onChange }: Props) {
             onChange={(e) => onChange({ to: e.target.value })}
           />
           {error && error !== 'missing' && (
-            <p role="alert" className="w-full text-sm text-red-700">
+            <p role="alert" className="w-full text-sm text-danger">
               {t(`usage.period.errors.${error}`, { days: MAX_CUSTOM_DAYS })}
             </p>
           )}

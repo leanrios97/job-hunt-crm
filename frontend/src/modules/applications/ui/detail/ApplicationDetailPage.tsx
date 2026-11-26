@@ -81,7 +81,7 @@ export function ApplicationDetailPage() {
               <Row label={t('common.lastContact')}>
                 {formatDate(app.last_contact_at)}
                 {app.days_since_last_contact !== null && (
-                  <span className="text-slate-500"> {t('applications.daysAgo', { count: app.days_since_last_contact })}</span>
+                  <span className="text-ink-3"> {t('applications.daysAgo', { count: app.days_since_last_contact })}</span>
                 )}
               </Row>
               <Row label={t('applications.posting.range')}>{formatSalaryRange(app)}</Row>
@@ -107,7 +107,7 @@ export function ApplicationDetailPage() {
                 )}
               </Row>
             </dl>
-            {app.notes && <p className="mt-3 whitespace-pre-line border-t border-slate-100 pt-3 text-slate-700">{app.notes}</p>}
+            {app.notes && <p className="mt-3 whitespace-pre-line border-t border-line pt-3 text-ink-2">{app.notes}</p>}
           </Card>
 
           <Card title={t('common.contacts')}>
@@ -120,7 +120,7 @@ export function ApplicationDetailPage() {
                     <Link className="btn-link" to={`/contacts/${c.id}`}>
                       {c.full_name}
                     </Link>
-                    <span className="block text-xs text-slate-500">{[c.role, c.email].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-xs text-ink-3">{[c.role, c.email].filter(Boolean).join(' · ')}</span>
                   </li>
                 ))}
               </ul>
@@ -153,7 +153,7 @@ function Row({ label, children }: { label: string; children?: ReactNode }) {
   const empty = children === null || children === undefined || children === false || children === ''
   return (
     <>
-      <dt id={id} className="text-xs font-medium text-slate-500">
+      <dt id={id} className="text-xs font-medium text-ink-3">
         {label}
       </dt>
       <dd aria-labelledby={id}>{empty ? '—' : children}</dd>
@@ -176,7 +176,7 @@ function JobDescriptionCard({ description }: { description: string }) {
       }
     >
       {open && (
-        <p id={bodyId} className="whitespace-pre-line text-slate-700">
+        <p id={bodyId} className="whitespace-pre-line text-ink-2">
           {description}
         </p>
       )}

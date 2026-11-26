@@ -53,14 +53,14 @@ export function ProjectsPage() {
                         {project.name}
                       </Link>
                     </td>
-                    <td className="text-slate-600">{project.description}</td>
+                    <td className="text-ink-2">{project.description}</td>
                     <td className="space-x-3 whitespace-nowrap text-right">
                       <button type="button" className="btn-link" onClick={() => setEditing(project)}>
                         {t('common.edit')}
                       </button>
                       <button
                         type="button"
-                        className="btn-link text-red-700"
+                        className="btn-link text-danger"
                         onClick={() =>
                           void askDelete(project.id, {
                             title: t('projects.deleteTitle'),

@@ -62,7 +62,7 @@ export function ChipsInput({
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mb-1 text-xs text-slate-500">
+        <p id={hintId} className="mb-1 text-xs text-ink-3">
           {hint}
         </p>
       )}
@@ -85,18 +85,18 @@ export function ChipsInput({
         </button>
       </div>
       {message && (
-        <p id={problemId} className="mt-1 text-xs text-red-700">
+        <p id={problemId} className="mt-1 text-xs text-danger">
           {message}
         </p>
       )}
       {value.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {value.map((entry) => (
-            <li key={entry} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pr-1 pl-2.5 text-sm text-slate-800">
+            <li key={entry} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pr-1 pl-2.5 text-sm text-ink">
               {entry}
               <button
                 type="button"
-                className="rounded-full px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                className="rounded-full px-1 text-ink-3 hover:bg-line hover:text-ink"
                 aria-label={removeLabel(entry)}
                 onClick={() => onChange(value.filter((e) => e !== entry))}
               >
@@ -106,7 +106,7 @@ export function ChipsInput({
           ))}
         </ul>
       )}
-      {counter && <p className="mt-1 text-xs text-slate-500">{counter}</p>}
+      {counter && <p className="mt-1 text-xs text-ink-3">{counter}</p>}
     </div>
   )
 }

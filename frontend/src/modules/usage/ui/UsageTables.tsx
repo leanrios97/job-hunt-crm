@@ -74,7 +74,7 @@ export function TopConversations({ rows, locale }: { rows: UsageSummary['top_con
                     {row.title}
                   </Link>
                 ) : (
-                  <span className="text-slate-500 italic">{t('usage.table.deletedConversation')}</span>
+                  <span className="text-ink-3 italic">{t('usage.table.deletedConversation')}</span>
                 )}
               </th>
               <td className={num}>{row.calls}</td>

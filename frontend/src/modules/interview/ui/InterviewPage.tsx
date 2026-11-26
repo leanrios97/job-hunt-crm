@@ -51,21 +51,21 @@ function SessionList() {
         </div>
       ) : (
         <>
-          <p className="mb-4 max-w-prose text-slate-600">{t('interview.intro')}</p>
+          <p className="mb-4 max-w-prose text-ink-2">{t('interview.intro')}</p>
           <Card title={t('interview.previous')}>
             {sessions.error ? (
               <ErrorMessage error={sessions.error} />
             ) : !sessions.data ? (
               <Loading />
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line">
                 {sessions.data.results.map((session) => (
                   <li key={session.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
                     <Link to={`${INTERVIEW_PATH}/${session.id}`} className="btn-link min-h-6">
                       {t('interview.sessionName', { date: formatDateTime(session.created_at) })}
                     </Link>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{t(`interview.phases.${session.phase}`)}</span>
-                    <span className={`text-xs ${session.pending_count > 0 ? 'font-medium text-amber-800' : 'text-slate-500'}`}>
+                    <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-ink-2">{t(`interview.phases.${session.phase}`)}</span>
+                    <span className={`text-xs ${session.pending_count > 0 ? 'font-medium text-attn' : 'text-ink-3'}`}>
                       {t('interview.pendingCount', { count: session.pending_count })}
                     </span>
                   </li>

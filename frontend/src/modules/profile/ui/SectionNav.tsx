@@ -34,7 +34,7 @@ export function SectionNav({ label, sections }: { label: string; sections: NavSe
   }, [ids])
 
   return (
-    <nav aria-label={label} className="sticky top-12 z-20 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 backdrop-blur-sm lg:top-16 lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+    <nav aria-label={label} className="sticky top-12 z-20 -mx-4 border-b border-line bg-bg/95 px-4 backdrop-blur-sm lg:top-16 lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
       <ul className="flex gap-1 overflow-x-auto py-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:py-0">
         {sections.map((s) => {
           const current = s.id === active
@@ -45,11 +45,11 @@ export function SectionNav({ label, sections }: { label: string; sections: NavSe
                 aria-current={current ? 'location' : undefined}
                 onClick={() => setActive(s.id)}
                 className={`flex min-h-8 items-center justify-between gap-3 rounded-md px-3 text-sm whitespace-nowrap ${
-                  current ? 'bg-white font-semibold text-sky-800 shadow-xs ring-1 ring-slate-200 lg:bg-sky-50 lg:shadow-none lg:ring-0' : 'text-slate-600 hover:bg-white hover:text-slate-900 lg:hover:bg-slate-100'
+                  current ? 'bg-surface font-semibold text-accent-text shadow-xs ring-1 ring-line lg:bg-accent-soft lg:shadow-none lg:ring-0' : 'text-ink-2 hover:bg-surface hover:text-ink lg:hover:bg-surface-2'
                 }`}
               >
                 {s.label}
-                {s.count !== undefined && <span className="text-xs font-normal text-slate-400 tabular-nums">{s.count}</span>}
+                {s.count !== undefined && <span className="text-xs font-normal text-ink-3 tabular-nums">{s.count}</span>}
               </a>
             </li>
           )

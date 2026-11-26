@@ -43,7 +43,7 @@ export function RouteError({ reload = reloadPage, online = isOnline }: { reload?
     // A div, not <main>: inside the Layout it renders in the page's own <main>.
     <div className="mx-auto mt-16 max-w-md px-4 text-center">
       <h1 className="page-title">{t('errors.boundary.title')}</h1>
-      <p className="mt-2 text-slate-600">{message}</p>
+      <p className="mt-2 text-ink-2">{message}</p>
       <div className="mt-4 flex justify-center gap-2">
         <button type="button" className="btn btn-primary" onClick={reload}>
           {t('errors.boundary.reload')}

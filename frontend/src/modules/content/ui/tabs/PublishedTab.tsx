@@ -66,7 +66,7 @@ export function PublishedTab({ projectId }: { projectId: Id }) {
                       </Link>
                       <span className="ml-2"><FormatBadge format={row.format} /></span>
                       {safeHref(row.url) && (
-                        <a className="ml-2 text-xs text-sky-700 hover:underline" href={safeHref(row.url)} target="_blank" rel="noopener noreferrer">
+                        <a className="ml-2 text-xs text-accent-text hover:underline" href={safeHref(row.url)} target="_blank" rel="noopener noreferrer">
                           {t('published.openPost')}
                         </a>
                       )}

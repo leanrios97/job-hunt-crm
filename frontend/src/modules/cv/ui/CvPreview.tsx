@@ -32,7 +32,7 @@ export function CvPreview({ cv, label }: { cv: RenderedCv; label: string }) {
   }, [])
 
   return (
-    <section aria-label={label} className="rounded-lg bg-slate-200/70 p-3 ring-1 ring-slate-300/60 ring-inset">
+    <section aria-label={label} className="rounded-lg bg-line/70 p-3 ring-1 ring-line-strong/60 ring-inset">
       <div ref={outerRef} className="overflow-hidden">
         <div style={{ height }}>
           <div ref={pageRef} style={{ width: A4_WIDTH_PX, transform: `scale(${scale})`, transformOrigin: 'top left' }}>

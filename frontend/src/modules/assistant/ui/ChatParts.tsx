@@ -21,10 +21,10 @@ export function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove: () 
   const { t } = useTranslation()
   const { problem } = file
   return (
-    <li className="flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700">
+    <li className="flex items-center gap-2 rounded-md bg-surface-2 px-2 py-1 text-xs text-ink-2">
       <span className="min-w-0 flex-1 truncate">{file.name}</span>
       {problem && (
-        <span className="text-red-700">
+        <span className="text-danger">
           {t(`assistant.fileErrors.${problem.code}`, problem.code === 'size' ? { maxMb: problem.maxMb } : undefined)}
         </span>
       )}
@@ -33,7 +33,7 @@ export function ChatFileChip({ file, onRemove }: { file: ChatFile; onRemove: () 
         type="button"
         aria-label={t('assistant.removeFile', { name: file.name })}
         onClick={onRemove}
-        className="shrink-0 rounded p-0.5 hover:bg-slate-200"
+        className="shrink-0 rounded p-0.5 hover:bg-line"
       >
         <ChatIcon d={CLOSE_ICON} />
       </button>
@@ -49,20 +49,20 @@ export function ChatMessageItem({ message, assistantLabel }: { message: ChatMess
     <li className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
       <span className="sr-only">{isUser ? t('assistant.you') : (assistantLabel ?? t('assistant.title'))}:</span>
       {message.attachments?.map((attachment) => (
-        <span key={attachment.id} className="mb-1 max-w-[85%] truncate rounded-md bg-sky-100 px-2 py-1 text-xs text-sky-900">
+        <span key={attachment.id} className="mb-1 max-w-[85%] truncate rounded-md bg-sel px-2 py-1 text-xs text-accent-text">
           {attachment.name}
         </span>
       ))}
       {message.text &&
         (isUser ? (
-          <p className="max-w-[85%] rounded-lg bg-sky-700 px-3 py-2 whitespace-pre-wrap text-white">{message.text}</p>
+          <p className="max-w-[85%] rounded-lg bg-accent px-3 py-2 whitespace-pre-wrap text-accent-ink">{message.text}</p>
         ) : (
-          <div className="max-w-[85%] min-w-0 rounded-lg bg-slate-100 px-3 py-2 break-words text-slate-900">
+          <div className="max-w-[85%] min-w-0 rounded-lg bg-surface-2 px-3 py-2 break-words text-ink">
             <AssistantMarkdown text={message.text} />
           </div>
         ))}
       {error && (
-        <p className="mt-1 max-w-[85%] text-xs text-red-700">
+        <p className="mt-1 max-w-[85%] text-xs text-danger">
           {t(isErrorCode(error) ? `assistant.errors.${error}` : 'assistant.errors.default')}
         </p>
       )}

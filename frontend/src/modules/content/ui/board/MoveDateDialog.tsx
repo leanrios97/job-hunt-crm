@@ -67,7 +67,7 @@ export function MoveDateDialog({ item, status, pending, errors, onSubmit, onCanc
       pending={pending}
       errors={errors}
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-2">
         <span className="font-medium">{item.piece_title}</span> · {t(`platforms.${item.platform}`)} · {item.handle}
       </p>
       <TextField

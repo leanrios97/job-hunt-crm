@@ -135,7 +135,7 @@ export function AssistantBubble() {
 
   const tooLong = draft.length > MAX_MESSAGE_LENGTH
   const nearLimit = draft.length >= COUNTER_FROM
-  const counterColor = tooLong ? 'text-red-700' : nearLimit ? 'text-amber-700' : 'text-slate-500'
+  const counterColor = tooLong ? 'text-danger' : nearLimit ? 'text-attn' : 'text-ink-3'
   const canSend = !pending && !files.uploading && !tooLong && (Boolean(draft.trim()) || files.ready.length > 0)
 
   function submit(event?: FormEvent) {
@@ -204,7 +204,7 @@ export function AssistantBubble() {
             setExpanded(false)
             inputRef.current?.focus()
           }}
-          className="fixed inset-0 z-60 bg-slate-900/60 print:hidden"
+          className="fixed inset-0 z-60 bg-ink/60 print:hidden"
         />
       )}
 
@@ -233,7 +233,7 @@ export function AssistantBubble() {
               type="button"
               aria-label={t(expanded ? 'assistant.collapse' : 'assistant.expand')}
               onClick={() => setExpanded((value) => !value)}
-              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+              className="rounded-md p-1.5 text-ink-2 hover:bg-surface-2"
             >
               <ChatIcon d={expanded ? COLLAPSE_ICON : EXPAND_ICON} />
             </button>
@@ -241,7 +241,7 @@ export function AssistantBubble() {
               type="button"
               aria-label={t('assistant.close')}
               onClick={close}
-              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+              className="rounded-md p-1.5 text-ink-2 hover:bg-surface-2"
             >
               <ChatIcon d={CLOSE_ICON} />
             </button>
@@ -249,7 +249,7 @@ export function AssistantBubble() {
 
           <div ref={listRef} className="flex-1 overflow-y-auto px-3 py-3">
             {messages.length === 0 ? (
-              <p className="text-slate-500">{t('assistant.empty')}</p>
+              <p className="text-ink-3">{t('assistant.empty')}</p>
             ) : (
               <ol className="space-y-3">
                 {messages.map((message) => (
@@ -259,11 +259,11 @@ export function AssistantBubble() {
             )}
           </div>
 
-          <p role="status" className="min-h-6 shrink-0 px-3 text-xs text-slate-500">
+          <p role="status" className="min-h-6 shrink-0 px-3 text-xs text-ink-3">
             {status}
           </p>
 
-          <form onSubmit={submit} className="shrink-0 border-t border-slate-200 p-3">
+          <form onSubmit={submit} className="shrink-0 border-t border-line p-3">
             {files.files.length > 0 && (
               <ul className="mb-2 space-y-1">
                 {files.files.map((file) => (
@@ -272,7 +272,7 @@ export function AssistantBubble() {
               </ul>
             )}
             {files.tooMany && (
-              <p className="mb-2 text-xs text-red-700">{t('assistant.fileErrors.count', { max: MAX_PER_MESSAGE })}</p>
+              <p className="mb-2 text-xs text-danger">{t('assistant.fileErrors.count', { max: MAX_PER_MESSAGE })}</p>
             )}
             <label htmlFor={inputId} className="field-label">
               {t('assistant.messageLabel')}
@@ -291,11 +291,11 @@ export function AssistantBubble() {
               className="input min-h-0! resize-none"
             />
             <div className="mt-2 flex items-center gap-2">
-              <label className="shrink-0 cursor-pointer rounded-md p-1.5 text-slate-600 hover:bg-slate-100 focus-within:ring-2 focus-within:ring-sky-600">
+              <label className="shrink-0 cursor-pointer rounded-md p-1.5 text-ink-2 hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent">
                 <ChatIcon d={ATTACH_ICON} />
                 <input type="file" multiple accept={CHAT_ACCEPT} aria-label={t('assistant.attach')} className="sr-only" onChange={onPick} />
               </label>
-              <p id={hintId} className="text-xs text-slate-500">
+              <p id={hintId} className="text-xs text-ink-3">
                 {t('assistant.hint')}
                 <span className={`ml-1 font-medium ${counterColor}`}>
                   {t('assistant.charCount', { count: draft.length, max: MAX_MESSAGE_LENGTH })}

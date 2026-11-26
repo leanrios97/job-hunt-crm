@@ -25,7 +25,7 @@ export function OpenConversationButton({ conversation, className = 'btn btn-prim
         {open.isPending ? t('conversations.opening') : t('conversations.open')}
       </button>
       {open.isError && (
-        <span role="alert" className="text-xs text-red-700">
+        <span role="alert" className="text-xs text-danger">
           {t(open.error instanceof NoHistoryError ? 'conversations.noHistory' : 'conversations.openFailed')}
         </span>
       )}

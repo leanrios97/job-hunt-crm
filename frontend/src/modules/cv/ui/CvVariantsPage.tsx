@@ -65,7 +65,7 @@ export function CvVariantsPage() {
                       </td>
                       <td>{v.target_role || '—'}</td>
                       <td className="uppercase">{v.language}</td>
-                      <td className="text-xs text-slate-600">
+                      <td className="text-xs text-ink-2">
                         {t('cv.sectionsSummary', {
                           exp: v.experiences.length || t('common.all'),
                           skills: v.skills.length || t('common.all'),

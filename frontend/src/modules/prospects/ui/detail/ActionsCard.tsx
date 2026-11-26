@@ -34,7 +34,7 @@ export function ActionsCard({ prospect }: { prospect: Prospect }) {
     <Section title={t('prospects.actions.title')}>
       <div className="space-y-3">
         {prospect.status === 'closed' && prospect.close_reason && (
-          <p className="text-sm font-medium text-slate-700">
+          <p className="text-sm font-medium text-ink-2">
             {t('prospects.actions.closedAs', { reason: t(`prospects.closeReasons.${prospect.close_reason}`) })}
           </p>
         )}
@@ -43,7 +43,7 @@ export function ActionsCard({ prospect }: { prospect: Prospect }) {
             {t('prospects.actions.viewApplication')}
           </Link>
         )}
-        {actions.length === 0 && prospect.application === null && <p className="text-sm text-slate-500">{t('prospects.actions.none')}</p>}
+        {actions.length === 0 && prospect.application === null && <p className="text-sm text-ink-3">{t('prospects.actions.none')}</p>}
 
         {usesDate && (
           <TextField

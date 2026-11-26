@@ -59,11 +59,11 @@ export function ContactsPicker({ value, onChange, contacts, companies, companyId
       {selected.length > 0 && (
         <ul aria-label={t('applications.selectedContacts')} className="mb-2 flex flex-wrap gap-1.5">
           {selected.map((c) => (
-            <li key={c.id} className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 py-0.5 pr-0.5 pl-2.5 text-sm">
+            <li key={c.id} className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-bg py-0.5 pr-0.5 pl-2.5 text-sm">
               {c.full_name}
               <button
                 type="button"
-                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-3 hover:bg-line hover:text-ink"
                 aria-label={t('applications.removeContact', { name: c.full_name })}
                 title={t('applications.removeContact', { name: c.full_name })}
                 onClick={() => remove(c.id)}
@@ -77,7 +77,7 @@ export function ContactsPicker({ value, onChange, contacts, companies, companyId
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-56 flex-1">
-          <label htmlFor={selectId} className="mb-1 block text-xs text-slate-500">
+          <label htmlFor={selectId} className="mb-1 block text-xs text-ink-3">
             {t('applications.addExistingContact')}
           </label>
           <Select
@@ -104,7 +104,7 @@ export function ContactsPicker({ value, onChange, contacts, companies, companyId
         </button>
       </div>
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-red-700">
+        <p id={errorId} className="mt-1 text-xs text-danger">
           {error}
         </p>
       )}

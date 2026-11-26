@@ -86,11 +86,11 @@ export function MetricsDialog({ variantId, label, onClose }: MetricsDialogProps)
             <div className="space-y-3">
               {latest && (
                 <div>
-                  <p className="text-sm font-medium text-slate-800">{t('metrics.latest', { date: formatDate(latest.date) })}</p>
-                  <p className="text-sm text-slate-600">{METRIC_FIELDS.map((f) => `${t(`metricFields.${f}`)}: ${formatCount(latest[f])}`).join(' · ')}</p>
+                  <p className="text-sm font-medium text-ink">{t('metrics.latest', { date: formatDate(latest.date) })}</p>
+                  <p className="text-sm text-ink-2">{METRIC_FIELDS.map((f) => `${t(`metricFields.${f}`)}: ${formatCount(latest[f])}`).join(' · ')}</p>
                 </div>
               )}
-              <div className="max-h-48 overflow-auto rounded-md border border-slate-200">
+              <div className="max-h-48 overflow-auto rounded-md border border-line">
                 <table className="table">
                   <thead>
                     <tr>
@@ -114,7 +114,7 @@ export function MetricsDialog({ variantId, label, onClose }: MetricsDialogProps)
                           <button type="button" className="btn-link" aria-label={`${t('common.edit')} ${formatDate(s.date)}`} onClick={() => changeDate(s.date)}>
                             {t('common.edit')}
                           </button>{' '}
-                          <button type="button" className="btn-link text-red-700" aria-label={`${t('common.delete')} ${formatDate(s.date)}`} onClick={() => void askDelete(s)}>
+                          <button type="button" className="btn-link text-danger" aria-label={`${t('common.delete')} ${formatDate(s.date)}`} onClick={() => void askDelete(s)}>
                             {t('common.delete')}
                           </button>
                         </td>
@@ -133,11 +133,11 @@ export function MetricsDialog({ variantId, label, onClose }: MetricsDialogProps)
             e.preventDefault()
             submit()
           }}
-          className="space-y-3 border-t border-slate-200 pt-3"
+          className="space-y-3 border-t border-line pt-3"
         >
-          <h3 className="text-sm font-semibold text-slate-800">{existing ? t('metrics.editing', { date: formatDate(existing.date) }) : t('metrics.newSnapshot')}</h3>
+          <h3 className="text-sm font-semibold text-ink">{existing ? t('metrics.editing', { date: formatDate(existing.date) }) : t('metrics.newSnapshot')}</h3>
           {serverErrors.general.length > 0 && (
-            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <div role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
               {serverErrors.general.map((m) => (
                 <p key={m}>{m}</p>
               ))}

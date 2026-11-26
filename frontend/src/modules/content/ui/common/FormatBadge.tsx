@@ -3,7 +3,7 @@ import type { PieceFormat } from '../../model/types'
 
 const TONES: Record<PieceFormat, string> = {
   reel: 'bg-violet-100 text-violet-800',
-  photo: 'bg-teal-100 text-teal-800',
+  photo: 'bg-s-offer/15 text-s-offer',
 }
 
 /** A small pill with the content format of a piece: the text is the format, never colour alone. */

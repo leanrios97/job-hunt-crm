@@ -26,17 +26,17 @@ function ChartCard({ title, summary, legend, readout, table, children }: {
   const { t } = useTranslation()
   return (
     <section className="card p-4" aria-label={title}>
-      <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
       {legend}
       <div role="img" aria-label={`${title}. ${summary}`} className="mt-3">
         {children}
       </div>
       {/* Visual only: the image's name and the table carry the same numbers for assistive tech. */}
-      <p aria-hidden="true" className="mt-2 h-4 text-xs text-slate-600 tabular-nums">
+      <p aria-hidden="true" className="mt-2 h-4 text-xs text-ink-2 tabular-nums">
         {readout}
       </p>
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-slate-600">{t('opportunities.dismissals.showTable')}</summary>
+        <summary className="cursor-pointer text-ink-2">{t('opportunities.dismissals.showTable')}</summary>
         {table}
       </details>
     </section>
@@ -45,7 +45,7 @@ function ChartCard({ title, summary, legend, readout, table, children }: {
 
 function Legend({ label, items }: { label: string; items: { key: string; label: string; color: string }[] }) {
   return (
-    <ul aria-label={label} className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+    <ul aria-label={label} className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
       {items.map((item) => (
         <li key={item.key} className="flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: item.color }} />
@@ -100,13 +100,13 @@ function RankedBars({ title, nameHeader, rows, note, lng }: { title: string; nam
       <ul aria-hidden="true" className="space-y-1.5" onPointerLeave={() => setActive(null)}>
         {rows.map((r, index) => (
           <li key={r.key} className="grid grid-cols-[7.5rem_1fr] items-center gap-2 text-xs sm:grid-cols-[9rem_1fr]" onPointerEnter={() => setActive(index)}>
-            <span className="truncate text-slate-700">{r.label}</span>
+            <span className="truncate text-ink-2">{r.label}</span>
             <span className="flex items-center gap-2">
               <span
                 className="h-3.5 rounded-r"
                 style={{ width: `${Math.max((r.count / max) * 85, 1)}%`, backgroundColor: MAGNITUDE, opacity: active === null || active === index ? 1 : 0.55 }}
               />
-              <span className="text-slate-700 tabular-nums">{r.count}</span>
+              <span className="text-ink-2 tabular-nums">{r.count}</span>
             </span>
           </li>
         ))}
@@ -136,7 +136,7 @@ export function FilterBars({ data, lng }: { data: DismissalInsights; lng?: strin
       nameHeader={t('opportunities.dismissals.filter')}
       rows={rows}
       lng={lng}
-      note={<p className="mt-0.5 text-xs text-slate-500">{t('opportunities.dismissals.byFilterNote', { count: data.filtered_total ?? 0 })}</p>}
+      note={<p className="mt-0.5 text-xs text-ink-3">{t('opportunities.dismissals.byFilterNote', { count: data.filtered_total ?? 0 })}</p>}
     />
   )
 }
@@ -185,7 +185,7 @@ export function CategorySourceBars({ data, lng }: { data: DismissalInsights; lng
       <ul aria-hidden="true" className="space-y-1.5" onPointerLeave={() => setActive(null)}>
         {rows.map((row) => (
           <li key={row.category} className="grid grid-cols-[7.5rem_1fr] items-center gap-2 text-xs sm:grid-cols-[9rem_1fr]">
-            <span className="truncate text-slate-700">{label(row.category)}</span>
+            <span className="truncate text-ink-2">{label(row.category)}</span>
             <span className="flex items-center gap-2">
               <span className="flex h-3.5 gap-[2px]" style={{ width: `${(row.total / max) * 85}%` }}>
                 {row.segments.map((s, index) => (
@@ -197,7 +197,7 @@ export function CategorySourceBars({ data, lng }: { data: DismissalInsights; lng
                   />
                 ))}
               </span>
-              <span className="text-slate-700 tabular-nums">{row.total}</span>
+              <span className="text-ink-2 tabular-nums">{row.total}</span>
             </span>
           </li>
         ))}
@@ -265,7 +265,7 @@ export function WeeklyColumns({ data, lng }: { data: DismissalInsights; lng?: st
       }
     >
       <div aria-hidden="true">
-        <div className="flex h-40 items-end gap-1 border-b border-slate-300" onPointerLeave={() => setActive(null)}>
+        <div className="flex h-40 items-end gap-1 border-b border-line-strong" onPointerLeave={() => setActive(null)}>
           {weeks.map((w, index) => (
             <div key={w.week_start} className="flex h-full min-w-0 flex-1 flex-col justify-end" onPointerEnter={() => setActive(index)}>
               <div className="flex flex-col-reverse gap-[2px] overflow-hidden rounded-t" style={{ height: `${(w.total / max) * 100}%` }}>
@@ -278,7 +278,7 @@ export function WeeklyColumns({ data, lng }: { data: DismissalInsights; lng?: st
             </div>
           ))}
         </div>
-        <div className="mt-1 flex gap-1 text-xs text-slate-500">
+        <div className="mt-1 flex gap-1 text-xs text-ink-3">
           {weeks.map((w, index) => (
             <span key={w.week_start} className="min-w-0 flex-1 truncate text-center">
               {index % labelEvery === 0 ? formatDayMonth(w.week_start) : ''}

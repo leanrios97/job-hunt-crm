@@ -152,7 +152,7 @@ export function InboxPage() {
         }
       />
       {run.isPending && (
-        <p role="status" className="mb-4 text-sm text-slate-600">
+        <p role="status" className="mb-4 text-sm text-ink-2">
           {t('opportunities.run.progress')}
         </p>
       )}

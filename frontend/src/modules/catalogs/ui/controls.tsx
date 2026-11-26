@@ -11,7 +11,7 @@ export function IconButton({ label, disabled, onClick, children }: { label: stri
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-7 cursor-pointer items-center justify-center rounded text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30"
+      className="inline-flex size-7 cursor-pointer items-center justify-center rounded text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-30"
     >
       <span aria-hidden="true">{children}</span>
     </button>
@@ -44,7 +44,7 @@ export function FlagCheckbox({
       <input
         type={type}
         name={name}
-        className="size-4 cursor-pointer accent-sky-700 disabled:cursor-not-allowed"
+        className="size-4 cursor-pointer accent-accent disabled:cursor-not-allowed"
         aria-label={label}
         aria-describedby={reason ? reasonId : undefined}
         checked={checked}
@@ -115,12 +115,12 @@ export function NameField({
         }}
       />
       {hint && (
-        <p id={`${id}-hint`} className="mt-0.5 text-xs text-slate-500">
+        <p id={`${id}-hint`} className="mt-0.5 text-xs text-ink-3">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-red-700">
+        <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-danger">
           {error}
         </p>
       )}

@@ -44,13 +44,12 @@ export function KindFilter({ kind, onChange }: { kind: OpportunityKind | ''; onC
       <span id={labelId} className="field-label">
         {t('opportunities.filters.kindLabel')}
       </span>
-      <div role="group" aria-labelledby={labelId} className="inline-flex overflow-hidden rounded-md border border-slate-300">
+      <div role="group" aria-labelledby={labelId} className="seg-ctl">
         {KINDS.map((value) => (
           <button
             key={value || 'all'}
             type="button"
             aria-pressed={kind === value}
-            className={`px-3 py-1.5 text-sm ${kind === value ? 'bg-sky-700 font-medium text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
             onClick={() => onChange(value)}
           >
             {t(`opportunities.filters.kind.${value || 'all'}`)}

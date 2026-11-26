@@ -35,7 +35,7 @@ export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
     <Card
       title={t('applications.files')}
       actions={
-        <label className="btn cursor-pointer focus-within:ring-2 focus-within:ring-sky-600">
+        <label className="btn cursor-pointer focus-within:ring-2 focus-within:ring-accent">
           {upload.isPending ? t('applications.uploadingFile') : t('applications.addFile')}
           <input type="file" multiple aria-label={t('applications.addFile')} className="sr-only" onChange={onPick} />
         </label>
@@ -54,7 +54,7 @@ export function AttachmentsCard({ applicationId }: { applicationId: Id }) {
               >
                 {file.original_name}
               </a>
-              <span className="shrink-0 text-xs text-slate-500">{formatFileSize(file.size)}</span>
+              <span className="shrink-0 text-xs text-ink-3">{formatFileSize(file.size)}</span>
               <button
                 type="button"
                 className="btn-link shrink-0 text-xs"

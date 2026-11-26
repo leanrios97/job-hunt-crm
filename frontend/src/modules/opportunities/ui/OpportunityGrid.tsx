@@ -81,7 +81,7 @@ function GridRow({ opportunity: o, ai, thresholds, onApplied }: { opportunity: O
             </span>
           </>
         ) : (
-          <span className="text-slate-500">
+          <span className="text-ink-3">
             <span aria-hidden="true">—</span>
             <span className="sr-only">{t('opportunities.grid.notAnalyzed')}</span>
           </span>
@@ -93,14 +93,14 @@ function GridRow({ opportunity: o, ai, thresholds, onApplied }: { opportunity: O
             {title}
           </a>
         ) : (
-          <span className="font-medium text-slate-900">{title}</span>
+          <span className="font-medium text-ink">{title}</span>
         )}
         {o.status === 'dismissed' && o.dismiss_category && (
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-ink-2">
             {t('opportunities.card.dismissedCategory', { category: dismissCategoryLabel(o.dismiss_category, lng) })}
           </p>
         )}
-        {failedFilters && <p className="mt-0.5 text-xs text-slate-600">{failedFilters}</p>}
+        {failedFilters && <p className="mt-0.5 text-xs text-ink-2">{failedFilters}</p>}
       </td>
       <td className="min-w-32">{o.company_name || '—'}</td>
       <td>

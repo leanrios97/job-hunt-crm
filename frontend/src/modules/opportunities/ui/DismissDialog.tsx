@@ -31,7 +31,7 @@ export function DismissDialog({ opportunity, onClose }: { opportunity: Opportuni
   return (
     <Modal title={t('opportunities.dismissDialog.title')} onClose={onClose} describedBy={messageId} busy={dismiss.isPending}>
       <form onSubmit={(e) => void submit(e)} className="space-y-3">
-        <p id={messageId} className="text-sm text-slate-700">
+        <p id={messageId} className="text-sm text-ink-2">
           {t('opportunities.dismissDialog.message', { title: opportunity.title })}
         </p>
         <SelectField

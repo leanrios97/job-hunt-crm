@@ -30,7 +30,7 @@ export function LazyBoard({ filters, onSwitchToTable, load = importBoard }: Lazy
     <ErrorBoundary
       fallback={(reset) => (
         <div role="alert" className="card flex flex-wrap items-center gap-3 p-4">
-          <p className="flex-1 text-sm text-slate-700">{t('applications.view.boardFailed')}</p>
+          <p className="flex-1 text-sm text-ink-2">{t('applications.view.boardFailed')}</p>
           <button
             type="button"
             className="btn"

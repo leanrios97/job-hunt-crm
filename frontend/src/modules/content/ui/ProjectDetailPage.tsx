@@ -52,7 +52,7 @@ export function ProjectDetailPage() {
               </>
             }
           />
-          {data.description && <p className="mb-4 text-sm text-slate-600">{data.description}</p>}
+          {data.description && <p className="mb-4 text-sm text-ink-2">{data.description}</p>}
           {/* The shared tab list scrolls horizontally, which also makes it scroll vertically by 1px (the active tab's -mb-px border): that paints stray arrows on Windows. */}
           <div className="[&_[role=tablist]]:overflow-y-hidden">
           <Tabs

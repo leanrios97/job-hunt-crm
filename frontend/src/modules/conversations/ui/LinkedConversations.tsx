@@ -44,8 +44,8 @@ function LinkedItem({ conversation }: { conversation: Conversation }) {
   return (
     <li className="flex items-center gap-2">
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-slate-900">{conversation.title}</span>
-        <time dateTime={conversation.last_message_at} className="text-xs text-slate-500">
+        <span className="block truncate text-sm text-ink">{conversation.title}</span>
+        <time dateTime={conversation.last_message_at} className="text-xs text-ink-3">
           {formatDateTime(conversation.last_message_at)}
         </time>
       </span>

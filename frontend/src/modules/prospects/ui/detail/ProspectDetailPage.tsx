@@ -29,7 +29,7 @@ export function ProspectDetailPage() {
         title={
           <span className="flex flex-wrap items-center gap-2">
             {prospect.company_name}
-            {prospect.contact_detail && <span className="font-normal text-slate-500">· {prospect.contact_detail.full_name}</span>}
+            {prospect.contact_detail && <span className="font-normal text-ink-3">· {prospect.contact_detail.full_name}</span>}
             <ProspectStatusBadge status={prospect.status} />
             <FollowUpIndicator prospect={prospect} />
           </span>
@@ -64,7 +64,7 @@ export function ProspectDetailPage() {
             title={t('prospects.nextStep')}
             step={prospect}
             label={nextActionLabel(prospect.next_action)}
-            empty={<p className="text-sm text-slate-500">{t('prospects.noNextStep')}</p>}
+            empty={<p className="text-sm text-ink-3">{t('prospects.noNextStep')}</p>}
           />
           <DetailsCard prospect={prospect} />
         </div>

@@ -10,9 +10,9 @@ export function PhaseStepper({ phase }: { phase: Phase }) {
       {PHASES.map((step, index) => {
         const state = index < current ? 'complete' : index === current ? 'current' : 'upcoming'
         const style = {
-          complete: 'border-sky-200 bg-sky-50 text-sky-800',
-          current: 'border-sky-700 bg-sky-700 font-semibold text-white',
-          upcoming: 'border-slate-200 bg-white text-slate-500',
+          complete: 'border-accent/30 bg-accent-soft text-accent-text',
+          current: 'border-accent bg-accent font-semibold text-accent-ink',
+          upcoming: 'border-line bg-surface text-ink-3',
         }[state]
         return (
           <li
