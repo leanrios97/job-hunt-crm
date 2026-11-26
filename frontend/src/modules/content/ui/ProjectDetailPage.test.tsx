@@ -52,6 +52,15 @@ describe('ProjectDetailPage', () => {
     expect(none.getByText('Sin métricas')).toBeInTheDocument()
   })
 
+  it('leaves out the metric columns while no publication has metrics', async () => {
+    mockApi({ ...stubs, 'GET /api/content/projects/1/published/': published.map((p) => ({ ...p, latest_metrics: null })) })
+    renderPage()
+    await screen.findByRole('link', { name: 'Reel de n8n' })
+    const headers = within(screen.getByRole('table')).getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers).not.toContain('Vistas')
+    expect(headers).toContain('Métricas al')
+  })
+
   it('has the five areas as tabs, in the URL', async () => {
     mockApi(stubs)
     const user = userEvent.setup()

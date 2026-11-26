@@ -36,59 +36,63 @@ export function PublishedTab({ projectId }: { projectId: Id }) {
           </div>
         }
       >
-        {(rows) => (
-          <div className="space-y-3">
-          <div className="flex justify-end">
-            <PublicationButtons onOpen={setWizard} />
-          </div>
-          <div className="card overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t('published.piece')}</th>
-                  <th>{t('published.account')}</th>
-                  <th>{t('published.publishedAt')}</th>
-                  {METRIC_FIELDS.map((f) => (
-                    <th key={f}>{t(`metricFields.${f}`)}</th>
-                  ))}
-                  <th>{t('published.metricsDate')}</th>
-                  <th>
-                    <span className="sr-only">{t('common.actions')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <Link className="btn-link" to={contentPaths.piece(row.piece)}>
-                        {row.piece_title}
-                      </Link>
-                      <span className="ml-2"><FormatBadge format={row.format} /></span>
-                      {safeHref(row.url) && (
-                        <a className="ml-2 text-xs text-accent-text hover:underline" href={safeHref(row.url)} target="_blank" rel="noopener noreferrer">
-                          {t('published.openPost')}
-                        </a>
-                      )}
-                    </td>
-                    <td>{`${t(`platforms.${row.platform}`)} · ${row.handle}`}</td>
-                    <td>{formatLocalDay(row.published_at)}</td>
-                    {METRIC_FIELDS.map((f) => (
-                      <td key={f}>{row.latest_metrics ? formatCount(row.latest_metrics[f]) : '—'}</td>
+        {(rows) => {
+          // A metric no publication has a value for is left out instead of a wall of dashes.
+          const metricFields = METRIC_FIELDS.filter((f) => rows.some((row) => row.latest_metrics?.[f] != null))
+          return (
+            <div className="space-y-3">
+              <div className="flex justify-end">
+                <PublicationButtons onOpen={setWizard} />
+              </div>
+              <div className="card overflow-x-auto">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{t('published.piece')}</th>
+                      <th>{t('published.account')}</th>
+                      <th>{t('published.publishedAt')}</th>
+                      {metricFields.map((f) => (
+                        <th key={f}>{t(`metricFields.${f}`)}</th>
+                      ))}
+                      <th>{t('published.metricsDate')}</th>
+                      <th>
+                        <span className="sr-only">{t('common.actions')}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.id}>
+                        <td>
+                          <Link className="btn-link" to={contentPaths.piece(row.piece)}>
+                            {row.piece_title}
+                          </Link>
+                          <span className="ml-2"><FormatBadge format={row.format} /></span>
+                          {safeHref(row.url) && (
+                            <a className="ml-2 text-xs text-accent-text hover:underline" href={safeHref(row.url)} target="_blank" rel="noopener noreferrer">
+                              {t('published.openPost')}
+                            </a>
+                          )}
+                        </td>
+                        <td>{`${t(`platforms.${row.platform}`)} · ${row.handle}`}</td>
+                        <td>{formatLocalDay(row.published_at)}</td>
+                        {metricFields.map((f) => (
+                          <td key={f}>{row.latest_metrics ? formatCount(row.latest_metrics[f]) : '—'}</td>
+                        ))}
+                        <td>{row.latest_metrics ? formatDate(row.latest_metrics.date) : t('published.noMetrics')}</td>
+                        <td className="whitespace-nowrap text-right">
+                          <button type="button" className="btn-link" onClick={() => setMetricsFor(row)}>
+                            {t('published.loadMetrics')}
+                          </button>
+                        </td>
+                      </tr>
                     ))}
-                    <td>{row.latest_metrics ? formatDate(row.latest_metrics.date) : t('published.noMetrics')}</td>
-                    <td className="whitespace-nowrap text-right">
-                      <button type="button" className="btn-link" onClick={() => setMetricsFor(row)}>
-                        {t('published.loadMetrics')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </div>
-        )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
+        }}
       </QueryState>
       {wizard && <PublicationWizard kind={wizard} projectId={projectId} onClose={() => setWizard(null)} />}
       {metricsFor && (
