@@ -91,7 +91,8 @@ describe('Registrar publicada', () => {
       },
     })
     expect(await screen.findByText('Publicación registrada.')).toBeInTheDocument()
-  })
+    // It types through three steps (~2s alone): room for a loaded machine running the full suite.
+  }, 15_000)
 
   it('lets the user skip the metrics step', async () => {
     const api = mockApi(stubs)
