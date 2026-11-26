@@ -1,10 +1,22 @@
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
+import { useOpportunitySummary } from '../../modules/opportunities'
 import { MODULES, findModule, type ModuleNav } from '../navigation'
 import { Icon } from './Icon'
 
-function ModuleLink({ module, active, onNavigate }: { module: ModuleNav; active: boolean; onNavigate: () => void }) {
+function ModuleEntry({
+  module,
+  active,
+  badge,
+  onNavigate,
+}: {
+  module: ModuleNav
+  active: boolean
+  badge?: { count: number; label: string }
+  onNavigate: () => void
+}) {
   const { t } = useTranslation()
+  const name = t(module.key)
   return (
     <li>
       <Link
@@ -12,13 +24,28 @@ function ModuleLink({ module, active, onNavigate }: { module: ModuleNav; active:
         onClick={onNavigate}
         // Active on every page of the module (its tabs, details and forms), not just the first tab.
         aria-current={active ? 'page' : undefined}
-        className={`flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium ${
-          active ? 'bg-sky-50 text-sky-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-        }`}
+        className="nav-mod"
       >
         <Icon>{module.icon}</Icon>
-        {t(module.key)}
+        {name}
+        {badge && badge.count > 0 && (
+          <span className="count-badge num" aria-label={badge.label}>
+            {badge.count}
+          </span>
+        )}
       </Link>
+      {/* The current module's sub-modules: they replace the tabs that used to sit above each page. */}
+      {active && module.tabs.length > 1 && (
+        <ul className="nav-sub" aria-label={name}>
+          {module.tabs.map((tab) => (
+            <li key={tab.to}>
+              <NavLink to={tab.to} end={tab.end} onClick={onNavigate}>
+                {t(tab.key)}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   )
 }
@@ -30,16 +57,26 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const current = findModule(pathname)?.id
   const pinned = MODULES.filter((m) => m.pinned)
   const modules = MODULES.filter((m) => !m.pinned)
+  const newOpportunities = useOpportunitySummary().data?.counts?.new ?? 0
+  const badges: Partial<Record<string, { count: number; label: string }>> = {
+    jobSearch: { count: newOpportunities, label: t('stages.count', { stage: t('stages.feed'), count: newOpportunities }) },
+  }
   return (
-    <nav aria-label={t('nav.main')} className="flex flex-1 flex-col overflow-y-auto p-3">
+    <nav aria-label={t('nav.main')} className="flex flex-1 flex-col overflow-y-auto px-3 pb-4">
       <ul className="space-y-0.5">
         {modules.map((module) => (
-          <ModuleLink key={module.id} module={module} active={module.id === current} onNavigate={onNavigate} />
+          <ModuleEntry
+            key={module.id}
+            module={module}
+            active={module.id === current}
+            badge={badges[module.id]}
+            onNavigate={onNavigate}
+          />
         ))}
       </ul>
-      <ul data-pinned className="mt-auto border-t border-slate-200 pt-3">
+      <ul data-pinned className="mt-auto border-t border-line pt-2.5">
         {pinned.map((module) => (
-          <ModuleLink key={module.id} module={module} active={module.id === current} onNavigate={onNavigate} />
+          <ModuleEntry key={module.id} module={module} active={module.id === current} onNavigate={onNavigate} />
         ))}
       </ul>
     </nav>

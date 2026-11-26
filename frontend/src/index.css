@@ -3,6 +3,7 @@
 @import '@fontsource-variable/red-hat-text/wght.css';
 @import './styles/tokens.css';
 @import './styles/palette-dark.css';
+@import './styles/shell.css';
 
 /* `dark:` follows the same rule as the tokens: explicit data-theme first, then the system. */
 @custom-variant dark {

@@ -15,3 +15,6 @@ export { SearchParameters } from './ui/SearchParameters'
 export { NewOpportunitiesCard } from './ui/NewOpportunitiesCard'
 
 export type { Opportunity, OpportunityStatus } from './model/types'
+
+// The inbox counts, also read by the app shell's stage strip.
+export { useOpportunitySummary } from './hooks'

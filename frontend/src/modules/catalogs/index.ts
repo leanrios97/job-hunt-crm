@@ -16,3 +16,13 @@ export {
 } from './model/choices'
 export { useLocalizedChoices } from './hooks'
 export { CatalogEditor } from './ui/CatalogEditor'
+export {
+  ALL_STAGES,
+  FUNNEL_STAGES,
+  OFF_FLOW_STAGES,
+  stageCounts,
+  stageOf,
+  type Stage,
+  type StageCount,
+} from './model/stage'
+export { StageGlyph } from './ui/StageGlyph'

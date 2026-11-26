@@ -1777,5 +1777,20 @@
     },
     "emptyTitle": "Todavía no hay entrevistas",
     "emptyBody": "Inicie una y el entrevistador con IA le pregunta por su trayectoria, fase por fase, y propone agregados a su perfil. Nada cambia hasta que lo apruebe."
+  },
+  "stages": {
+    "draft": "Borrador",
+    "applied": "Postulado",
+    "review": "En revisión",
+    "interview": "En entrevistas",
+    "test": "Prueba técnica",
+    "offer": "Oferta",
+    "noreply": "Sin respuesta",
+    "closed": "Cerrados",
+    "feed": "Oportunidades nuevas",
+    "feedShort": "Oportunidades",
+    "offFlow": "Fuera del flujo",
+    "stripLabel": "Embudo de postulaciones, conteos actuales",
+    "count": "{{stage}}: {{count}}"
   }
 }

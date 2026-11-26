@@ -57,7 +57,9 @@ export function choiceLabel(group: ChoiceGroup, value: string, backend?: Choice[
 }
 
 export function translateChoices<T extends Choice>(group: ChoiceGroup, backend: T[], lng?: string): T[] {
-  return backend.map((c) => ({ ...c, label: choiceLabel(group, c.value, backend, lng) }))
+  // A group missing from the payload (older or degraded backend) reads as empty: the app shell
+  // renders on every page and must not crash on it.
+  return (backend ?? []).map((c) => ({ ...c, label: choiceLabel(group, c.value, backend, lng) }))
 }
 
 /** Options for a select: active items, plus the current value even if it was deactivated. */

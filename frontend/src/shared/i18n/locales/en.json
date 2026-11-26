@@ -1777,5 +1777,20 @@
     },
     "emptyTitle": "No interviews yet",
     "emptyBody": "Start one and the AI interviewer asks about your background, phase by phase, and proposes additions to your profile. Nothing changes until you approve it."
+  },
+  "stages": {
+    "draft": "Draft",
+    "applied": "Applied",
+    "review": "In review",
+    "interview": "Interviewing",
+    "test": "Technical test",
+    "offer": "Offer",
+    "noreply": "No reply",
+    "closed": "Closed",
+    "feed": "New opportunities",
+    "feedShort": "Opportunities",
+    "offFlow": "Out of the flow",
+    "stripLabel": "Application pipeline, current counts",
+    "count": "{{stage}}: {{count}}"
   }
 }

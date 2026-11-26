@@ -34,6 +34,8 @@ function renderLayout(path = '/') {
 
 const menuButton = () => screen.getByRole('button', { name: 'Open menu' })
 const sidebar = () => document.getElementById(menuButton().getAttribute('aria-controls')!)!
+// The module entries, without the sub-module links listed under the current module.
+const moduleLinks = (nav: HTMLElement) => within(nav).getAllByRole('link').filter((link) => !link.closest('.nav-sub'))
 
 // The top bar hosts the notification bell, which polls the API.
 beforeEach(() => {
@@ -49,9 +51,7 @@ describe('Layout sidebar', () => {
   it('holds the brand and one entry per module', () => {
     renderLayout()
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    const names = within(nav)
-      .getAllByRole('link')
-      .map((link) => link.textContent)
+    const names = moduleLinks(nav).map((link) => link.textContent)
     expect(names).toEqual(['Home', 'Job search', 'Network', 'Contenido', 'Assistant', 'My CV', 'Settings'])
     expect(within(nav).getByRole('link', { name: 'Job search' })).toHaveAttribute('href', '/applications')
     expect(within(nav).getByRole('link', { name: 'Network' })).toHaveAttribute('href', '/companies')
@@ -73,7 +73,7 @@ describe('Layout sidebar', () => {
   it('keeps an icon on every link', () => {
     renderLayout()
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    for (const link of within(nav).getAllByRole('link')) {
+    for (const link of moduleLinks(nav)) {
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
     }
   })
@@ -83,9 +83,7 @@ describe('Layout sidebar', () => {
     await i18n.changeLanguage('es')
     renderLayout()
     const nav = screen.getByRole('navigation', { name: 'Principal' })
-    const names = within(nav)
-      .getAllByRole('link')
-      .map((link) => link.textContent)
+    const names = moduleLinks(nav).map((link) => link.textContent)
     expect(names).toEqual(['Inicio', 'Búsqueda', 'Red', 'Contenido', 'Asistente', 'Mi CV', 'Configuración'])
   })
 
@@ -101,8 +99,7 @@ describe('Layout sidebar', () => {
   ])('marks the module of %s as current', (path, module) => {
     renderLayout(path)
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    const current = within(nav)
-      .getAllByRole('link')
+    const current = moduleLinks(nav)
       .filter((link) => link.getAttribute('aria-current') === 'page')
       .map((link) => link.textContent)
     expect(current).toEqual([module])
@@ -113,44 +110,52 @@ describe('Layout sidebar', () => {
     const topBar = screen.getByRole('banner')
     expect(within(topBar).getByRole('button', { name: /^Notifications/ })).toBeInTheDocument()
     expect(within(topBar).getByRole('group', { name: 'Language' })).toBeInTheDocument()
+    expect(within(topBar).getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
+    expect(within(topBar).getByRole('button', { name: 'Assistant' })).toBeInTheDocument()
     expect(within(topBar).queryByRole('navigation')).not.toBeInTheDocument()
   })
 })
 
-describe('Layout module tabs', () => {
-  it('shows the module tabs on a sub-module list page', () => {
+describe('Layout sub-module navigation', () => {
+  const subNav = (module: string) => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('list', { name: module })
+
+  it('lists the sub-modules of the current module in the sidebar', () => {
     renderLayout('/applications')
-    const tabs = screen.getByRole('navigation', { name: 'Job search' })
+    const tabs = subNav('Job search')
     expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Applications', 'Prospects', 'Opportunities', 'Dismissals'])
     expect(within(tabs).getByRole('link', { name: 'Applications' })).toHaveAttribute('aria-current', 'page')
     expect(within(tabs).getByRole('link', { name: 'Prospects' })).toHaveAttribute('href', '/prospects')
     expect(within(tabs).getByRole('link', { name: 'Opportunities' })).toHaveAttribute('href', '/opportunities')
-    expect(screen.getByRole('main')).toContainElement(tabs)
   })
 
-  it('shows the dashboard and metrics tabs on the home page', () => {
+  it('does not repeat the module tabs above the page', () => {
+    renderLayout('/applications')
+    expect(within(screen.getByRole('main')).queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('shows the dashboard and metrics entries on the home page', () => {
     renderLayout('/')
-    const tabs = screen.getByRole('navigation', { name: 'Home' })
+    const tabs = subNav('Home')
     expect(within(tabs).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
     expect(within(tabs).getByRole('link', { name: 'Metrics' })).not.toHaveAttribute('aria-current')
   })
 
-  it('switches sub-module with a tab', async () => {
+  it('switches sub-module from the sidebar', async () => {
     const user = userEvent.setup()
     const router = renderLayout('/companies')
-    await user.click(within(screen.getByRole('navigation', { name: 'Network' })).getByRole('link', { name: 'Contacts' }))
+    await user.click(within(subNav('Network')).getByRole('link', { name: 'Contacts' }))
     expect(router.state.location.pathname).toBe('/contacts')
     expect(await screen.findByText('contacts page')).toBeInTheDocument()
   })
 
-  it('hides the tabs on detail pages', () => {
+  it('keeps the sub-module marked on its detail pages', () => {
     renderLayout('/applications/2')
-    expect(screen.queryByRole('navigation', { name: 'Job search' })).not.toBeInTheDocument()
+    expect(within(subNav('Job search')).getByRole('link', { name: 'Applications' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('hides the tabs on single-page modules', () => {
+  it('lists no sub-modules for single-page modules', () => {
     renderLayout('/settings')
-    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('list')).toHaveLength(2)
   })
 })
 

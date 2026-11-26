@@ -1,13 +1,26 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet } from 'react-router'
+import { Link, Outlet } from 'react-router'
 import { AssistantBubble } from '../../modules/assistant'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { NotificationBell } from '../../modules/notifications'
 import { Loading, ThemeToggle } from '../../shared/ui'
 import { Icon } from './Icon'
-import { ModuleNavigation } from './ModuleNavigation'
 import { Sidebar } from './Sidebar'
+import { StageStrip } from './StageStrip'
+
+/** The monogram: three stacked bars narrowing like the funnel. */
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 20 20">
+        <rect x="1" y="3" width="18" height="3.4" rx="1.7" fill="#5CC8E0" />
+        <rect x="4" y="8.3" width="12" height="3.4" rx="1.7" fill="#8AD9EA" />
+        <rect x="7" y="13.6" width="6" height="3.4" rx="1.7" fill="#BDEDF7" />
+      </svg>
+    </span>
+  )
+}
 
 // `children` replaces the outlet, e.g. for the loading fallback on first load.
 export function Layout({ children }: { children?: ReactNode }) {
@@ -37,7 +50,10 @@ export function Layout({ children }: { children?: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-60 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-ctl focus:bg-accent focus:px-4 focus:py-2.5 focus:font-semibold focus:text-accent-ink"
+      >
         {t('common.skipToContent')}
       </a>
 
@@ -46,7 +62,7 @@ export function Layout({ children }: { children?: ReactNode }) {
           data-testid="sidebar-backdrop"
           aria-hidden="true"
           onClick={closeMenu}
-          className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
         />
       )}
 
@@ -55,19 +71,16 @@ export function Layout({ children }: { children?: ReactNode }) {
       <aside
         id={sidebarId}
         data-open={menuOpen}
-        className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-slate-200 bg-white transition-[translate,visibility] duration-200 lg:visible lg:translate-x-0 ${
-          menuOpen ? 'visible translate-x-0 max-lg:shadow-xl' : 'invisible -translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 flex w-[236px] flex-col border-r border-line bg-surface transition-[translate,visibility] duration-200 lg:visible lg:translate-x-0 ${
+          menuOpen ? 'visible translate-x-0 max-lg:shadow-pop' : 'invisible -translate-x-full'
         }`}
       >
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-4">
-          <span className="font-semibold text-sky-800">{t('common.appName')}</span>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            aria-label={t('nav.closeMenu')}
-            onClick={closeMenu}
-            className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
-          >
+        <div className="flex shrink-0 items-center justify-between gap-2 px-5 pt-4 pb-4">
+          <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
+            <BrandMark />
+            <span className="brand-name">{t('common.appName')}</span>
+          </Link>
+          <button ref={closeButtonRef} type="button" aria-label={t('nav.closeMenu')} onClick={closeMenu} className="icon-btn lg:hidden">
             <Icon>
               <path d="M6 6l12 12M18 6 6 18" />
             </Icon>
@@ -76,10 +89,10 @@ export function Layout({ children }: { children?: ReactNode }) {
         <Sidebar onNavigate={() => setMenuOpen(false)} />
       </aside>
 
-      <div className="lg:pl-60">
+      <div className="flex min-h-screen min-w-0 flex-col lg:pl-[236px]">
         {/* No overflow clipping here: the notification panel drops down out of this bar. */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-          <div className="flex h-12 items-center gap-2 px-4">
+        <div className="sticky top-0 z-30 border-b border-line bg-bg max-md:static print:hidden">
+          <header className="flex items-center gap-1.5 px-[clamp(16px,2vw,28px)] py-2">
             <button
               ref={menuButtonRef}
               type="button"
@@ -87,27 +100,28 @@ export function Layout({ children }: { children?: ReactNode }) {
               aria-expanded={menuOpen}
               aria-controls={sidebarId}
               onClick={() => setMenuOpen(true)}
-              className="-ml-1.5 rounded-md p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="icon-btn -ml-1.5 lg:hidden"
             >
               <Icon>
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </Icon>
             </button>
-            <span className="font-semibold text-sky-800 lg:hidden" aria-hidden="true">
-              {t('common.appName')}
+            <span className="brand lg:hidden" aria-hidden="true">
+              <BrandMark />
+              <span className="brand-name max-[420px]:text-[15px]">{t('common.appName')}</span>
             </span>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-1.5">
+              <AssistantBubble />
               <NotificationBell />
               <LanguageSwitcher />
               <ThemeToggle />
             </div>
-          </div>
-        </header>
-        <main id="main" className="mx-auto max-w-7xl px-4 py-5">
-          <ModuleNavigation />
+          </header>
+          <StageStrip />
+        </div>
+        <main id="main" tabIndex={-1} className="w-full max-w-[1720px] px-[clamp(16px,2vw,28px)] pt-6 pb-14 focus:outline-none">
           {children ?? <Outlet />}
         </main>
-        <AssistantBubble />
       </div>
     </div>
   )

@@ -73,14 +73,14 @@ export function NotificationBell() {
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((value) => !value)}
-        className="relative inline-flex items-center rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+        className="icon-btn"
       >
         <BellIcon />
         {unread > 0 && (
           <span
             data-testid="notification-badge"
             aria-hidden="true"
-            className="absolute -right-1 -top-1 min-w-4 rounded-full bg-orange-600 px-1 text-center text-[10px] font-semibold leading-4 text-white"
+            className="count-badge num absolute -top-px -right-0.5 h-[18px] min-w-[18px] px-1 text-[11.5px]"
           >
             {unread > BADGE_MAX ? `${BADGE_MAX}+` : unread}
           </span>
@@ -92,10 +92,10 @@ export function NotificationBell() {
           id={panelId}
           role="dialog"
           aria-label={t('notifications.title')}
-          className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-md border border-slate-200 bg-white shadow-lg"
+          className="absolute right-0 z-20 mt-2 w-[min(360px,calc(100vw-24px))] rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-            <h2 className="text-sm font-semibold text-slate-800">{t('notifications.title')}</h2>
+            <h2 className="text-[15px] font-bold text-ink">{t('notifications.title')}</h2>
             <button
               type="button"
               disabled={unread === 0}
@@ -113,7 +113,7 @@ export function NotificationBell() {
               {notifications.map((n) => {
                 const { to, title } = notificationTarget(t, n)
                 return (
-                  <li key={n.id} className={`flex items-start gap-2 px-3 py-2 ${n.read_at ? '' : 'bg-orange-50'}`}>
+                  <li key={n.id} className={`flex items-start gap-2 px-3 py-2 ${n.read_at ? '' : 'bg-accent-soft'}`}>
                     <Link
                       to={to}
                       onClick={() => openTarget(n)}

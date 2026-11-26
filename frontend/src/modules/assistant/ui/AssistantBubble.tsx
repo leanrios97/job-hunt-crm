@@ -24,13 +24,14 @@ const COLLAPSE_ICON = 'M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5'
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+// A side drawer: it only exists while open, so it never covers the page when closed.
 const COMPACT_CLASSES =
-  'z-40 inset-x-0 bottom-0 h-[85dvh] border-t sm:inset-x-auto sm:right-4 sm:bottom-20 sm:h-[min(36rem,calc(100dvh-7rem))] sm:w-96 sm:rounded-lg sm:border'
+  'z-40 inset-x-0 bottom-0 h-[85dvh] rounded-t-panel border-t sm:inset-x-auto sm:top-0 sm:right-0 sm:h-auto sm:w-[min(400px,100vw)] sm:rounded-none sm:border-t-0 sm:border-l'
 // Full screen on phones, a centered dialog above the sidebar (z-50) from `sm` up.
 const EXPANDED_CLASSES =
-  'z-70 inset-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[80dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg sm:border'
+  'z-70 inset-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[80dvh] sm:w-[calc(100vw-2rem)] sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-panel sm:border'
 
-/** Floating chat with the CRM assistant, mounted once in the Layout. */
+/** Chat with the CRM assistant: a top-bar button and the side drawer it opens, mounted once in the Layout. */
 export function AssistantBubble() {
   const { t } = useTranslation()
   const context = usePageContext()
@@ -185,9 +186,12 @@ export function AssistantBubble() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => (open ? close() : setOpen(true))}
-        className={`fixed right-4 bottom-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-sky-700 text-white shadow-lg hover:bg-sky-800 print:hidden ${open ? 'max-sm:hidden' : ''}`}
+        className={`btn btn-quiet px-2.5 print:hidden ${open ? 'bg-surface-2' : ''}`}
       >
-        <ChatIcon d={open ? CLOSE_ICON : CHAT_ICON} />
+        <ChatIcon d={CHAT_ICON} />
+        <span aria-hidden="true" className="max-md:hidden">
+          {t('assistant.title')}
+        </span>
       </button>
 
       {open && expanded && (
@@ -216,10 +220,10 @@ export function AssistantBubble() {
           onKeyDown={onPanelKeyDown}
           onDragOver={(event) => event.preventDefault()}
           onDrop={onDrop}
-          className={`fixed flex flex-col border-slate-200 bg-white shadow-xl print:hidden ${expanded ? EXPANDED_CLASSES : COMPACT_CLASSES}`}
+          className={`fixed flex flex-col border-line-strong bg-surface shadow-pop print:hidden ${expanded ? EXPANDED_CLASSES : COMPACT_CLASSES}`}
         >
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-200 px-3">
-            <h2 id={titleId} className="font-semibold text-slate-800">
+          <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
+            <h2 id={titleId} className="text-[17px] font-bold text-ink">
               {t('assistant.title')}
             </h2>
             <button type="button" className="btn-link ml-auto min-h-8 px-1" onClick={startNewConversation}>

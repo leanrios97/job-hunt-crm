@@ -14,7 +14,7 @@ export function LanguageSwitcher() {
   const current = i18n.resolvedLanguage
 
   return (
-    <div role="group" aria-label={t('nav.language')} className="flex items-center gap-1">
+    <div role="group" aria-label={t('nav.language')} className="seg-ctl mx-1">
       {OPTIONS.map((o) => {
         const active = current === o.lng
         return (
@@ -25,11 +25,9 @@ export function LanguageSwitcher() {
             title={o.name}
             aria-pressed={active}
             onClick={() => void i18n.changeLanguage(o.lng)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium ring-1 ring-inset ${
-              active ? 'bg-sky-50 text-sky-800 ring-sky-300' : 'text-slate-600 ring-transparent hover:bg-slate-100'
-            }`}
+            className="inline-flex items-center gap-1.5 px-2! text-[13px]!"
           >
-            <span className="overflow-hidden rounded-sm shadow-[0_0_0_1px_rgb(0_0_0/0.1)]">{o.flag}</span>
+            <span className="overflow-hidden rounded-sm shadow-[0_0_0_1px_rgb(0_0_0/0.1)] max-sm:hidden">{o.flag}</span>
             <span aria-hidden="true">{o.lng.toUpperCase()}</span>
             <span className="sr-only">{o.name}</span>
           </button>
