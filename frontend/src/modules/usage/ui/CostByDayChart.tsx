@@ -178,25 +178,27 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
       </div>
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-ink-2">{t('usage.chart.showTable')}</summary>
-        <table className="table mt-2">
-          <caption className="sr-only">{t('usage.chart.title')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('common.date')}</th>
-              <th scope="col" className="text-right">{t('usage.table.calls')}</th>
-              <th scope="col" className="text-right">{t('usage.table.cost')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((day) => (
-              <tr key={day.date}>
-                <td>{formatDate(day.date)}</td>
-                <td className="text-right tabular-nums">{day.calls}</td>
-                <td className="text-right tabular-nums">{formatUsd(day.cost_usd, locale)}</td>
+        <div className="overflow-x-auto">
+          <table className="table mt-2">
+            <caption className="sr-only">{t('usage.chart.title')}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('common.date')}</th>
+                <th scope="col" className="text-right">{t('usage.table.calls')}</th>
+                <th scope="col" className="text-right">{t('usage.table.cost')}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {days.map((day) => (
+                <tr key={day.date}>
+                  <td>{formatDate(day.date)}</td>
+                  <td className="text-right tabular-nums">{day.calls}</td>
+                  <td className="text-right tabular-nums">{formatUsd(day.cost_usd, locale)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </figure>
   )

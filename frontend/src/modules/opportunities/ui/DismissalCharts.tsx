@@ -37,7 +37,7 @@ function ChartCard({ title, summary, legend, readout, table, children }: {
       </p>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-ink-2">{t('opportunities.dismissals.showTable')}</summary>
-        {table}
+        <div className="overflow-x-auto">{table}</div>
       </details>
     </section>
   )

@@ -66,7 +66,7 @@ export function MultiSelect({ label, options, value, onChange, placeholder, summ
       <button
         ref={triggerRef}
         type="button"
-        className="input flex w-full items-center justify-between gap-2 text-left"
+        className="input select-trigger"
         aria-label={`${label}: ${summary}`}
         aria-haspopup="true"
         aria-expanded={open}
@@ -74,21 +74,18 @@ export function MultiSelect({ label, options, value, onChange, placeholder, summ
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="truncate">{summary}</span>
-        <span aria-hidden="true" className="text-ink-3">
-          ▾
-        </span>
+        <span className="select-value">{summary}</span>
       </button>
       {open && (
         <fieldset
           id={panelId}
-          className="absolute z-20 mt-1 max-h-72 w-full min-w-48 overflow-auto rounded-md border border-line bg-surface p-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-72 w-full min-w-48 overflow-auto rounded-[12px] border border-line-strong bg-surface p-1.5 text-sm shadow-pop"
         >
           <legend className="sr-only">{label}</legend>
           {options.map((o) => (
             <label
               key={o.value}
-              className="flex min-h-7 cursor-pointer items-center gap-2 rounded px-2 text-sm hover:bg-bg"
+              className="select-option hover:bg-surface-2"
             >
               <input
                 type="checkbox"
