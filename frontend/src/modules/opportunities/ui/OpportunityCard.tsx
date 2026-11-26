@@ -41,8 +41,8 @@ interface CardProps {
   /** Shown as the inbox's selected opportunity: its actions answer the triage keys. */
   triage?: boolean
   /**
-   * Opened under its own list row (narrow screens): the row already shows the title, company
-   * and score, so the card keeps the title for screen readers only and skips the rest.
+   * Opened under its own list row (narrow screens): the row already shows the title, company,
+   * score, salary and reasons, so the card keeps the title for screen readers only and skips the rest.
    */
   inline?: boolean
 }
@@ -92,7 +92,7 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
         {!inline && <ScoreBadge score={o.score} thresholds={thresholds} label={t('opportunities.card.score', { score: o.score })} />}
       </div>
 
-      <p className="mt-2 text-sm font-medium text-ink">{salary}</p>
+      {!inline && <p className="mt-2 text-sm font-medium text-ink">{salary}</p>}
       {english && (
         <p className="mt-1">
           <span className="inline-flex items-center rounded bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-line-strong">
@@ -138,7 +138,7 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
         </div>
       )}
 
-      {o.reasons.length > 0 && (
+      {!inline && o.reasons.length > 0 && (
         <div className="mt-3">
           <h4 className="sr-only">{t('opportunities.card.reasons')}</h4>
           <ul className="flex flex-wrap gap-1.5">

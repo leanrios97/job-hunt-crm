@@ -51,7 +51,11 @@ describe('TriageList on a narrow screen', () => {
     render(
       <QueryClientProvider client={createTestQueryClient()}>
         <MemoryRouter>
-          <TriageList items={[item(1, 'First role')]} count={1} onApplied={() => undefined} />
+          <TriageList
+            items={[{ ...item(1, 'First role'), reasons: [{ code: 'keyword_in_title', params: { keywords: ['python'] } }] } as unknown as Opportunity]}
+            count={1}
+            onApplied={() => undefined}
+          />
         </MemoryRouter>
       </QueryClientProvider>,
     )
@@ -61,6 +65,9 @@ describe('TriageList on a narrow screen', () => {
       .filter((el) => !el.closest('.sr-only'))
     expect(visible).toHaveLength(1)
     expect(visible[0]).toHaveRole('button')
+    // Neither the salary nor the reasons repeat under the row that already shows them.
+    expect(within(row).getAllByText('No salary listed')).toHaveLength(1)
+    expect(within(row).getAllByText(/python/)).toHaveLength(1)
     // The card keeps its name for screen readers.
     expect(within(row).getByRole('article', { name: 'First role' })).toBeInTheDocument()
   })
