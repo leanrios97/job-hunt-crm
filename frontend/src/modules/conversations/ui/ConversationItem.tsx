@@ -41,33 +41,36 @@ export function ConversationItem({ conversation, options, onDelete }: Props) {
   }
 
   return (
-    <li aria-labelledby={titleId} className="card p-3">
-      {mode === 'rename' ? (
-        <RenameForm conversation={conversation} onDone={finish} />
-      ) : (
-        <h2 id={titleId} className="font-medium break-words text-ink">
-          {conversation.title}
-        </h2>
-      )}
-      <p className="mt-1 text-xs text-ink-3">
-        {t('conversations.lastActivity')}: <time dateTime={conversation.last_message_at}>{formatDateTime(conversation.last_message_at)}</time>
-      </p>
-      <LinkChips conversation={conversation} />
+    <li aria-labelledby={titleId} className="px-4 py-3.5 sm:px-5">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+        <div className="min-w-0">
+          {mode === 'rename' ? (
+            <RenameForm conversation={conversation} onDone={finish} />
+          ) : (
+            <h2 id={titleId} className="text-[15px] font-semibold break-words text-ink">
+              {conversation.title}
+            </h2>
+          )}
+          <p className="mt-1 text-xs text-ink-3">
+            {t('conversations.lastActivity')}: <time dateTime={conversation.last_message_at}>{formatDateTime(conversation.last_message_at)}</time>
+          </p>
+          <LinkChips conversation={conversation} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <OpenConversationButton conversation={conversation} className="btn btn-primary btn-sm" />
+          <button ref={renameRef} type="button" className="btn btn-sm" disabled={mode !== 'view'} onClick={() => start('rename', renameRef)}>
+            {t('conversations.rename')}
+          </button>
+          <button ref={linksRef} type="button" className="btn btn-sm" disabled={mode !== 'view'} onClick={() => start('links', linksRef)}>
+            {t('conversations.editLinks')}
+          </button>
+          <button type="button" className="btn btn-danger btn-sm max-sm:ml-auto" onClick={() => onDelete(conversation)}>
+            {t('conversations.delete')}
+          </button>
+        </div>
+      </div>
 
       {mode === 'links' && <LinksForm conversation={conversation} options={options} onDone={finish} />}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <OpenConversationButton conversation={conversation} />
-        <button ref={renameRef} type="button" className="btn" disabled={mode !== 'view'} onClick={() => start('rename', renameRef)}>
-          {t('conversations.rename')}
-        </button>
-        <button ref={linksRef} type="button" className="btn" disabled={mode !== 'view'} onClick={() => start('links', linksRef)}>
-          {t('conversations.editLinks')}
-        </button>
-        <button type="button" className="btn btn-danger ml-auto" onClick={() => onDelete(conversation)}>
-          {t('conversations.delete')}
-        </button>
-      </div>
     </li>
   )
 }
@@ -167,7 +170,7 @@ function LinksForm({ conversation, options, onDone }: { conversation: Conversati
 
   return (
     <form onSubmit={submit} onKeyDown={cancelOnEscape(onDone)} className="mt-3">
-      <fieldset className="rounded-md border border-line p-3">
+      <fieldset className="rounded-ctl border border-line bg-bg p-3">
         <legend className="px-1 text-sm font-medium text-ink-2">{t('conversations.links')}</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {LINK_FIELDS.map((field) => (

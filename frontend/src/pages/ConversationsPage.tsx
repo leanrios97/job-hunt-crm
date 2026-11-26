@@ -11,7 +11,7 @@ import {
   type LinkField,
 } from '../modules/conversations'
 import { useDebounced } from '../shared/lib'
-import { Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SelectField, TextField } from '../shared/ui'
+import { Empty, ErrorMessage, FilterBar, TableSkeleton, PageHeader, Pagination, SelectField } from '../shared/ui'
 import { useLinkOptions } from './useLinkOptions'
 
 /** Every assistant conversation, most recent first: start, search, filter by link, open, rename, link, delete. */
@@ -57,17 +57,23 @@ export function ConversationsPage() {
           </button>
         }
       />
-      <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <TextField
-          label={t('conversations.search')}
-          type="search"
-          placeholder={t('conversations.searchPlaceholder')}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
+      <FilterBar
+        search={{
+          label: t('conversations.search'),
+          placeholder: t('conversations.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
             setPage(1)
-          }}
-        />
+          },
+        }}
+        chips={LINK_FIELDS.filter((field) => filters[field]).map((field) => ({
+          key: field,
+          label: t(`conversations.${field}`),
+          value: options.choices[field].find((o) => o.value === filters[field])?.label ?? filters[field],
+          onRemove: () => setFilter(field, ''),
+        }))}
+      >
         {LINK_FIELDS.map((field) => (
           <SelectField
             key={field}
@@ -78,7 +84,7 @@ export function ConversationsPage() {
             onChange={(e) => setFilter(field, e.target.value)}
           />
         ))}
-      </div>
+      </FilterBar>
       <ErrorMessage error={error} />
       {isLoading ? (
         <div className="card">
@@ -90,7 +96,7 @@ export function ConversationsPage() {
         </div>
       ) : (
         <>
-          <ul className="space-y-3">
+          <ul className="card divide-y divide-line">
             {data.results.map((conversation) => (
               <ConversationItem key={conversation.thread_id} conversation={conversation} options={options} onDelete={setDeleting} />
             ))}

@@ -102,6 +102,8 @@ describe('ConversationsPage', () => {
     renderPage('/conversations?company=10')
     await screen.findByRole('listitem', { name: 'Salary negotiation' })
     expect(calls.some((c) => c.url.startsWith('/api/assistant/conversations/?') && c.url.includes('company=10'))).toBe(true)
+    // The link filters fold behind the Filters button, which counts the active one.
+    await userEvent.click(screen.getByRole('button', { name: 'Filters, 1 active' }))
     expect(screen.getByRole('combobox', { name: 'Company' })).toHaveValue('10')
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search conversations' }), 'salary')
