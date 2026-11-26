@@ -4,6 +4,10 @@ import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'r
 const GAP = 4
 const EDGE = 8
 const MAX_HEIGHT = 320
+/** Below this much room under the trigger the list is cramped and opens upwards if there is more room there. */
+const CRAMPED_HEIGHT = 200
+/** The least height a list opening downwards gets, even when the viewport leaves less room. */
+const MIN_HEIGHT = 120
 
 export interface Placement {
   top?: number
@@ -21,12 +25,12 @@ export function place(trigger: HTMLElement): Placement {
   const below = viewportH - rect.bottom - GAP - EDGE
   const above = rect.top - GAP - EDGE
   // Open downwards unless the list would be cramped there and there is more room above.
-  const up = below < Math.min(MAX_HEIGHT, 200) && above > below
+  const up = below < CRAMPED_HEIGHT && above > below
   const minWidth = Math.min(rect.width, viewportW - EDGE * 2)
   const left = Math.max(EDGE, Math.min(rect.left, viewportW - EDGE - minWidth))
   return up
     ? { bottom: viewportH - rect.top + GAP, left, minWidth, maxHeight: Math.min(MAX_HEIGHT, above) }
-    : { top: rect.bottom + GAP, left, minWidth, maxHeight: Math.min(MAX_HEIGHT, Math.max(below, 120)) }
+    : { top: rect.bottom + GAP, left, minWidth, maxHeight: Math.min(MAX_HEIGHT, Math.max(below, MIN_HEIGHT)) }
 }
 
 const samePlacement = (a: Placement, b: Placement) =>
