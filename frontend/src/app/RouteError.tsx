@@ -41,7 +41,7 @@ export function RouteError({ reload = reloadPage, online = isOnline }: { reload?
 
   return (
     // A div, not <main>: inside the Layout it renders in the page's own <main>.
-    <div className="mx-auto mt-16 max-w-md px-4 text-center">
+    <div className="card mx-auto mt-6 max-w-xl px-6 py-12 text-center">
       <h1 className="page-title">{t('errors.boundary.title')}</h1>
       <p className="mt-2 text-ink-2">{message}</p>
       <div className="mt-4 flex justify-center gap-2">
