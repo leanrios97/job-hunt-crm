@@ -42,6 +42,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/profile/", resume_views.profile_detail, name="profile"),
     path("api/dashboard/", tracker_views.dashboard, name="dashboard"),
+    path("api/dashboard/counts/", tracker_views.dashboard_counts, name="dashboard-counts"),
     path(
         "api/metrics/conversion/", tracker_views.conversion_metrics, name="conversion-metrics"
     ),

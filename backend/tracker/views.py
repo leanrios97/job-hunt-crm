@@ -354,6 +354,12 @@ def app_settings(request):
 
 
 @api_view(["GET"])
+def dashboard_counts(request):
+    """Only the per-status counts: what the app shell's stage strip shows on every page."""
+    return Response({"status_counts": services.status_counts()})
+
+
+@api_view(["GET"])
 def dashboard(request):
     data = services.dashboard()
     context = {"request": request}

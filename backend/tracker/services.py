@@ -213,18 +213,21 @@ def next_actions(today):
     return {**counts, "applications": applications}
 
 
+def status_counts():
+    """Applications per status, every catalog status in board order (zeros included)."""
+    counts = repositories.application_status_counts()
+    # The dict keeps the catalog order in the JSON.
+    return {key: counts.get(key, 0) for key in repositories.catalog_keys(ApplicationStatus)}
+
+
 def dashboard(today=None):
     """Everything the dashboard shows, as model instances and plain values (not serialized)."""
     today = today or local_today()
-    counts = repositories.application_status_counts()
-    # Every catalog status in board order; the dict keeps that order in the JSON.
-    status_counts = {
-        key: counts.get(key, 0) for key in repositories.catalog_keys(ApplicationStatus)
-    }
+    status_counts_by_key = status_counts()
     stale_page, stale_count = repositories.stale_applications(STALE_IN_DASHBOARD)
     ghosting_count, ghosting_days = metrics.ghosting(today)
     return {
-        "status_counts": status_counts,
+        "status_counts": status_counts_by_key,
         "active_count": metrics.active_count(),
         "stale_count": stale_count,
         "stale_applications": stale_page,
