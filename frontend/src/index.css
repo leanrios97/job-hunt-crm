@@ -55,8 +55,10 @@
    * the markup written before the redesign follows the theme. They are not the design system:
    * new or reworked markup MUST use the token utilities above (bg-surface, bg-bg, text-ink,
    * text-ink-2, border-line, bg-accent, text-accent-text, text-s-*...), never slate/sky/white.
-   * TODO(design-tokens): migrate the remaining slate/sky/white usages module by module, then
-   * delete this block and src/styles/palette-dark.css (the same bridge for the other palettes).
+   * Screen markup no longer uses them; what remains are the user-picked catalog colors
+   * (catalogs/model/statusTone.ts) and the source tones (opportunities/model/sourceTones.ts),
+   * which name palettes on purpose. TODO(design-tokens): give those named colors their own
+   * token ramp, then delete this block and src/styles/palette-dark.css.
    */
   --color-white: var(--surface);
   --color-slate-50: var(--bg);
