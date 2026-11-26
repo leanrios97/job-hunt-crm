@@ -50,6 +50,8 @@
   },
   "nav": {
     "main": "Principal",
+    "newOpportunities_one": "{{count}} oportunidad nueva",
+    "newOpportunities_other": "{{count}} oportunidades nuevas",
     "dashboard": "Panel",
     "applications": "Postulaciones",
     "prospects": "Prospectos",

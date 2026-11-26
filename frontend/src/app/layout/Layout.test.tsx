@@ -78,6 +78,20 @@ describe('Layout sidebar', () => {
     }
   })
 
+  it('names the new-opportunities badge in words, not as a bare number', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        jsonResponse(String(url).includes('/opportunities/summary/') ? { counts: { new: 513 } } : notificationList([])),
+      ),
+    )
+    renderLayout()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const link = await within(nav).findByRole('link', { name: 'Job search, 513 new opportunities' })
+    // The visible number is decoration for sighted users; the hidden text is what is read.
+    expect(within(link).getByText('513')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('translates the module names to Spanish', async () => {
     const { default: i18n } = await import('../../shared/i18n')
     await i18n.changeLanguage('es')

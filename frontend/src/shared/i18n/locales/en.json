@@ -50,6 +50,8 @@
   },
   "nav": {
     "main": "Main",
+    "newOpportunities_one": "{{count}} new opportunity",
+    "newOpportunities_other": "{{count}} new opportunities",
     "dashboard": "Dashboard",
     "applications": "Applications",
     "prospects": "Prospects",

@@ -29,9 +29,13 @@ function ModuleEntry({
         <Icon>{module.icon}</Icon>
         {name}
         {badge && badge.count > 0 && (
-          <span className="count-badge num" aria-label={badge.label}>
-            {badge.count}
-          </span>
+          <>
+            {/* The number is for the eye; screen readers get the words ("Búsqueda, 513 new..."). */}
+            <span className="count-badge num" aria-hidden="true">
+              {badge.count}
+            </span>
+            <span className="sr-only">, {badge.label}</span>
+          </>
         )}
       </Link>
       {/* The current module's sub-modules: they replace the tabs that used to sit above each page. */}
@@ -59,7 +63,7 @@ export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const modules = MODULES.filter((m) => !m.pinned)
   const newOpportunities = useOpportunitySummary().data?.counts?.new ?? 0
   const badges: Partial<Record<string, { count: number; label: string }>> = {
-    jobSearch: { count: newOpportunities, label: t('stages.count', { stage: t('stages.feed'), count: newOpportunities }) },
+    jobSearch: { count: newOpportunities, label: t('nav.newOpportunities', { count: newOpportunities }) },
   }
   return (
     <nav aria-label={t('nav.main')} className="flex flex-1 flex-col overflow-y-auto px-3 pb-4">
