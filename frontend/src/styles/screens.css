@@ -777,6 +777,10 @@
   .apps-table tbody td:first-child {
     grid-template-columns: 1fr;
   }
+  /* Badges keep their own width instead of stretching across the cell. */
+  .apps-table tbody td > * {
+    justify-self: start;
+  }
   .apps-table td::before {
     content: attr(data-label);
     font-size: 12.5px;
