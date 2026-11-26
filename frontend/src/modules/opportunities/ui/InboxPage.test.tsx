@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -890,5 +890,45 @@ describe('InboxPage triage', () => {
     await screen.findByRole('article', { name: 'Senior Python Developer' })
     expect(screen.getByRole('group', { name: 'Atajos de teclado' })).toHaveTextContent('J')
     expect(screen.getAllByText(/Cada análisis usa claude-haiku-5-5/)).toHaveLength(1)
+  })
+})
+
+describe('InboxPage triage safety', () => {
+  const two = () => [opportunity(), opportunity({ id: 2, title: 'Data Engineer', company_name: 'Globex', external_id: 'data-eng' })]
+  const rows = () => within(screen.getByRole('list', { name: 'Oportunidades' })).getAllByRole('listitem')
+
+  it('stays on the first row when K is pressed there', async () => {
+    const { user } = setup({ items: two() })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('k')
+    expect(rows()[0]).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('does not repeat an action while the key is held down', async () => {
+    const { fetch } = setup({ handler: (_url, init) => (init.method === 'POST' ? jsonResponse(opportunity()) : undefined) })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    fireEvent.keyDown(document.body, { key: 'g' })
+    fireEvent.keyDown(document.body, { key: 'g', repeat: true })
+    fireEvent.keyDown(document.body, { key: 'g', repeat: true })
+    await waitFor(() => expect(calls(fetch, 'POST')).toHaveLength(1))
+  })
+
+  it('goes back to the first row when the list changes, so keys never act on an unseen row', async () => {
+    const { user } = setup({ items: two() })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('j')
+    expect(await screen.findByRole('article', { name: 'Data Engineer' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /Guardadas/ }))
+    expect(await screen.findByRole('article', { name: 'Senior Python Developer' })).toBeInTheDocument()
+    expect(rows()[0]).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('also starts over when a filter narrows the same tab', async () => {
+    const { user } = setup({ items: two() })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    await user.keyboard('j')
+    expect(await screen.findByRole('article', { name: 'Data Engineer' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Empleos' }))
+    expect(await screen.findByRole('article', { name: 'Senior Python Developer' })).toBeInTheDocument()
   })
 })

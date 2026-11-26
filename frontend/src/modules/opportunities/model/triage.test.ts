@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { moveSelection, triageCommand } from './triage'
 
-const key = (k: string, extra: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; target: unknown }> = {}) => ({
+const key = (k: string, extra: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; repeat: boolean; target: unknown }> = {}) => ({
   key: k,
   ctrlKey: false,
   metaKey: false,
   altKey: false,
+  repeat: false,
   target: document.body,
   ...extra,
 })
@@ -49,6 +50,30 @@ describe('triageCommand', () => {
     const button = document.createElement('button')
     dialog.append(button)
     expect(triageCommand(key('d', { target: button }))).toBeNull()
+  })
+})
+
+describe('triageCommand safety', () => {
+  afterEach(() => document.body.replaceChildren())
+
+  it('ignores auto-repeat, so holding a key acts once', () => {
+    expect(triageCommand({ ...key('p'), repeat: true })).toBeNull()
+    expect(triageCommand({ ...key('j'), repeat: true })).toBeNull()
+  })
+
+  it.each(['combobox', 'listbox', 'menu', 'menuitem', 'textbox'])('stays quiet inside a %s widget', (role) => {
+    const widget = document.createElement('div')
+    widget.setAttribute('role', role)
+    const inner = document.createElement('span')
+    widget.append(inner)
+    expect(triageCommand(key('g', { target: inner }))).toBeNull()
+  })
+
+  it('stays quiet while any menu is open on the page', () => {
+    const menu = document.createElement('div')
+    menu.setAttribute('role', 'menu')
+    document.body.append(menu)
+    expect(triageCommand(key('d'))).toBeNull()
   })
 })
 

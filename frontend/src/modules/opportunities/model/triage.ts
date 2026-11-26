@@ -20,8 +20,13 @@ interface KeyLike {
   ctrlKey: boolean
   metaKey: boolean
   altKey: boolean
+  /** Auto-repeat of a held key. */
+  repeat?: boolean
   target: unknown
 }
+
+// Widgets that own their keys (typing, picking, menus) and modal surfaces.
+const KEY_OWNERS = '[role="dialog"], [role="alertdialog"], [role="combobox"], [role="listbox"], [role="menu"], [role="menuitem"], [role="textbox"]'
 
 function isTyping(target: unknown): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -32,9 +37,13 @@ function isTyping(target: unknown): boolean {
 /** The command a key press means, or null when it is not a triage key or the user is busy elsewhere. */
 export function triageCommand(event: KeyLike): TriageCommand | null {
   if (event.ctrlKey || event.metaKey || event.altKey) return null
+  // Holding P or G must not fire the same mutation again and again.
+  if (event.repeat) return null
   if (isTyping(event.target)) return null
-  // A dialog (dismiss reasons, assistant) owns the keyboard while open.
-  if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]')) return null
+  // A dialog, menu or picker owns the keyboard while focus is in it.
+  if (event.target instanceof Element && event.target.closest(KEY_OWNERS)) return null
+  // An open menu (e.g. a row's "⋯" menu) also takes over, wherever the focus is.
+  if (document.querySelector('[role="menu"]')) return null
   return KEYS[event.key.toLowerCase()] ?? null
 }
 

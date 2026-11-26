@@ -4,11 +4,17 @@ import { useMediaQuery } from '../../../shared/lib'
 import { formatSalaryRange } from '../../applications'
 import { buildFacts, reasonText } from '../model/describe'
 import { postTitle } from '../model/post'
-import { scoreLevel, type ScoreThresholds } from '../model/score'
+import { clampScore, scoreLevel, type ScoreThresholds } from '../model/score'
 import { moveSelection, triageCommand } from '../model/triage'
 import type { ApplyResult, Opportunity, OpportunitySummary } from '../model/types'
 import { OpportunityCard } from './OpportunityCard'
 import { TriageContext, type TriageHandler, type TriageSlot } from './triageContext'
+
+/**
+ * Wide enough for the list and the detail side by side. Keep in sync with the
+ * `@media (max-width: 1199px)` rule for `.triage` in styles/screens.css.
+ */
+export const TRIAGE_WIDE_QUERY = '(min-width: 1200px)'
 
 interface TriageListProps {
   items: Opportunity[]
@@ -19,6 +25,8 @@ interface TriageListProps {
   onApplied: (result: ApplyResult) => void
   /** Shown above the rows, next to the keyboard legend (e.g. the AI cost note). */
   note?: ReactNode
+  /** New rows are loading (the old ones stay on screen): the action keys wait for them. */
+  busy?: boolean
 }
 
 function Row({
@@ -52,7 +60,7 @@ function Row({
         <div className="score" role="img" aria-label={t('opportunities.triage.score', { score: o.score })}>
           <b className="num">{o.score}</b>
           <span className="meter" aria-hidden="true">
-            <i style={{ width: `${Math.max(0, Math.min(100, o.score))}%` }} />
+            <i style={{ width: `${clampScore(o.score)}%` }} />
           </span>
         </div>
         <div className="min-w-0">
@@ -89,7 +97,7 @@ function Row({
  * Triage layout of the inbox: a dense list to scan and a detail pane for the selected row.
  * J/K move, P/G/D/A act on the selected one (the same actions as its buttons).
  */
-export function TriageList({ items, count, ai, thresholds, onApplied, note }: TriageListProps) {
+export function TriageList({ items, count, ai, thresholds, onApplied, note, busy = false }: TriageListProps) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState(0)
   const handler = useRef<TriageHandler | null>(null)
@@ -105,7 +113,7 @@ export function TriageList({ items, count, ai, thresholds, onApplied, note }: Tr
     [],
   )
   // Wide screens show the detail beside the list; narrow ones open it under the selected row.
-  const wide = useMediaQuery('(min-width: 1200px)', true)
+  const wide = useMediaQuery(TRIAGE_WIDE_QUERY, true)
   // A row that left the list (applied, saved, dismissed) hands the selection to the next one.
   const index = Math.min(selected, Math.max(0, items.length - 1))
   const current = items[index]
@@ -116,11 +124,12 @@ export function TriageList({ items, count, ai, thresholds, onApplied, note }: Tr
       if (!command) return
       event.preventDefault()
       if (command === 'next' || command === 'prev') setSelected((i) => moveSelection(Math.min(i, items.length - 1), command, items.length))
-      else handler.current?.(command)
+      // While the next page or filter loads, the selected row is about to disappear: no actions.
+      else if (!busy) handler.current?.(command)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [items.length])
+  }, [items.length, busy])
 
   const detail = current && (
     <OpportunityCard key={current.id} opportunity={current} ai={ai} thresholds={thresholds} onApplied={onApplied} triage />

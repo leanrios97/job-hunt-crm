@@ -268,7 +268,17 @@ function OpportunityList({ status, page, onPage, ordering, view, onSort, kind, s
           <OpportunityGrid items={list.data.results} ordering={ordering} onSort={onSort} ai={ai} thresholds={thresholds} onApplied={onApplied} />
         </>
       ) : (
-        <TriageList items={list.data.results} count={list.data.count} ai={ai} thresholds={thresholds} onApplied={onApplied} note={costNote} />
+        <TriageList
+          // A new page, order or filter is a new list: the selection starts over at its first row.
+          key={[page, ordering, kind, source].join('|')}
+          items={list.data.results}
+          count={list.data.count}
+          ai={ai}
+          thresholds={thresholds}
+          onApplied={onApplied}
+          note={costNote}
+          busy={refreshing}
+        />
       )}
       {list.data.count > PAGE_SIZE && <Pagination page={page} count={list.data.count} pageSize={PAGE_SIZE} onPage={onPage} />}
     </div>

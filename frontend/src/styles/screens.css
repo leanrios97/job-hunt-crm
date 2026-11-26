@@ -708,6 +708,7 @@
   border-radius: var(--r-panel);
 }
 
+/* Keep in sync with TRIAGE_WIDE_QUERY in modules/opportunities/ui/TriageList.tsx. */
 @media (max-width: 1199px) {
   .triage {
     grid-template-columns: minmax(0, 1fr);

@@ -17,3 +17,13 @@ describe('scoreLevel', () => {
     expect(scoreLevel(39)).toBe('low')
   })
 })
+
+describe('clampScore', () => {
+  it('keeps a score inside 0..100 for the meter width', async () => {
+    const { clampScore } = await import('./score')
+    expect(clampScore(82)).toBe(82)
+    expect(clampScore(-5)).toBe(0)
+    expect(clampScore(140)).toBe(100)
+    expect(clampScore(Number.NaN)).toBe(0)
+  })
+})

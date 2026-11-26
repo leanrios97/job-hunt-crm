@@ -17,3 +17,9 @@ export function scoreLevel(score: number, thresholds: ScoreThresholds = DEFAULT_
   if (score >= thresholds.medium) return 'medium'
   return 'low'
 }
+
+/** A score bounded to 0..100 (e.g. for a meter width); anything not a number reads as 0. */
+export function clampScore(score: number): number {
+  if (!Number.isFinite(score)) return 0
+  return Math.min(100, Math.max(0, score))
+}
