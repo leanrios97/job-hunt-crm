@@ -124,7 +124,7 @@ export function CategoryBars({ data, lng }: { data: DismissalInsights; lng?: str
 
 /** Which preference filters failed, most frequent first. A row counts in each of its filters, so the
  * bars can add up to more than the dismissals: the note says so. Nothing when no filter failed. */
-export function FilterBars({ data, lng }: { data: DismissalInsights; lng?: string }) {
+export function FilterUsageBars({ data, lng }: { data: DismissalInsights; lng?: string }) {
   const { t } = useTranslation()
   const failed = data.by_filter ?? []
   if (failed.length === 0) return null

@@ -6,7 +6,7 @@ import { useDismissalInsights } from '../hooks'
 import { dismissCategoryLabel, formatShare, parseDateParam, type CategoryKeywords, type DismissalInsights } from '../model/dismissals'
 import { sourceLabel } from '../model/sources'
 import { SOURCES, type SourceKey } from '../model/types'
-import { CategoryBars, CategorySourceBars, FilterBars, WeeklyColumns } from './DismissalCharts'
+import { CategoryBars, CategorySourceBars, FilterUsageBars, WeeklyColumns } from './DismissalCharts'
 
 const FILTER_KEYS = ['from', 'to', 'source'] as const
 
@@ -136,7 +136,7 @@ function Dashboard({ data, lng }: { data: DismissalInsights; lng?: string }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <CategoryBars data={data} lng={lng} />
         <CategorySourceBars data={data} lng={lng} />
-        <FilterBars data={data} lng={lng} />
+        <FilterUsageBars data={data} lng={lng} />
       </div>
       <WeeklyColumns data={data} lng={lng} />
       <Keywords entries={data.keywords} lng={lng} />
