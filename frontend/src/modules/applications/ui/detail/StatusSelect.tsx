@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { selectableOptions, type StatusChoice } from '../../../catalogs'
+import { Select } from '../../../../shared/ui'
 import { useMoveApplication } from '../../hooks'
 import { shownStatus } from '../../model/status'
 import type { JobApplication } from '../../model/types'
@@ -22,22 +23,16 @@ export function StatusSelect({ app, statuses }: { app: JobApplication; statuses:
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-500">
         {t('common.status')}
       </label>
-      <select
+      <Select
         id={id}
-        className="input"
         value={value}
+        options={options}
         disabled={move.isPending || options.length === 0}
         onChange={(e) => {
           const status = e.target.value
           if (status && status !== app.status) move.mutate({ id: app.id, status, title: app.position_title })
         }}
-      >
-        {options.map((s) => (
-          <option key={s.value} value={s.value}>
-            {s.label}
-          </option>
-        ))}
-      </select>
+      />
     </div>
   )
 }

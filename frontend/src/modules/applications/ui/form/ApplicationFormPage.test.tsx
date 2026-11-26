@@ -8,6 +8,7 @@ import { addDaysIso } from '../../../../shared/lib'
 import { jsonResponse, makeApplication, makeChoices, makeStatusChoice, paginated } from '../../../../test/fixtures'
 import type { Company } from '../../../companies'
 import { ApplicationFormPage } from './ApplicationFormPage'
+import { chooseOption, hasOption, optionGroups, optionValues as valuesOf, waitForOption } from '../../../../test/select'
 
 let choices = makeChoices()
 let existingApplication = makeApplication({ company: 10 })
@@ -107,30 +108,30 @@ async function openForm() {
   const router = renderEdit()
   const picker = await screen.findByRole('combobox', { name: 'Add an existing contact' })
   // Wait for the contact list to arrive.
-  await within(picker).findByRole('option', { name: 'Ana Torres' })
+  await waitForOption(user, picker, 'Ana Torres')
   return { user, router, picker }
 }
 
 describe('ApplicationForm contacts', () => {
   it('lists contacts of the selected company first, then the rest', async () => {
-    const { picker } = await openForm()
-    const groups = within(picker).getAllByRole('group')
-    expect(groups.map((g) => g.getAttribute('label'))).toEqual(['Acme contacts', 'Other contacts'])
-    expect(within(groups[0]).getAllByRole('option').map((o) => o.textContent)).toEqual(['Ana Torres'])
-    expect(within(groups[1]).getAllByRole('option').map((o) => o.textContent)).toEqual(['Bob Smith (Globex)', 'Carla Recruiter'])
+    const { user, picker } = await openForm()
+    expect(await optionGroups(user, picker)).toEqual([
+      { label: 'Acme contacts', options: ['Ana Torres'] },
+      { label: 'Other contacts', options: ['Bob Smith (Globex)', 'Carla Recruiter'] },
+    ])
   })
 
   it('adds an existing contact as a removable chip and saves its id', async () => {
     const { user, picker } = await openForm()
-    await user.selectOptions(picker, 'Ana Torres')
+    await chooseOption(user, picker, 'Ana Torres')
 
     const selected = screen.getByRole('list', { name: 'Selected contacts' })
     expect(within(selected).getByText('Ana Torres')).toBeInTheDocument()
     // Already-selected contacts leave the picker and it resets.
-    expect(within(picker).queryByRole('option', { name: 'Ana Torres' })).not.toBeInTheDocument()
+    expect(await hasOption(user, picker, 'Ana Torres')).toBe(false)
     expect(picker).toHaveValue('')
 
-    await user.selectOptions(picker, 'Carla Recruiter')
+    await chooseOption(user, picker, 'Carla Recruiter')
     await user.click(within(selected).getByRole('button', { name: 'Remove Carla Recruiter' }))
     expect(within(selected).queryByText('Carla Recruiter')).not.toBeInTheDocument()
 
@@ -226,17 +227,16 @@ describe('ApplicationForm contacts', () => {
 })
 
 describe('ApplicationForm catalogs', () => {
-  const optionValues = (name: string) =>
-    within(screen.getByRole('combobox', { name })).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+  const optionValues = (name: string) => valuesOf(userEvent.setup(), screen.getByRole('combobox', { name }))
 
   it('offers user-created items and hides inactive ones', async () => {
     choices.status.splice(2, 0, makeStatusChoice('on_hold', 'orange', { label: 'On hold' }))
     choices.status = choices.status.map((s) => (s.value === 'ghosted' ? { ...s, is_active: false } : s))
     renderEdit()
     const status = await screen.findByRole('combobox', { name: 'Status' })
-    await within(status).findByRole('option', { name: 'On hold' })
-    expect(optionValues('Status')).toContain('on_hold')
-    expect(optionValues('Status')).not.toContain('ghosted')
+    await waitForOption(userEvent.setup(), status, 'On hold')
+    expect(await optionValues('Status')).toContain('on_hold')
+    expect(await optionValues('Status')).not.toContain('ghosted')
   })
 
   it("keeps an inactive current value selectable so the form still saves", async () => {
@@ -245,7 +245,7 @@ describe('ApplicationForm catalogs', () => {
     renderEdit()
     const source = await screen.findByRole('combobox', { name: 'Source' })
     await waitFor(() => expect(source).toHaveValue('indeed'))
-    expect(optionValues('Source')).toContain('indeed')
+    expect(await optionValues('Source')).toContain('indeed')
   })
 
   it('preselects the catalog defaults for a new application', async () => {
@@ -334,11 +334,11 @@ describe('ApplicationForm posting data', () => {
     const { user, min } = await openPosting()
     await user.type(min, '2000')
     await user.type(screen.getByRole('textbox', { name: 'Maximum salary' }), '2800')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'USD')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Period' }), 'monthly')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Work mode' }), 'remote')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Currency' }), 'USD')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Period' }), 'monthly')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Work mode' }), 'remote')
     await user.type(screen.getByRole('textbox', { name: 'Location' }), 'Córdoba')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Seniority' }), 'semi_senior')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Seniority' }), 'semi_senior')
     await user.type(screen.getByRole('textbox', { name: 'Job description' }), 'Python{enter}Django')
     await user.click(screen.getByRole('button', { name: 'Save application' }))
     await screen.findByText('Detail page')
@@ -368,7 +368,7 @@ describe('ApplicationForm posting data', () => {
     const { user, min } = await openPosting()
     await user.type(min, '3000')
     await user.type(screen.getByRole('textbox', { name: 'Maximum salary' }), '2000')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'ARS')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Currency' }), 'ARS')
     await user.click(screen.getByRole('button', { name: 'Save application' }))
     expect(await screen.findByText('The maximum cannot be lower than the minimum.')).toBeInTheDocument()
     expect(posts('/api/applications/')).toHaveLength(0)
@@ -378,7 +378,7 @@ describe('ApplicationForm posting data', () => {
     const { user, min } = await openPosting()
     expect(min).toHaveAttribute('inputmode', 'decimal')
     await user.type(min, '2500,50')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'USD')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Currency' }), 'USD')
     await user.click(screen.getByRole('button', { name: 'Save application' }))
     await screen.findByText('Detail page')
     expect(posts('/api/applications/1/')[0].body).toMatchObject({ salary_min: '2500.50', salary_max: null })
@@ -387,7 +387,7 @@ describe('ApplicationForm posting data', () => {
   it('keeps an invalid amount and explains it, without submitting', async () => {
     const { user, min } = await openPosting()
     await user.type(min, '2k')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'USD')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Currency' }), 'USD')
     await user.click(screen.getByRole('button', { name: 'Save application' }))
     expect(await screen.findByText('Enter a number with up to 2 decimals, e.g. 2500 or 2500.50.')).toBeInTheDocument()
     expect(min).toHaveValue('2k')
@@ -399,7 +399,8 @@ describe('ApplicationForm posting data', () => {
     choices = makeChoices({ work_mode: [...makeChoices().work_mode, { value: 'flexible', label: 'Flexible' }] })
     await openPosting()
     const workMode = screen.getByRole('combobox', { name: 'Work mode' })
-    expect(within(workMode).getByRole('option', { name: 'Flexible' })).toBeInTheDocument()
-    expect(within(workMode).getByRole('option', { name: 'Remote' })).toBeInTheDocument()
+    const user = userEvent.setup()
+    expect(await hasOption(user, workMode, 'Flexible')).toBe(true)
+    expect(await hasOption(user, workMode, 'Remote')).toBe(true)
   })
 })

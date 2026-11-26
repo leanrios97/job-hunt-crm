@@ -30,6 +30,7 @@ import type { Roadmap, RoadmapVariantItem } from '../../model/types'
 import { contentPaths } from '../../paths'
 import { FormatBadge } from '../common/FormatBadge'
 import { MoveDateDialog, type DatedStatus } from './MoveDateDialog'
+import { Select } from '../../../../shared/ui'
 
 const EMPTY_KEYS: Record<BoardColumn, string> = {
   produce: 'overview.empty.produce',
@@ -356,20 +357,15 @@ function BoardCard({
             {t('overview.markProduced')}
           </button>
         ) : (
-          <select
-            className="input min-h-7 w-auto py-0.5 text-xs"
+          <Select
+            className="min-h-7 w-auto py-0.5 text-xs"
             aria-label={t('overview.moveTo', { title })}
             value=""
+            placeholder={t('overview.moveToPlaceholder')}
             aria-disabled={busy || undefined}
-            onChange={(e) => !busy && e.target.value && onMove(item, e.target.value as BoardColumn)}
-          >
-            <option value="">{t('overview.moveToPlaceholder')}</option>
-            {dropTargets(item).map((column) => (
-              <option key={column} value={column}>
-                {columnLabel(column)}
-              </option>
-            ))}
-          </select>
+            onValueChange={(column) => !busy && column && onMove(item, column as BoardColumn)}
+            options={dropTargets(item).map((column) => ({ value: column, label: columnLabel(column) }))}
+          />
         )}
         <Link className="btn" to={contentPaths.piece(pieceId)}>
           {t('overview.openPiece')}

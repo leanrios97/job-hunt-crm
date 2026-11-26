@@ -9,6 +9,7 @@ import { makeEducation, makeExperience, makeProfile, makeProject, makeSkill } fr
 import { createTestQueryClient } from '../../../test/render'
 import type { Profile } from '../model/types'
 import { ProfilePage } from './ProfilePage'
+import { chooseOption, optionLabels } from '../../../test/select'
 
 let profile: Profile
 let fetchMock: ReturnType<typeof vi.fn>
@@ -281,7 +282,7 @@ describe('ProfilePage projects by experience', () => {
     const drawer = await openExperience(user)
     const select = within(drawer).getByRole('combobox', { name: 'Employment type' })
     expect(select).toHaveValue('employee')
-    await user.selectOptions(select, 'Freelance')
+    await chooseOption(user, select, 'Freelance')
     await user.click(within(drawer).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(requests('PATCH')).toEqual([['/api/profile/experiences/1/', expect.objectContaining({ employment_type: 'freelance' })]]))
   })
@@ -316,12 +317,12 @@ describe('ProfilePage projects by experience', () => {
     const drawer = screen.getByRole('dialog', { name: 'Edit project' })
     const select = within(drawer).getByRole('combobox', { name: 'Experience' })
     expect(select).toHaveValue('')
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+    expect(await optionLabels(user, select)).toEqual([
       'None (personal project)',
       'Acme — Lead engineer',
       'Globex — Consultant',
     ])
-    await user.selectOptions(select, 'Globex — Consultant')
+    await chooseOption(user, select, 'Globex — Consultant')
     await user.click(within(drawer).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(requests('PATCH')).toEqual([['/api/profile/projects/1/', expect.objectContaining({ experience: 2 })]]))
   })
@@ -331,7 +332,7 @@ describe('ProfilePage projects by experience', () => {
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'Edit Shop' }))
     const drawer = screen.getByRole('dialog', { name: 'Edit project' })
-    await user.selectOptions(within(drawer).getByRole('combobox', { name: 'Experience' }), 'None (personal project)')
+    await chooseOption(user, within(drawer).getByRole('combobox', { name: 'Experience' }), 'None (personal project)')
     await user.click(within(drawer).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(requests('PATCH')).toEqual([['/api/profile/projects/2/', expect.objectContaining({ experience: null })]]))
   })

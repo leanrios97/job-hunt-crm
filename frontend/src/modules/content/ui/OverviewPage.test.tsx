@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse } from '../../../test/fixtures'
 import { mockApi, renderContent } from '../testing'
 import { OverviewPage } from './OverviewPage'
+import { chooseOption, optionLabels } from '../../../test/select'
 
 const piece = (o: Record<string, unknown>) => ({ kind: 'piece', project: 1, project_name: 'Automatizaciones', topic: null, format: 'reel', production_date: null, overdue: false, ...o })
 const variant = (o: Record<string, unknown>) => ({
@@ -317,8 +318,10 @@ describe('OverviewPage board', () => {
       await screen.findByText('Reel publicado')
 
       const select = card('Reel publicado').getByRole('combobox', { name: 'Mover Reel publicado a' })
-      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Mover a…', 'Borrador', 'Programado'])
-      await user.selectOptions(select, 'scheduled')
+      // "Mover a…" is the placeholder of the closed select, not an option.
+      expect(select).toHaveTextContent('Mover a…')
+      expect(await optionLabels(user, select)).toEqual(['Borrador', 'Programado'])
+      await chooseOption(user, select, 'scheduled')
 
       const dialog = within(await screen.findByRole('dialog', { name: 'Programar publicación' }))
       expect(dialog.getByLabelText(/Programada para/)).toHaveValue('2026-11-02T10:00')
@@ -336,7 +339,7 @@ describe('OverviewPage board', () => {
       renderContent(<OverviewPage />)
       await screen.findByText('Reel publicado')
 
-      await user.selectOptions(card('Reel publicado').getByRole('combobox', { name: 'Mover Reel publicado a' }), 'scheduled')
+      await chooseOption(user, card('Reel publicado').getByRole('combobox', { name: 'Mover Reel publicado a' }), 'scheduled')
       const dialog = within(await screen.findByRole('dialog', { name: 'Programar publicación' }))
       const input = dialog.getByLabelText(/Programada para/)
       expect(input).toHaveValue('')
@@ -355,7 +358,7 @@ describe('OverviewPage board', () => {
       renderContent(<OverviewPage />)
       await screen.findByText('Carrusel CRM')
 
-      await user.selectOptions(card('Carrusel CRM').getByRole('combobox', { name: 'Mover Carrusel CRM a' }), 'published')
+      await chooseOption(user, card('Carrusel CRM').getByRole('combobox', { name: 'Mover Carrusel CRM a' }), 'published')
       const dialog = within(await screen.findByRole('dialog', { name: 'Marcar como publicada' }))
       expect(dialog.getByLabelText(/Publicada el/)).toHaveValue('2026-11-05T18:30')
     } finally {
@@ -369,7 +372,7 @@ describe('OverviewPage board', () => {
     renderContent(<OverviewPage />)
     await screen.findByText('Reel publicado')
 
-    await user.selectOptions(card('Reel publicado').getByRole('combobox', { name: 'Mover Reel publicado a' }), 'draft')
+    await chooseOption(user, card('Reel publicado').getByRole('combobox', { name: 'Mover Reel publicado a' }), 'draft')
     await waitFor(() =>
       expect(api.writes()).toEqual([{ method: 'PATCH', url: '/api/content/variants/31/', body: { status: 'draft', published_at: null } }]),
     )
@@ -386,7 +389,7 @@ describe('OverviewPage board', () => {
     await screen.findByText('Post atrasado')
 
     const select = () => card('Post atrasado').getByRole('combobox', { name: 'Mover Post atrasado a' })
-    await user.selectOptions(select(), 'draft')
+    await chooseOption(user, select(), 'draft')
     await waitFor(() => expect(api.writes()).toHaveLength(1))
     expect(columnOfCard('Post atrasado')).toBe('draft')
 
@@ -394,7 +397,7 @@ describe('OverviewPage board', () => {
     expect(screen.getByRole('article', { name: 'Post atrasado' })).toHaveAttribute('aria-busy', 'true')
     expect(select()).toHaveAttribute('aria-disabled', 'true')
     expect(card('Post atrasado').getByRole('button', { name: 'Arrastrar Post atrasado' })).toHaveAttribute('aria-disabled', 'true')
-    await user.selectOptions(select(), 'published')
+    await chooseOption(user, select(), 'published')
     await dragWithKeyboard(user, 'Post atrasado', 'ArrowRight')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(api.writes()).toHaveLength(1)
@@ -414,8 +417,8 @@ describe('OverviewPage board', () => {
     renderContent(<OverviewPage />)
     await screen.findByText('Post atrasado')
 
-    await user.selectOptions(card('Post atrasado').getByRole('combobox', { name: 'Mover Post atrasado a' }), 'draft')
-    await user.selectOptions(card('Borrador CRM').getByRole('combobox', { name: 'Mover Borrador CRM a' }), 'scheduled')
+    await chooseOption(user, card('Post atrasado').getByRole('combobox', { name: 'Mover Post atrasado a' }), 'draft')
+    await chooseOption(user, card('Borrador CRM').getByRole('combobox', { name: 'Mover Borrador CRM a' }), 'scheduled')
 
     const dialog = within(await screen.findByRole('dialog', { name: 'Programar publicación' }))
     expect(dialog.getByRole('button', { name: 'Programar' })).toBeEnabled()

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Prospect } from '../../model/types'
 import { jsonResponse, makeProspect, paginated } from '../../../../test/fixtures'
 import { ProspectsPage } from './ProspectsPage'
+import { chooseOption } from '../../../../test/select'
 
 let rows: Prospect[]
 let fetchMock: ReturnType<typeof vi.fn>
@@ -59,10 +60,10 @@ describe('ProspectsPage', () => {
     const user = userEvent.setup()
     const router = renderAt()
     await screen.findByRole('link', { name: 'Initech Labs' })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Segment' }), 'agency')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Segment' }), 'agency')
     expect(router.state.location.search).toBe('?segment=agency')
     await waitFor(() => expect(listCalls().at(-1)).toContain('segment=agency'))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'sent')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Status' }), 'sent')
     await waitFor(() => expect(listCalls().at(-1)).toContain('status=sent'))
   })
 

@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Company } from '../../../companies'
 import { NewContactDialog, type Contact, type PickerContact } from '../../../contacts'
+import { Select } from '../../../../shared/ui'
 
 interface ProspectContactFieldProps {
   /** Selected contact id as a string, or '' for none (form state convention). */
@@ -34,11 +35,7 @@ export function ProspectContactField({ value, onChange, contacts, companies, com
   const others = all.filter((c) => !ofCompany.includes(c))
 
   const options = (list: PickerContact[], showCompany: boolean) =>
-    list.map((c) => (
-      <option key={c.id} value={String(c.id)}>
-        {showCompany && c.company_name ? `${c.full_name} (${c.company_name})` : c.full_name}
-      </option>
-    ))
+    list.map((c) => ({ value: String(c.id), label: showCompany && c.company_name ? `${c.full_name} (${c.company_name})` : c.full_name }))
 
   return (
     <div className={className}>
@@ -46,26 +43,26 @@ export function ProspectContactField({ value, onChange, contacts, companies, com
         {t('common.contact')}
       </label>
       <div className="flex flex-wrap items-start gap-2">
-        <select
-          id={selectId}
-          className="input min-w-56 flex-1"
-          value={value}
-          aria-invalid={!!error}
-          aria-describedby={`${selectId}-hint${error ? ` ${selectId}-error` : ''}`}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          <option value="">{t('prospects.noContact')}</option>
-          {companyName ? (
-            <>
-              {ofCompany.length > 0 && (
-                <optgroup label={t('applications.companyContacts', { company: companyName })}>{options(ofCompany, false)}</optgroup>
-              )}
-              {others.length > 0 && <optgroup label={t('applications.otherContacts')}>{options(others, true)}</optgroup>}
-            </>
-          ) : (
-            options(others, true)
-          )}
-        </select>
+        <div className="min-w-56 flex-1">
+          <Select
+            id={selectId}
+            value={value}
+            aria-invalid={!!error}
+            aria-describedby={`${selectId}-hint${error ? ` ${selectId}-error` : ''}`}
+            onValueChange={onChange}
+            options={[
+              { value: '', label: t('prospects.noContact') },
+              ...(companyName
+                ? [
+                    ...(ofCompany.length > 0
+                      ? [{ label: t('applications.companyContacts', { company: companyName }), options: options(ofCompany, false) }]
+                      : []),
+                    ...(others.length > 0 ? [{ label: t('applications.otherContacts'), options: options(others, true) }] : []),
+                  ]
+                : options(others, true)),
+            ]}
+          />
+        </div>
         <button type="button" className="btn" onClick={() => setCreating(true)}>
           {t('applications.createContact')}
         </button>

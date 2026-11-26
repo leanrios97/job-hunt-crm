@@ -9,6 +9,7 @@ import { jsonResponse } from '../../../test/fixtures'
 import { makeEffective, makePreferences } from '../../../test/opportunityFixtures'
 import { createTestQueryClient } from '../../../test/render'
 import { SettingsPage } from './SettingsPage'
+import { chooseOption } from '../../../test/select'
 
 // The catalog editor itself is covered in modules/catalogs; here only the page composition.
 const catalogItem = (id: number, key: string, extra: Record<string, unknown> = {}) => ({
@@ -135,7 +136,7 @@ describe('SettingsPage search parameters tab', () => {
 
   it('saves the preferences from the Settings page', async () => {
     const user = renderPage('search')
-    await user.selectOptions(await within(panel()).findByRole('combobox', { name: 'Maximum English level you accept' }), 'B1')
+    await chooseOption(user, await within(panel()).findByRole('combobox', { name: 'Maximum English level you accept' }), 'B1')
     await user.click(within(panel()).getByRole('button', { name: 'Save preferences' }))
     await waitFor(() => expect(writes('/api/opportunities/preferences/')).toHaveLength(1))
     expect(writes('/api/opportunities/preferences/')[0].body).toMatchObject({ max_english_level: 'B1' })

@@ -10,6 +10,7 @@ import { makeEffective, makePreferences } from '../../../test/opportunityFixture
 import { createTestQueryClient } from '../../../test/render'
 import type { FetchRun, Opportunity, OpportunitySummary, SearchPreferences, SourceOutcome } from '../model/types'
 import { InboxPage } from './InboxPage'
+import { chooseOption, hasOption } from '../../../test/select'
 
 function opportunity(extra: Partial<Opportunity> = {}): Opportunity {
   return {
@@ -261,7 +262,7 @@ describe('InboxPage', () => {
     const confirm = within(dialog).getByRole('button', { name: 'Descartar' })
     // The category is required: nothing is sent until one is chosen.
     expect(confirm).toBeDisabled()
-    await user.selectOptions(within(dialog).getByLabelText('Categoría'), 'Inglés')
+    await chooseOption(user, within(dialog).getByLabelText('Categoría'), 'Inglés')
     await user.type(within(dialog).getByLabelText('Nota (opcional)'), 'Pide inglés C2')
     await user.click(confirm)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -800,7 +801,8 @@ describe('InboxPage grid view', () => {
     expect(lastListUrl(fetch)).toContain('ordering=-company_name')
     const select = screen.getByRole('combobox', { name: 'Ordenar por' })
     expect(select).toHaveValue('-company_name')
-    expect(within(select).getByRole('option', { name: 'Empresa (descendente)' })).toBeInTheDocument()
+    expect(select).toHaveTextContent('Empresa (descendente)')
+    expect(await hasOption(userEvent.setup(), select, 'Empresa (descendente)')).toBe(true)
   })
 
   it('the cards show the source badge in its color', async () => {
@@ -930,5 +932,19 @@ describe('InboxPage triage safety', () => {
     expect(await screen.findByRole('article', { name: 'Data Engineer' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Empleos' }))
     expect(await screen.findByRole('article', { name: 'Senior Python Developer' })).toBeInTheDocument()
+  })
+})
+
+describe('InboxPage triage with the sort select open', () => {
+  it('keeps the triage keys quiet while the select list is open or focused', async () => {
+    const { fetch, user } = setup({ handler: (_url, init) => (init.method === 'POST' ? jsonResponse(opportunity()) : undefined) })
+    await screen.findByRole('article', { name: 'Senior Python Developer' })
+    const sort = screen.getByRole('combobox', { name: 'Ordenar por' })
+    await user.click(sort)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    // Letters go to the list's type-ahead, never to save, dismiss or apply.
+    await user.keyboard('gdpa')
+    expect(calls(fetch, 'POST')).toEqual([])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

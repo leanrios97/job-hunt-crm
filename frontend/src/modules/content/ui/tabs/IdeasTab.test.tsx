@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { paginated } from '../../../../test/fixtures'
 import { makeIdea, makeTopic, mockApi, renderContent } from '../../testing'
 import { IdeasTab } from './IdeasTab'
+import { chooseOption } from '../../../../test/select'
 
 const base = {
   'GET /api/content/topics/': paginated([makeTopic({ id: 1, name: 'n8n' })]),
@@ -30,7 +31,7 @@ describe('IdeasTab', () => {
     const user = userEvent.setup()
     renderTab()
     await screen.findByText('Idea de prueba')
-    await user.selectOptions(screen.getByLabelText('Estado'), 'Aceptada')
+    await chooseOption(user, screen.getByLabelText('Estado'), 'Aceptada')
     await waitFor(() => expect(api.urls().some((u) => u.includes('status=accepted'))).toBe(true))
   })
 
@@ -48,7 +49,7 @@ describe('IdeasTab', () => {
     const dialog = within(screen.getByRole('dialog'))
     await user.type(dialog.getByLabelText('Título'), 'Automatizar facturas')
     await user.type(dialog.getByLabelText('Descripción breve'), 'Reel de 30 segundos')
-    await user.selectOptions(dialog.getByLabelText('Tema'), 'n8n')
+    await chooseOption(user, dialog.getByLabelText('Tema'), 'n8n')
     await user.click(dialog.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() =>

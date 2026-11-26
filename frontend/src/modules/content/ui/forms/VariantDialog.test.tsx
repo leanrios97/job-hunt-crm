@@ -5,6 +5,7 @@ import { paginated } from '../../../../test/fixtures'
 import type { Piece, PlatformVariant } from '../../model/types'
 import { makeAccount, makePiece, makeVariant, mockApi, renderContent } from '../../testing'
 import { VariantDialog } from './VariantDialog'
+import { chooseOption, waitForOption } from '../../../../test/select'
 
 const piece = makePiece({ id: 5, project: 1 }) as unknown as Piece
 const accounts = { 'GET /api/content/accounts/': paginated([makeAccount({ id: 3, platform: 'instagram', handle: '@leandro' })]) }
@@ -14,8 +15,8 @@ const json = (body: unknown, status: number) => new Response(JSON.stringify(body
 
 async function pickAccount(user: ReturnType<typeof userEvent.setup>) {
   const select = await screen.findByLabelText('Cuenta')
-  await waitFor(() => expect(within(select).getByRole('option', { name: 'Instagram · @leandro' })).toBeInTheDocument())
-  await user.selectOptions(select, 'Instagram · @leandro')
+  await waitForOption(user, select, 'Instagram · @leandro')
+  await chooseOption(user, select, 'Instagram · @leandro')
 }
 
 describe('VariantDialog', () => {
@@ -24,7 +25,7 @@ describe('VariantDialog', () => {
     const user = userEvent.setup()
     renderDialog()
     await pickAccount(user)
-    await user.selectOptions(screen.getByLabelText('Estado'), 'Programada')
+    await chooseOption(user, screen.getByLabelText('Estado'), 'Programada')
     fireEvent.change(screen.getByLabelText('Programada para'), { target: { value: '2026-11-10T09:00' } })
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -47,7 +48,7 @@ describe('VariantDialog', () => {
     const user = userEvent.setup()
     renderDialog()
     await pickAccount(user)
-    await user.selectOptions(screen.getByLabelText('Estado'), 'Publicada')
+    await chooseOption(user, screen.getByLabelText('Estado'), 'Publicada')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     const error = await screen.findByText('Una publicación publicada requiere fecha de publicación.')

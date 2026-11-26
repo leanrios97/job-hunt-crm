@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +8,7 @@ import type { Contact } from '../../../contacts'
 import type { Prospect } from '../../model/types'
 import { jsonResponse, makeProspect, paginated } from '../../../../test/fixtures'
 import { ProspectFormPage } from './ProspectFormPage'
+import { chooseOption, optionGroups, waitForOption } from '../../../../test/select'
 
 const company = (id: number, name: string): Company => ({
   id,
@@ -79,11 +80,11 @@ describe('ProspectFormPage', () => {
   it('creates a prospect and opens it', async () => {
     const user = userEvent.setup()
     const router = renderAt('/prospects/new')
-    await screen.findByRole('option', { name: 'Initech Labs' })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Company' }), '10')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Contact' }), '20')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Segment' }), 'agency')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Channel' }), 'linkedin')
+    await waitForOption(user, await screen.findByRole('combobox', { name: 'Company' }), 'Initech Labs')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Company' }), '10')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Contact' }), '20')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Segment' }), 'agency')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Channel' }), 'linkedin')
     await user.type(screen.getByRole('textbox', { name: 'Hook' }), 'Nearshore staffing')
     await user.click(screen.getByRole('button', { name: 'Save prospect' }))
 
@@ -103,19 +104,19 @@ describe('ProspectFormPage', () => {
   it("groups the selected company's contacts first", async () => {
     const user = userEvent.setup()
     renderAt('/prospects/new')
-    await screen.findByRole('option', { name: 'Initech Labs' })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Company' }), '10')
+    await waitForOption(user, await screen.findByRole('combobox', { name: 'Company' }), 'Initech Labs')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Company' }), '10')
     const select = screen.getByRole('combobox', { name: 'Contact' })
-    const groups = within(select).getAllByRole('group')
-    expect(groups.map((g) => g.getAttribute('label'))).toEqual(['Initech Labs contacts', 'Other contacts'])
-    expect(within(groups[0]).getByRole('option')).toHaveTextContent('Jane Doe')
+    const groups = await optionGroups(user, select)
+    expect(groups.map((g) => g.label)).toEqual(['Initech Labs contacts', 'Other contacts'])
+    expect(groups[0].options).toEqual(['Jane Doe'])
   })
 
   it('sends a missing contact as null', async () => {
     const user = userEvent.setup()
     renderAt('/prospects/new')
-    await screen.findByRole('option', { name: 'Globex' })
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Company' }), '11')
+    await waitForOption(user, await screen.findByRole('combobox', { name: 'Company' }), 'Globex')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Company' }), '11')
     await user.click(screen.getByRole('button', { name: 'Save prospect' }))
     await waitFor(() => expect(writes()).toHaveLength(1))
     expect(writes()[0][2]).toMatchObject({ company: 11, contact: null, segment: 'startup', channel: 'email' })

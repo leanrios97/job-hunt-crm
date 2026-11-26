@@ -5,6 +5,7 @@ import { paginated } from '../../../../test/fixtures'
 import type { Piece } from '../../model/types'
 import { makePiece, makeTopic, mockApi, renderContent } from '../../testing'
 import { PieceDialog } from './PieceDialog'
+import { chooseOption, optionLabels } from '../../../../test/select'
 
 const stubs = {
   'GET /api/content/topics/': paginated([makeTopic({ id: 2, name: 'n8n' })]),
@@ -19,7 +20,7 @@ describe('PieceDialog format', () => {
     const select = within(await screen.findByRole('dialog')).getByLabelText('Formato')
     expect(select).toHaveValue('reel')
     expect(select).not.toHaveValue('')
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Reel', 'Foto'])
+    expect(await optionLabels(userEvent.setup(), select)).toEqual(['Reel', 'Foto'])
   })
 
   it('creates a piece as reel unless another format is chosen', async () => {
@@ -39,7 +40,7 @@ describe('PieceDialog format', () => {
     renderContent(<PieceDialog projectId={1} onClose={() => {}} />)
     const dialog = within(await screen.findByRole('dialog'))
     await user.type(dialog.getByLabelText('Título'), 'Mi foto')
-    await user.selectOptions(dialog.getByLabelText('Formato'), 'Foto')
+    await chooseOption(user, dialog.getByLabelText('Formato'), 'Foto')
     await user.click(dialog.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(api.writes()).toHaveLength(1))
     expect(api.writes()[0].body).toMatchObject({ format: 'photo' })

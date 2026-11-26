@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../../shared/api'
 import { useToast } from '../../../shared/feedback'
-import { Empty, ErrorMessage, PageHeader, Pagination, Skeleton, SkeletonRegion, Tabs } from '../../../shared/ui'
+import { Empty, ErrorMessage, PageHeader, Pagination, Select, Skeleton, SkeletonRegion, Tabs } from '../../../shared/ui'
 import { useOpportunities, useOpportunitySummary, useRunSearch } from '../hooks'
 import { formatAiCost, linkedinStatus, postsPendingText, runStatus } from '../model/describe'
 import { orderingParts, parseOrdering, parseView, type InboxView } from '../model/ordering'
@@ -311,21 +311,26 @@ function SortSelect({ ordering, onChange }: { ordering: Ordering; onChange: (ord
       <label htmlFor="opportunity-sort" className="font-medium text-ink-2">
         {t('opportunities.sort.label')}
       </label>
-      <select id="opportunity-sort" className="input w-auto min-w-[15ch]" value={ordering} onChange={(e) => onChange(parseOrdering(e.target.value))}>
-        {ORDERINGS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {t(o.key)}
-          </option>
-        ))}
-        {custom && (
-          <option value={ordering}>
-            {t('opportunities.sort.custom', {
-              column: t(`opportunities.grid.${custom.field}`),
-              direction: t(custom.descending ? 'opportunities.sort.descending' : 'opportunities.sort.ascending'),
-            })}
-          </option>
-        )}
-      </select>
+      <Select
+        id="opportunity-sort"
+        className="w-auto min-w-[15ch]"
+        value={ordering}
+        onValueChange={(value) => onChange(parseOrdering(value))}
+        options={[
+          ...ORDERINGS.map((o) => ({ value: o.value, label: t(o.key) })),
+          ...(custom
+            ? [
+                {
+                  value: ordering,
+                  label: t('opportunities.sort.custom', {
+                    column: t(`opportunities.grid.${custom.field}`),
+                    direction: t(custom.descending ? 'opportunities.sort.descending' : 'opportunities.sort.ascending'),
+                  }),
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
   )
 }

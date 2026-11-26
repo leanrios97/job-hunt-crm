@@ -7,6 +7,7 @@ import type { Prospect, ProspectEvent } from '../../model/types'
 import { todayIso } from '../../../../shared/lib'
 import { jsonResponse, makeApplication, makeProspect } from '../../../../test/fixtures'
 import { ProspectDetailPage } from './ProspectDetailPage'
+import { chooseOption } from '../../../../test/select'
 
 let prospect: Prospect
 let timeline: ProspectEvent[]
@@ -149,7 +150,7 @@ describe('ProspectDetailPage', () => {
     prospect = makeProspect({ status: 'follow_up_2' })
     renderDetail()
     const card = await actions()
-    await user.selectOptions(within(card).getByRole('combobox', { name: 'Close reason' }), 'no_reply')
+    await chooseOption(user, within(card).getByRole('combobox', { name: 'Close reason' }), 'no_reply')
     await user.click(within(card).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(posts()).toEqual([['/api/prospects/5/close/', { date: todayIso(), close_reason: 'no_reply' }]]))
   })

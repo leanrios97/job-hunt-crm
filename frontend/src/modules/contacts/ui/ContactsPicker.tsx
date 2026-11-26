@@ -4,6 +4,7 @@ import type { Id } from '../../../shared/api'
 import type { Company } from '../../companies'
 import type { Contact } from '../model/types'
 import { NewContactDialog } from './NewContactDialog'
+import { Select } from '../../../shared/ui'
 
 /** The contact fields the picker needs; satisfied by both `Contact` and `ContactSummary`. */
 export type PickerContact = Pick<Contact, 'id' | 'full_name'> & Partial<Pick<Contact, 'company' | 'company_name'>>
@@ -49,11 +50,7 @@ export function ContactsPicker({ value, onChange, contacts, companies, companyId
   const optionLabel = (c: PickerContact, showCompany: boolean) =>
     showCompany && c.company_name ? `${c.full_name} (${c.company_name})` : c.full_name
   const options = (list: PickerContact[], showCompany: boolean) =>
-    list.map((c) => (
-      <option key={c.id} value={String(c.id)}>
-        {optionLabel(c, showCompany)}
-      </option>
-    ))
+    list.map((c) => ({ value: String(c.id), label: optionLabel(c, showCompany) }))
 
   return (
     <fieldset className={className} aria-describedby={error ? errorId : undefined}>
@@ -83,26 +80,24 @@ export function ContactsPicker({ value, onChange, contacts, companies, companyId
           <label htmlFor={selectId} className="mb-1 block text-xs text-slate-500">
             {t('applications.addExistingContact')}
           </label>
-          <select
+          <Select
             id={selectId}
-            className="input"
             value=""
+            placeholder={available.length ? t('applications.chooseContact') : t('applications.noMoreContacts')}
             disabled={available.length === 0}
             aria-invalid={!!error}
-            onChange={(e) => add(e.target.value)}
-          >
-            <option value="">{available.length ? t('applications.chooseContact') : t('applications.noMoreContacts')}</option>
-            {companyName ? (
-              <>
-                {ofCompany.length > 0 && (
-                  <optgroup label={t('applications.companyContacts', { company: companyName })}>{options(ofCompany, false)}</optgroup>
-                )}
-                {others.length > 0 && <optgroup label={t('applications.otherContacts')}>{options(others, true)}</optgroup>}
-              </>
-            ) : (
-              options(others, true)
-            )}
-          </select>
+            onValueChange={add}
+            options={
+              companyName
+                ? [
+                    ...(ofCompany.length > 0
+                      ? [{ label: t('applications.companyContacts', { company: companyName }), options: options(ofCompany, false) }]
+                      : []),
+                    ...(others.length > 0 ? [{ label: t('applications.otherContacts'), options: options(others, true) }] : []),
+                  ]
+                : options(others, true)
+            }
+          />
         </div>
         <button type="button" className="btn" onClick={() => setCreating(true)}>
           {t('applications.createContact')}

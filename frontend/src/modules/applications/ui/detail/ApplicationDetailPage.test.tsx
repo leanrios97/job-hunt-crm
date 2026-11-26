@@ -11,6 +11,7 @@ import { jsonResponse, makeApplication, makeChoices, paginated } from '../../../
 import '../../../dashboard'
 import '../../../notifications'
 import { ApplicationDetailPage } from './ApplicationDetailPage'
+import { chooseOption, optionValues } from '../../../../test/select'
 
 let application: JobApplication
 let fetchMock: ReturnType<typeof vi.fn>
@@ -150,9 +151,7 @@ describe('ApplicationDetailPage status', () => {
     renderDetail()
     const select = await screen.findByRole('combobox', { name: 'Status' })
     expect(select).toHaveValue('applied')
-    const values = within(select)
-      .getAllByRole('option')
-      .map((o) => (o as HTMLOptionElement).value)
+    const values = await optionValues(userEvent.setup(), select)
     expect(values).toContain('interviewing')
     expect(values).not.toContain('draft')
   })
@@ -168,7 +167,7 @@ describe('ApplicationDetailPage status', () => {
     const user = userEvent.setup()
     renderDetail()
     const select = await screen.findByRole('combobox', { name: 'Status' })
-    await user.selectOptions(select, 'interviewing')
+    await chooseOption(user, select, 'interviewing')
     await waitFor(() => expect(patches()).toEqual([['/api/applications/1/', { status: 'interviewing' }]]))
     expect(await screen.findByText('Status changed: applied → interviewing')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('interviewing')
@@ -179,7 +178,7 @@ describe('ApplicationDetailPage status', () => {
     const user = userEvent.setup()
     renderDetail()
     const select = await screen.findByRole('combobox', { name: 'Status' })
-    await user.selectOptions(select, 'interviewing')
+    await chooseOption(user, select, 'interviewing')
     expect(await screen.findByRole('alert')).toHaveTextContent('inactive and cannot be selected')
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('applied'))
     expect(application.status).toBe('applied')

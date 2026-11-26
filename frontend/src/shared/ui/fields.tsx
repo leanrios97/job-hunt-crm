@@ -1,5 +1,6 @@
-import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import type { Option } from '../lib'
+import { Select, type SelectChangeEvent, type SelectItem } from './Select'
 
 interface FieldProps {
   label: string
@@ -67,30 +68,37 @@ export function TextAreaField({
   )
 }
 
-export function SelectField({
-  label,
-  hint,
-  error,
-  className,
-  options,
-  emptyLabel,
-  ...props
-}: FieldProps &
-  SelectHTMLAttributes<HTMLSelectElement> & { options: Option[]; emptyLabel?: string }) {
+interface SelectFieldProps extends FieldProps {
+  options: readonly (Option | SelectItem)[]
+  /** A first option with the empty value (e.g. "Any"), choosable to clear the field. */
+  emptyLabel?: string
+  /** Shown while the value matches no option; unlike `emptyLabel` it is not an option. */
+  placeholder?: string
+  value: string
+  onChange?: (event: SelectChangeEvent) => void
+  disabled?: boolean
+  required?: boolean
+  name?: string
+}
+
+/** A labelled custom select (see Select) with its hint and error lines. */
+export function SelectField({ label, hint, error, className, options, emptyLabel, ...props }: SelectFieldProps) {
   const id = useId()
+  const labelId = `${id}-label`
+  const items = emptyLabel !== undefined ? [{ value: '', label: emptyLabel }, ...options] : options
   return (
     <div className={className}>
-      <label htmlFor={id} className="field-label">
+      <label id={labelId} htmlFor={id} className="field-label">
         {label}
       </label>
-      <select id={id} className="input" aria-invalid={!!error} aria-describedby={describedBy(id, hint, error)} {...props}>
-        {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Select
+        id={id}
+        aria-labelledby={labelId}
+        aria-invalid={!!error}
+        aria-describedby={describedBy(id, hint, error)}
+        options={items}
+        {...props}
+      />
       <FieldMeta id={id} hint={hint} error={error} />
     </div>
   )

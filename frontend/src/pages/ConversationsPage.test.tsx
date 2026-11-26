@@ -7,6 +7,7 @@ import type { Conversation, ConversationDetail } from '../modules/conversations'
 import { onConversationDeleted, onNewConversation, onOpenConversation } from '../modules/assistant'
 import { jsonResponse, makeApplication, paginated } from '../test/fixtures'
 import { ConversationsPage } from './ConversationsPage'
+import { chooseOption, waitForOption } from '../test/select'
 
 function makeConversation(overrides: Partial<Conversation> = {}): Conversation {
   return {
@@ -138,11 +139,11 @@ describe('ConversationsPage', () => {
     const item = await screen.findByRole('listitem', { name: 'Salary negotiation' })
     await userEvent.click(within(item).getByRole('button', { name: 'Edit links' }))
     const form = within(item).getByRole('group', { name: 'Links' })
-    await waitFor(() => expect(within(form).getByRole('option', { name: 'Backend Dev @ Acme' })).toBeInTheDocument())
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Application' }), '5')
+    await waitForOption(userEvent.setup(), within(form).getByRole('combobox', { name: 'Application' }), 'Backend Dev @ Acme')
+    await chooseOption(userEvent.setup(), within(form).getByRole('combobox', { name: 'Application' }), '5')
     // An application brings its company along.
     expect(within(form).getByRole('combobox', { name: 'Company' })).toHaveValue('10')
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Contact' }), '')
+    await chooseOption(userEvent.setup(), within(form).getByRole('combobox', { name: 'Contact' }), '')
     await userEvent.click(within(form).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(writes(calls, 'PATCH')).toHaveLength(1))
     expect(writes(calls, 'PATCH')[0].body).toEqual({ application: 5, company: 10, contact: null })
@@ -154,6 +155,9 @@ describe('ConversationsPage', () => {
     const item = await screen.findByRole('listitem', { name: 'Salary negotiation' })
     await userEvent.click(within(item).getByRole('button', { name: 'Edit links' }))
     await userEvent.click(within(item).getByRole('combobox', { name: 'Application' }))
+    // The first Escape only closes the open list; the next one cancels the edit.
+    await userEvent.keyboard('{Escape}')
+    expect(within(item).getByRole('group', { name: 'Links' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     expect(within(item).queryByRole('group', { name: 'Links' })).not.toBeInTheDocument()
     expect(writes(calls, 'PATCH')).toHaveLength(0)

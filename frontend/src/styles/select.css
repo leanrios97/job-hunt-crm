@@ -1,0 +1,111 @@
+/* Custom select (shared/ui/Select.tsx): trigger and its portaled list, from the tokens. */
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+  /* Room for the arrow: the value never runs under it. */
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position:
+    right 15px center,
+    right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.select-trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+.select-trigger:disabled {
+  cursor: not-allowed;
+}
+.select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-value.is-placeholder {
+  color: var(--ink-3);
+}
+
+.select-popup {
+  position: fixed;
+  /* Above modals (z-50), drawers and the expanded assistant (z-70). */
+  z-index: 90;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .select-popup {
+    animation: select-in 120ms ease-out;
+  }
+  .select-popup[data-placement='top'] {
+    animation-name: select-in-up;
+  }
+}
+@keyframes select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes select-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.select-option[data-active] {
+  background: var(--surface-2);
+}
+.select-option[aria-selected='true'] {
+  background: var(--sel);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.select-option[aria-selected='true'][data-active] {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.select-option[aria-disabled='true'] {
+  color: var(--ink-3);
+  cursor: not-allowed;
+  background: transparent;
+}
+.select-group + .select-group,
+.select-option + .select-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.select-group-label {
+  padding: 6px 10px 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.select-empty {
+  padding: 6px 10px;
+  color: var(--ink-3);
+}

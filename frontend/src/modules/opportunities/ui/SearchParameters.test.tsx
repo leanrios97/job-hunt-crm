@@ -9,6 +9,7 @@ import { createTestQueryClient } from '../../../test/render'
 import { opportunityKeys } from '../keys'
 import { available, type EffectivePreferences, type RulesApplyResult, type RulesPreview, type SearchPreferences } from '../model/types'
 import { SearchParameters } from './SearchParameters'
+import { chooseOption, optionLabels } from '../../../test/select'
 
 interface Options {
   prefs?: SearchPreferences
@@ -129,7 +130,7 @@ describe('SearchParameters editing', () => {
     await loaded()
     const select = screen.getByRole('combobox', { name: 'Maximum English level you accept' })
     expect(select).toHaveValue('A2')
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
+    expect(await optionLabels(userEvent.setup(), select)).toEqual([
       'Any level (no filter)',
       'No English required',
       'A1',
@@ -148,7 +149,7 @@ describe('SearchParameters editing', () => {
     await loaded()
     expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Discard changes' })).toBeDisabled()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'B2')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'B2')
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Discard changes' }))
     expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
@@ -158,7 +159,7 @@ describe('SearchParameters editing', () => {
   it('saves every field including the new rules and clears the indicator', async () => {
     const { user, calls, onSaved } = setup()
     await loaded()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'none')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'none')
     await user.click(screen.getByRole('radio', { name: 'Reject' }))
     await user.click(saveButton())
     await waitFor(() => expect(puts(calls)).toHaveLength(1))
@@ -339,7 +340,7 @@ describe('SearchParameters rules preview', () => {
   it('sends the current unsaved rule fields and nothing else', async () => {
     const { user, calls } = setup()
     await loaded()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'B1')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'B1')
     await user.click(screen.getByRole('radio', { name: 'Reject' }))
     await typeBlocked(user, 'Blocked phrases', 'English B2')
     await typeBlocked(user, 'Blocked companies', 'Acme')
@@ -406,7 +407,7 @@ describe('SearchParameters rules preview', () => {
     await loaded()
     await user.click(previewButton())
     expect(await screen.findByText('3 of 120 new items would be dismissed')).toBeInTheDocument()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'C1')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'C1')
     expect(screen.queryByText('3 of 120 new items would be dismissed')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Dismiss matching now' })).toBeDisabled()
   })
@@ -434,7 +435,7 @@ describe('SearchParameters dismiss matching now', () => {
   async function previewed() {
     const ctx = setup()
     await loaded()
-    await ctx.user.selectOptions(screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'A1')
+    await chooseOption(ctx.user, screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'A1')
     await ctx.user.click(screen.getByRole('button', { name: 'Preview effect' }))
     await screen.findByText('3 of 120 new items would be dismissed')
     return ctx
@@ -550,10 +551,10 @@ describe('SearchParameters typed text and saves in flight', () => {
     })
     await loaded()
     const level = () => screen.getByRole('combobox', { name: 'Maximum English level you accept' })
-    await user.selectOptions(level(), 'B1')
+    await chooseOption(user, level(), 'B1')
     await user.click(saveButton())
     await screen.findByRole('button', { name: 'Saving…' })
-    await user.selectOptions(level(), 'C1')
+    await chooseOption(user, level(), 'C1')
     release()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Saving…' })).not.toBeInTheDocument())
     expect(level()).toHaveValue('C1')
@@ -618,7 +619,7 @@ describe('SearchParameters dismiss matching now: refusals and the banner', () =>
   it('clears the "dismissed" banner when the rules are edited again', async () => {
     const { user } = await previewedAndConfirmed()
     expect((await screen.findAllByText('3 items dismissed. You can restore them from the Dismissed tab.')).length).toBeGreaterThan(0)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'B2')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Maximum English level you accept' }), 'B2')
     expect(within(screen.getByRole('group', { name: 'Preview effect' })).queryByText(/items dismissed/)).not.toBeInTheDocument()
   })
 

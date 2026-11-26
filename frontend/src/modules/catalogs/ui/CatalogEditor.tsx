@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Id } from '../../../shared/api'
-import { ErrorMessage, TableSkeleton, useConfirm } from '../../../shared/ui'
+import { ErrorMessage, Select, TableSkeleton, useConfirm } from '../../../shared/ui'
 import { useCatalog, useDeleteCatalogItem, useReorderCatalog, useUpdateCatalogItem } from '../hooks'
 import { closedBlocker, countsAsActiveBlocker, deactivateBlocker, defaultBlocker, displayName, moveItem } from '../model/rules'
 import { statusTone } from '../model/statusTone'
@@ -119,18 +119,13 @@ export function CatalogEditor({ kind }: { kind: CatalogKind }) {
                   <>
                     <td>
                       <span className="flex items-center gap-2">
-                        <select
-                          className="input w-auto"
+                        <Select
+                          className="w-auto min-w-[12ch]"
                           aria-label={t('settings.catalog.colorFor', { name })}
-                          value={item.color}
-                          onChange={(e) => patch(item, { color: e.target.value as StatusColor })}
-                        >
-                          {STATUS_COLORS.map((c) => (
-                            <option key={c} value={c}>
-                              {t(`settings.colors.${c}`)}
-                            </option>
-                          ))}
-                        </select>
+                          value={item.color ?? ''}
+                          onValueChange={(color) => patch(item, { color: color as StatusColor })}
+                          options={STATUS_COLORS.map((c) => ({ value: c, label: t(`settings.colors.${c}`) }))}
+                        />
                         <span aria-hidden="true" className={`size-4 shrink-0 rounded ring-1 ring-inset ${statusTone(item.color)}`} />
                       </span>
                     </td>

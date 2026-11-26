@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { jsonResponse, paginated } from '../../../../test/fixtures'
 import { makeAccount, makeIdea, makePiece, makeProject, makeTopic, mockApi, renderContent } from '../../testing'
 import { PublicationWizard } from './PublicationWizard'
+import { chooseOption, optionLabels } from '../../../../test/select'
 
 const result = { piece: makePiece({ id: 8 }), variant: { id: 9 }, metrics: null }
 
@@ -36,7 +37,7 @@ describe('Registrar publicada', () => {
     expect(dialog.queryByLabelText('Fecha de producción')).not.toBeInTheDocument()
     expect(dialog.queryByLabelText('Producida')).not.toBeInTheDocument()
     expect(dialog.queryByRole('button', { name: 'Atrás' })).not.toBeInTheDocument()
-    expect(within(dialog.getByLabelText('Formato')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Reel', 'Foto'])
+    expect(await optionLabels(userEvent.setup(), dialog.getByLabelText('Formato'))).toEqual(['Reel', 'Foto'])
   })
 
   it('blocks each step until its required fields are valid', async () => {
@@ -50,7 +51,7 @@ describe('Registrar publicada', () => {
     await user.click(dialog.getByRole('button', { name: 'Siguiente' }))
     expect(dialog.getAllByText('Este campo es obligatorio.')).toHaveLength(2)
     await user.type(dialog.getByLabelText(/Publicada el/), '2026-10-01')
-    await user.selectOptions(dialog.getByLabelText(/Cuenta/), 'Instagram · @leandro')
+    await chooseOption(user, dialog.getByLabelText(/Cuenta/), 'Instagram · @leandro')
     await user.type(dialog.getByLabelText('URL de la publicación'), 'nope')
     await user.click(dialog.getByRole('button', { name: 'Siguiente' }))
     expect(dialog.getByText(/URL válida/)).toBeInTheDocument()
@@ -62,10 +63,10 @@ describe('Registrar publicada', () => {
     const { user, dialog, onClose } = await open('published', { projectId: 1 })
     await user.type(dialog.getByLabelText(/Título/), 'Reel viejo')
     await user.type(dialog.getByLabelText('Descripción breve'), 'Resumen')
-    await user.selectOptions(dialog.getByLabelText('Tema'), 'n8n')
-    await user.selectOptions(dialog.getByLabelText('Formato'), 'Foto')
+    await chooseOption(user, dialog.getByLabelText('Tema'), 'n8n')
+    await chooseOption(user, dialog.getByLabelText('Formato'), 'Foto')
     await next(user, dialog)
-    await user.selectOptions(await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
+    await chooseOption(user, await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
     await user.type(dialog.getByLabelText(/Publicada el/), '2026-10-01')
     await user.type(dialog.getByLabelText('URL de la publicación'), 'https://instagram.com/p/1')
     await user.type(dialog.getByLabelText('Texto de la publicación'), 'hola')
@@ -97,7 +98,7 @@ describe('Registrar publicada', () => {
     const { user, dialog, onClose } = await open('published', { projectId: 1 })
     await user.type(dialog.getByLabelText(/Título/), 'Reel viejo')
     await next(user, dialog)
-    await user.selectOptions(await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
+    await chooseOption(user, await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
     await user.type(dialog.getByLabelText(/Publicada el/), '2026-10-01')
     await next(user, dialog)
     await user.click(dialog.getByRole('button', { name: 'Omitir métricas y guardar' }))
@@ -130,7 +131,7 @@ describe('Registrar publicada', () => {
     const { user, dialog, onClose } = await open('published', { projectId: 1 })
     await user.type(dialog.getByLabelText(/Título/), 'Reel viejo')
     await next(user, dialog)
-    await user.selectOptions(await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
+    await chooseOption(user, await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
     await user.type(dialog.getByLabelText(/Publicada el/), '2026-10-01')
     await next(user, dialog)
     await user.click(dialog.getByRole('button', { name: 'Guardar' }))
@@ -149,7 +150,7 @@ describe('Registrar publicada', () => {
     await user.type(dialog.getByLabelText(/Título/), 'Reel viejo')
     await next(user, dialog)
     expect(await dialog.findByText('Este proyecto todavía no tiene cuentas. Cree la primera para continuar.')).toBeInTheDocument()
-    await user.selectOptions(dialog.getByLabelText('Plataforma'), 'TikTok')
+    await chooseOption(user, dialog.getByLabelText('Plataforma'), 'TikTok')
     await user.type(dialog.getByLabelText('Usuario o identificador'), '@nueva')
     await user.click(dialog.getByRole('button', { name: 'Crear cuenta' }))
     await waitFor(() => expect(api.writes()).toHaveLength(1))
@@ -181,9 +182,9 @@ describe('Registrar publicada', () => {
     await user.type(dialog.getByLabelText(/Título/), 'Reel viejo')
     await next(user, dialog)
     expect(dialog.getByText('Este campo es obligatorio.')).toBeInTheDocument()
-    await user.selectOptions(dialog.getByLabelText(/Proyecto/), 'Otro')
+    await chooseOption(user, dialog.getByLabelText(/Proyecto/), 'Otro')
     await next(user, dialog)
-    await user.selectOptions(await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
+    await chooseOption(user, await dialog.findByLabelText(/Cuenta/), 'Instagram · @leandro')
     await user.type(dialog.getByLabelText(/Publicada el/), '2026-10-01')
     await next(user, dialog)
     await user.click(dialog.getByRole('button', { name: 'Guardar' }))
@@ -202,7 +203,7 @@ describe('Planificar', () => {
     await next(user, dialog)
     await user.type(await dialog.findByLabelText('Fecha de producción'), '2026-11-10')
     await user.type(dialog.getByLabelText(/Publicación planificada/), '2026-11-12')
-    await user.selectOptions(dialog.getByLabelText(/Cuenta/), 'Instagram · @leandro')
+    await chooseOption(user, dialog.getByLabelText(/Cuenta/), 'Instagram · @leandro')
     await user.click(dialog.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(api.writes()).toHaveLength(1)
@@ -224,11 +225,11 @@ describe('Planificar', () => {
       'POST /api/content/ideas/4/convert/': makePiece({ id: 21, title: 'Idea aceptada' }),
     })
     const { user, dialog, onClose } = await open('planned', { projectId: 1 })
-    await user.selectOptions(await dialog.findByLabelText('Partir de una idea aceptada'), 'Idea aceptada')
+    await chooseOption(user, await dialog.findByLabelText('Partir de una idea aceptada'), 'Idea aceptada')
     expect(dialog.getByLabelText(/Título/)).toHaveValue('Idea aceptada')
     await next(user, dialog)
     await user.type(await dialog.findByLabelText(/Publicación planificada/), '2026-11-12')
-    await user.selectOptions(dialog.getByLabelText(/Cuenta/), 'Instagram · @leandro')
+    await chooseOption(user, dialog.getByLabelText(/Cuenta/), 'Instagram · @leandro')
     await user.click(dialog.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(api.writes().map((w) => `${w.method} ${w.url}`)).toEqual(['POST /api/content/ideas/4/convert/', 'POST /api/content/publications/'])

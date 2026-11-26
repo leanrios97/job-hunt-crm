@@ -8,6 +8,7 @@ import { jsonResponse } from '../../../test/fixtures'
 import { createTestQueryClient } from '../../../test/render'
 import type { CatalogItem, CatalogKind, StatusItem } from '../model/types'
 import { CatalogEditor } from './CatalogEditor'
+import { chooseOption } from '../../../test/select'
 
 
 const statusItem = (id: number, key: string, extra: Partial<StatusItem> = {}): StatusItem => ({
@@ -124,7 +125,7 @@ describe('CatalogEditor', () => {
     const user = renderEditor()
     await screen.findByRole('textbox', { name: 'Name of Applied' })
     await user.type(screen.getByRole('textbox', { name: 'New status name' }), 'On hold')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'New status color' }), 'orange')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'New status color' }), 'orange')
     await user.click(screen.getByRole('button', { name: 'Add status' }))
     await waitFor(() => expect(writes(STATUSES)).toHaveLength(1))
     expect(writes(STATUSES)[0]).toMatchObject({ method: 'POST', body: { label: 'On hold', color: 'orange' } })
@@ -163,7 +164,7 @@ describe('CatalogEditor', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Draft is available' }))
     await user.click(screen.getByRole('checkbox', { name: 'Draft triggers follow-ups' }))
     await user.click(screen.getByRole('radio', { name: 'Draft is the default' }))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Color of Draft' }), 'teal')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Color of Draft' }), 'teal')
     await waitFor(() => expect(writes(`${STATUSES}1/`)).toHaveLength(4))
     expect(writes(`${STATUSES}1/`).map((c) => c.body)).toEqual([
       { is_active: false },

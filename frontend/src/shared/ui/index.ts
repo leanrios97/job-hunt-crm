@@ -1,6 +1,7 @@
 // Public API of the shared UI kit: generic, domain-free components.
 export { Card } from './Card'
 export { SelectField, TextAreaField, TextField } from './fields'
+export { Select, type SelectChangeEvent, type SelectGroup, type SelectItem, type SelectOption, type SelectProps } from './Select'
 export { Modal } from './Modal'
 export { MultiSelect } from './MultiSelect'
 export { PageHeader } from './PageHeader'

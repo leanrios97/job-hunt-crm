@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, makeApplication, makeChoices, paginated } from '../../../../test/fixtures'
 import { VIEW_STORAGE_KEY } from '../board/useViewMode'
 import { ApplicationsPage } from './ApplicationsPage'
+import { chooseOption } from '../../../../test/select'
 
 const choices = makeChoices()
 
@@ -71,7 +72,7 @@ describe('ApplicationsPage view toggle', () => {
     const router = renderPage('/applications?view=board')
     await screen.findByRole('region', { name: /^Applied/ })
     await user.click(screen.getByRole('button', { name: 'Filters' }))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Follow-up' }), 'true')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Follow-up' }), 'true')
     expect(router.state.location.search).toContain('is_stale=true')
     expect(router.state.location.search).toContain('view=board')
   })
@@ -82,7 +83,7 @@ describe('ApplicationsPage view toggle', () => {
     await user.click(await screen.findByRole('button', { name: 'Filters, 1 active' }))
     const select = screen.getByRole('combobox', { name: 'Response' })
     expect(select).toHaveValue('true')
-    await user.selectOptions(select, 'false')
+    await chooseOption(user, select, 'false')
     expect(router.state.location.search).toContain('ghosted=false')
   })
 })
@@ -108,8 +109,8 @@ describe('ApplicationsPage posting data', () => {
     const router = renderPage()
     await screen.findByRole('table')
     await user.click(screen.getByRole('button', { name: 'Filters' }))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Work mode' }), 'hybrid')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Seniority' }), 'senior')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Work mode' }), 'hybrid')
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Seniority' }), 'senior')
     expect(router.state.location.search).toContain('work_mode=hybrid')
     expect(router.state.location.search).toContain('seniority=senior')
     const fetchMock = vi.mocked(fetch)

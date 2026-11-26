@@ -5,6 +5,7 @@ import { paginated } from '../../../test/fixtures'
 import { formatCount } from '../model/format'
 import { makeAccount, makeIdea, makePiece, makeProject, makeSnapshot, makeTopic, mockApi, renderContent } from '../testing'
 import { ProjectDetailPage } from './ProjectDetailPage'
+import { chooseOption } from '../../../test/select'
 
 const published = [
   {
@@ -78,7 +79,7 @@ describe('ProjectDetailPage', () => {
     renderPage('accounts')
     await user.click(await screen.findByRole('button', { name: 'Nueva cuenta' }))
     const dialog = within(screen.getByRole('dialog'))
-    await user.selectOptions(dialog.getByLabelText('Plataforma'), 'TikTok')
+    await chooseOption(user, dialog.getByLabelText('Plataforma'), 'TikTok')
     await user.type(dialog.getByLabelText('Usuario o identificador'), '@leo.tk')
     await user.click(dialog.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(api.writes()).toEqual([{ method: 'POST', url: '/api/content/accounts/', body: { project: 1, platform: 'tiktok', handle: '@leo.tk', url: '' } }]))

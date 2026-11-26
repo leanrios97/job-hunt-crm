@@ -7,6 +7,7 @@ import { makeEffective, makePreferences } from '../../../test/opportunityFixture
 import { createTestQueryClient } from '../../../test/render'
 import type { SearchPreferences } from '../model/types'
 import { PreferencesPanel } from './PreferencesPanel'
+import { chooseOption } from '../../../test/select'
 
 const PREFS: SearchPreferences = makePreferences()
 
@@ -105,7 +106,7 @@ describe('PreferencesPanel shows the shared search parameters', () => {
 
   it('saves the new rules together with the old fields', async () => {
     const { puts, user } = setup()
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Maximum English level you accept' }), 'any')
+    await chooseOption(user, await screen.findByRole('combobox', { name: 'Maximum English level you accept' }), 'any')
     await user.click(screen.getByRole('button', { name: 'Save preferences' }))
     await waitFor(() => expect(puts).toHaveLength(1))
     expect(puts[0]).toMatchObject({ keywords: ['python'], post_queries: ['hiring python'], max_english_level: 'any' })
