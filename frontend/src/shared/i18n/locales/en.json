@@ -76,7 +76,10 @@
     "usage": "Usage",
     "opportunities": "Opportunities",
     "interview": "Interview",
-    "dismissals": "Dismissals"
+    "dismissals": "Dismissals",
+    "darkMode": "Dark mode",
+    "toDarkMode": "Switch to dark mode",
+    "toLightMode": "Switch to light mode"
   },
   "pagination": {
     "label": "Pagination",

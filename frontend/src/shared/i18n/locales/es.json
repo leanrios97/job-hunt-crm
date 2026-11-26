@@ -76,7 +76,10 @@
     "usage": "Consumo",
     "opportunities": "Oportunidades",
     "interview": "Entrevista",
-    "dismissals": "Descartes"
+    "dismissals": "Descartes",
+    "darkMode": "Modo oscuro",
+    "toDarkMode": "Pasar a modo oscuro",
+    "toLightMode": "Pasar a modo claro"
   },
   "pagination": {
     "label": "Paginación",

@@ -1,0 +1,153 @@
+/*
+ * Design tokens (design/06-embudo-triage.html). Neutrals, surfaces, text and semantic colors come
+ * from the triage palette; the stage ramp encodes the pipeline (draft > applied > review >
+ * interview > test > offer, plus no-reply and closed). Every stage value is >= 4.5:1 as text on
+ * surface, bg, surface-2 and its own tint.
+ *
+ * Dark mode: `<html data-theme="dark|light">` wins; without it, `prefers-color-scheme` decides.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #eaeef2;
+  --line: #d9e0e6;
+  --line-strong: #b4c0ca;
+  --ink: #0f1a24;
+  --ink-2: #3e4c59;
+  --ink-3: #556371;
+  --accent: #0b6e8a;
+  --accent-strong: #08566c;
+  --accent-ink: #ffffff;
+  --accent-soft: #dceef3;
+  --sel: #d3eaf1;
+  --attn: #9a5100;
+  --attn-fill: #b25e00;
+  --attn-soft: #fbebd6;
+  --danger: #b42318;
+  --danger-soft: #fdeceb;
+  --closed: #6b7682;
+  --shadow-pop: 0 10px 30px rgba(15, 26, 36, 0.16), 0 1px 3px rgba(15, 26, 36, 0.12);
+  --accent-text: var(--accent-strong);
+  --focus: var(--accent);
+  --brand-bg: #0f1a24;
+
+  --s-draft: #556371;
+  --s-applied: #52707f;
+  --s-review: #0b6e8a;
+  --s-interview: #08566c;
+  --s-test: #123f55;
+  --s-offer: #0d6650;
+  --s-noreply: #9a5100;
+  --s-closed: #5f6a75;
+  --s-feed: #0f1a24;
+  --tint: 11%;
+
+  --r-panel: 16px;
+  --r-ctl: 9px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0e1419;
+    --surface: #151d24;
+    --surface-2: #1b252e;
+    --line: #25313b;
+    --line-strong: #3a4955;
+    --ink: #e3e9ee;
+    --ink-2: #b3c0cb;
+    --ink-3: #96a4b1;
+    --accent: #5cc8e0;
+    --accent-strong: #8ad9ea;
+    --accent-ink: #062530;
+    --accent-soft: #123340;
+    --sel: #15394a;
+    --attn: #f0a44b;
+    --attn-fill: #f0a44b;
+    --attn-soft: #352611;
+    --danger: #ff8a80;
+    --danger-soft: #3a1714;
+    --closed: #8592a0;
+    --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px #2c3944;
+    --accent-text: var(--accent);
+    --focus: var(--accent-strong);
+    --brand-bg: #0e1419;
+    --s-draft: #96a4b1;
+    --s-applied: #86aaba;
+    --s-review: #5cc8e0;
+    --s-interview: #8ad9ea;
+    --s-test: #bdedf7;
+    --s-offer: #6fd8b8;
+    --s-noreply: #f0a44b;
+    --s-closed: #939fac;
+    --s-feed: #e3e9ee;
+    --tint: 17%;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1419;
+  --surface: #151d24;
+  --surface-2: #1b252e;
+  --line: #25313b;
+  --line-strong: #3a4955;
+  --ink: #e3e9ee;
+  --ink-2: #b3c0cb;
+  --ink-3: #96a4b1;
+  --accent: #5cc8e0;
+  --accent-strong: #8ad9ea;
+  --accent-ink: #062530;
+  --accent-soft: #123340;
+  --sel: #15394a;
+  --attn: #f0a44b;
+  --attn-fill: #f0a44b;
+  --attn-soft: #352611;
+  --danger: #ff8a80;
+  --danger-soft: #3a1714;
+  --closed: #8592a0;
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px #2c3944;
+  --accent-text: var(--accent);
+  --focus: var(--accent-strong);
+  --brand-bg: #0e1419;
+  --s-draft: #96a4b1;
+  --s-applied: #86aaba;
+  --s-review: #5cc8e0;
+  --s-interview: #8ad9ea;
+  --s-test: #bdedf7;
+  --s-offer: #6fd8b8;
+  --s-noreply: #f0a44b;
+  --s-closed: #939fac;
+  --s-feed: #e3e9ee;
+  --tint: 17%;
+}
+
+/* Stage scoping: any element with a stage class exposes `--sc` to its pill, glyph or bar. */
+.st-draft {
+  --sc: var(--s-draft);
+}
+.st-applied {
+  --sc: var(--s-applied);
+}
+.st-review {
+  --sc: var(--s-review);
+}
+.st-interview {
+  --sc: var(--s-interview);
+}
+.st-test {
+  --sc: var(--s-test);
+}
+.st-offer {
+  --sc: var(--s-offer);
+}
+.st-noreply {
+  --sc: var(--s-noreply);
+}
+.st-closed {
+  --sc: var(--s-closed);
+}
+.st-feed {
+  --sc: var(--s-feed);
+}

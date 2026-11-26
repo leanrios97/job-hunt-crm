@@ -4,7 +4,7 @@ import { Outlet } from 'react-router'
 import { AssistantBubble } from '../../modules/assistant'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { NotificationBell } from '../../modules/notifications'
-import { Loading } from '../../shared/ui'
+import { Loading, ThemeToggle } from '../../shared/ui'
 import { Icon } from './Icon'
 import { ModuleNavigation } from './ModuleNavigation'
 import { Sidebar } from './Sidebar'
@@ -99,6 +99,7 @@ export function Layout({ children }: { children?: ReactNode }) {
             <div className="ml-auto flex items-center gap-2">
               <NotificationBell />
               <LanguageSwitcher />
+              <ThemeToggle />
             </div>
           </div>
         </header>
