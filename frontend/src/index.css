@@ -6,6 +6,7 @@
 @import './styles/shell.css';
 @import './styles/screens.css';
 @import './styles/select.css';
+@import './styles/scrollbars.css';
 
 /* `dark:` follows the same single switch as the tokens: <html data-theme="dark">. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

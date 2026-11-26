@@ -39,6 +39,10 @@
   --chart-1: #2a78d6;
   --chart-2: #c4511c;
   --chart-3: #138a5f;
+  /* Scrollbars: visible on every surface, quieter than text. */
+  --scroll-thumb: #a3b0bb;
+  --scroll-thumb-hover: #6f7d8a;
+  --scroll-track: transparent;
 
   --s-draft: #556371;
   --s-applied: #52707f;
@@ -85,6 +89,8 @@
   --chart-1: #6aa6f0;
   --chart-2: #f08a5d;
   --chart-3: #4fd1a0;
+  --scroll-thumb: #46555f;
+  --scroll-thumb-hover: #6b7e8c;
   --s-draft: #96a4b1;
   --s-applied: #86aaba;
   --s-review: #5cc8e0;

@@ -1,0 +1,32 @@
+/*
+ * Thin, token-colored scrollbars everywhere (page, sidebar, drawers, tables, board columns,
+ * the select list...). Standard properties first; the ::-webkit-scrollbar rules cover engines
+ * that do not support them yet (older Safari). They stay visible: thin, not hidden.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+html {
+  /* The page's own scrollbar sits on the page background. */
+  scrollbar-color: var(--scroll-thumb) var(--bg);
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: var(--scroll-track);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 999px;
+  /* A transparent border makes the visible thumb slimmer than its hit area. */
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+}

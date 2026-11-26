@@ -89,7 +89,6 @@
   gap: 6px;
   align-items: stretch;
   overflow-x: auto;
-  scrollbar-width: thin;
   padding: 3px 2px 4px;
 }
 /* Groups never shrink below their segments: the strip scrolls sideways instead of overlapping. */
