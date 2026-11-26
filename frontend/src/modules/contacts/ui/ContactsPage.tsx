@@ -63,6 +63,15 @@ export function ContactsPage() {
               ]
             : []
         }
+        onClear={
+          search || company
+            ? () => {
+                setSearch('')
+                setCompany('')
+                setPage(1)
+              }
+            : undefined
+        }
       >
         <SelectField
           label={t('common.company')}

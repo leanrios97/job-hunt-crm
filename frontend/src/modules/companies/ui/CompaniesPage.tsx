@@ -41,6 +41,14 @@ export function CompaniesPage() {
             setPage(1)
           },
         }}
+        onClear={
+          search
+            ? () => {
+                setSearch('')
+                setPage(1)
+              }
+            : undefined
+        }
       />
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto">

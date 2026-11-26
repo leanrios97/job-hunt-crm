@@ -65,3 +65,24 @@ describe('ContactsPage', () => {
     expect(headers.some((h) => h?.startsWith('Email'))).toBe(true)
   })
 })
+
+describe('ContactsPage clear', () => {
+  it('offers to clear only while searching or filtering, and clearing resets both', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('link', { name: 'Ana Torres' })
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search contacts' }), 'an')
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Company' }), 'Acme')
+    await waitFor(() => expect(contactCalls().at(-1)).toMatch(/search=an.*company=3|company=3.*search=an/))
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByRole('searchbox', { name: 'Search contacts' })).toHaveValue('')
+    expect(screen.queryByRole('list', { name: 'Active filters' })).not.toBeInTheDocument()
+    // Back to the unfiltered list the page opened with.
+    expect(await screen.findByRole('link', { name: 'Bruno Díaz' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+  })
+})
