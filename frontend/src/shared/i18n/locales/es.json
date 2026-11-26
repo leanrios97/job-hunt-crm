@@ -1830,6 +1830,9 @@
     "feedShort": "Oportunidades",
     "offFlow": "Fuera del flujo",
     "stripLabel": "Embudo de postulaciones, conteos actuales",
-    "count": "{{stage}}: {{count}}"
+    "count": "{{stage}}: {{count}}",
+    "loadError": "No se pudieron cargar los conteos del embudo.",
+    "retry": "Reintentar",
+    "loading": "Cargando los conteos del embudo"
   }
 }

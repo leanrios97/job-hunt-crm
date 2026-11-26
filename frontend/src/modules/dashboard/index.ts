@@ -5,5 +5,6 @@ import './keys' // registers what dashboard reads derive from
 export { DashboardPage } from './ui/DashboardPage'
 export type { Dashboard } from './model/types'
 export { dashboardKeys } from './keys'
-// The dashboard counts, also read by the app shell's stage strip.
-export { useDashboard } from './hooks'
+// The light per-status counts the app shell's stage strip reads on every page.
+export { useStatusCounts } from './hooks'
+export { statusCountKeys } from './keys'

@@ -3,7 +3,7 @@ import { dependentsOf } from '../shared/api'
 import { contactKeys } from '../modules/contacts'
 import { conversationKeys } from '../modules/conversations'
 import { cvKeys } from '../modules/cv'
-import { dashboardKeys } from '../modules/dashboard'
+import { dashboardKeys, statusCountKeys } from '../modules/dashboard'
 import { metricsKeys } from '../modules/metrics'
 import { notificationKeys } from '../modules/notifications'
 import { PROFILE_KEY } from '../modules/profile'
@@ -32,6 +32,14 @@ describe('cross-module invalidation registrations', () => {
     for (const key of [dashboardKeys.all, notificationKeys.all, metricsKeys.all, contactKeys.scope('activity'), cvKeys.all, conversationKeys.all]) {
       expect(keys).toContainEqual(key)
     }
+  })
+
+  it('refreshes the stage strip counts on application, opportunity and status changes, apart from the dashboard', () => {
+    for (const source of ['applications:any', 'opportunities:any', 'catalogs:statuses'] as const) {
+      expect(dependentsOf(source)).toContainEqual(statusCountKeys.all)
+    }
+    // Its own root: refreshing the strip never refetches the full dashboard payload.
+    expect(statusCountKeys.all[0]).not.toBe(dashboardKeys.all[0])
   })
 
   it('refreshes the conversations list when an assistant turn ends', () => {

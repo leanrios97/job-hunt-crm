@@ -1830,6 +1830,9 @@
     "feedShort": "Opportunities",
     "offFlow": "Out of the flow",
     "stripLabel": "Application pipeline, current counts",
-    "count": "{{stage}}: {{count}}"
+    "count": "{{stage}}: {{count}}",
+    "loadError": "Could not load the pipeline counts.",
+    "retry": "Retry",
+    "loading": "Loading the pipeline counts"
   }
 }

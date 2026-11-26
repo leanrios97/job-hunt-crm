@@ -196,3 +196,31 @@
     min-width: 86px;
   }
 }
+
+/* Loading and error states keep the strip's height (a segment is ~58px tall). */
+.seg-skeleton {
+  min-height: 58px;
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.seg-skeleton::before {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seg-skeleton {
+    animation: seg-pulse 1.4s ease-in-out infinite;
+  }
+}
+@keyframes seg-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.strip-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
