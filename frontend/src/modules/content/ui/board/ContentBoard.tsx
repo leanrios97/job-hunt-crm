@@ -247,17 +247,19 @@ interface ColumnProps {
   columnLabel: (column: BoardColumn) => string
 }
 
+/** The pipeline colours of the stage ramp, from first step to done. */
+const COLUMN_STAGES: Record<BoardColumn, string> = {
+  produce: 'st-draft',
+  draft: 'st-applied',
+  scheduled: 'st-review',
+  published: 'st-offer',
+}
+
 function BoardColumnView({ column, index, label, items, empty, disabled, dragging, activeId, moving, onMove, columnLabel }: ColumnProps) {
   const t = useContentT()
   const headingId = useId()
   const { setNodeRef, isOver } = useDroppable({ id: column, disabled })
-  const state = disabled
-    ? 'cursor-no-drop border-dashed border-line-strong opacity-60'
-    : isOver
-      ? 'border-accent ring-2 ring-accent/45'
-      : dragging
-        ? 'border-accent/45 border-dashed'
-        : 'border-line'
+  const state = disabled ? 'cursor-no-drop border-dashed opacity-60' : isOver ? 'is-target' : dragging ? 'border-dashed' : ''
 
   return (
     <section
@@ -265,18 +267,20 @@ function BoardColumnView({ column, index, label, items, empty, disabled, draggin
       aria-labelledby={headingId}
       data-board-column={column}
       data-board-index={index}
-      className={`flex min-h-32 flex-col rounded-lg border bg-surface-2/70 transition-colors ${state}`}
+      className={`col min-h-32 ${COLUMN_STAGES[column]} ${state}`}
     >
-      <header className="flex items-center justify-between gap-2 px-3 py-2">
-        <h2 id={headingId} className="text-xs font-semibold tracking-wide text-ink-2 uppercase">
-          {label}
+      <header className="col-head">
+        <h2>
+          <span id={headingId} className="col-name">
+            {label}
+          </span>
+          <span className="col-count num">
+            <span className="sr-only">{t('overview.count')} </span>
+            {items.length}
+          </span>
         </h2>
-        <span className="rounded-full bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-line">
-          <span className="sr-only">{t('overview.count')} </span>
-          {items.length}
-        </span>
       </header>
-      <ul className="flex flex-col gap-2 px-2 pb-2">
+      <ul className="cards">
         {items.length ? (
           items.map((item) => (
             <li key={boardCardId(item)}>
@@ -284,7 +288,7 @@ function BoardColumnView({ column, index, label, items, empty, disabled, draggin
             </li>
           ))
         ) : (
-          <li className="px-1 py-2 text-sm text-ink-3">{empty}</li>
+          <li className="rounded-[10px] border border-dashed border-line-strong px-3 py-4 text-center text-sm text-ink-3">{empty}</li>
         )}
       </ul>
     </section>
@@ -326,7 +330,7 @@ function BoardCard({
       aria-label={title}
       aria-busy={busy || undefined}
       style={style}
-      className={`touch-manipulation rounded-md border border-line bg-surface p-2.5 shadow-xs ${dragging ? 'relative z-10 shadow-lg ring-2 ring-accent/45' : ''}`}
+      className={`board-card touch-manipulation ${dragging ? 'relative z-10 shadow-pop ring-2 ring-accent/45' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <p className="leading-snug font-medium text-ink">{title}</p>

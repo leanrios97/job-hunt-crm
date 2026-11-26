@@ -36,18 +36,20 @@ export function OverviewPage() {
         }
       />
 
-      <nav aria-label={t('overview.weekNav')} className="mb-4 flex flex-wrap items-center gap-2">
-        <button type="button" className="btn" onClick={() => goTo(shiftWeek(base, -1))}>
-          {t('overview.previousWeek')}
-        </button>
-        <button type="button" className="btn" disabled={!week} onClick={() => goTo(undefined)}>
-          {t('overview.thisWeek')}
-        </button>
-        <button type="button" className="btn" onClick={() => goTo(shiftWeek(base, 1))}>
-          {t('overview.nextWeek')}
-        </button>
+      <nav aria-label={t('overview.weekNav')} className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="seg-ctl">
+          <button type="button" onClick={() => goTo(shiftWeek(base, -1))}>
+            {t('overview.previousWeek')}
+          </button>
+          <button type="button" aria-pressed={!week} onClick={() => goTo(undefined)}>
+            {t('overview.thisWeek')}
+          </button>
+          <button type="button" onClick={() => goTo(shiftWeek(base, 1))}>
+            {t('overview.nextWeek')}
+          </button>
+        </div>
         {roadmap.data && (
-          <p className="ml-2 text-sm font-medium text-ink-2">
+          <p className="num text-sm font-semibold text-ink-2">
             {t('overview.range', { from: formatDate(roadmap.data.week_start), to: formatDate(roadmap.data.week_end) })}
           </p>
         )}
