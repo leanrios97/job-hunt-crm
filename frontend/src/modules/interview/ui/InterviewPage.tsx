@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { formatDateTime } from '../../../shared/lib'
-import { Card, EmptyState, ErrorMessage, Loading, PageHeader } from '../../../shared/ui'
+import { Card, EmptyState, ErrorMessage, PageHeader, TableSkeleton } from '../../../shared/ui'
 import { useCreateInterviewSession, useInterviewSessions } from '../hooks'
 import { SessionView } from './SessionView'
 
@@ -33,7 +33,7 @@ function SessionList() {
   return (
     <>
       {/* With no interviews yet, the empty state carries the only start button. */}
-      <PageHeader title={t('interview.title')} actions={empty ? undefined : startButton} />
+      <PageHeader title={t('interview.title')} lede={empty ? undefined : t('interview.intro')} actions={empty ? undefined : startButton} />
       {empty ? (
         <div className="card">
           <EmptyState
@@ -51,12 +51,11 @@ function SessionList() {
         </div>
       ) : (
         <>
-          <p className="mb-4 max-w-prose text-ink-2">{t('interview.intro')}</p>
           <Card title={t('interview.previous')}>
             {sessions.error ? (
               <ErrorMessage error={sessions.error} />
             ) : !sessions.data ? (
-              <Loading />
+              <TableSkeleton rows={3} columns={3} />
             ) : (
               <ul className="divide-y divide-line">
                 {sessions.data.results.map((session) => (

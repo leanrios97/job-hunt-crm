@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Skeleton, SkeletonRegion } from './Skeleton'
 
+/** A generic loading placeholder: a few skeleton lines, announced as "Loading…". */
 export function Loading({ label }: { label?: string }) {
-  const { t } = useTranslation()
   return (
-    <p role="status" className="py-6 text-center text-ink-2">
-      {label ?? t('common.loading')}
-    </p>
+    <SkeletonRegion label={label} className="space-y-3 px-1 py-5">
+      <Skeleton className="h-4 w-2/5" />
+      <Skeleton className="h-3 w-4/5" />
+      <Skeleton className="h-3 w-3/5" />
+    </SkeletonRegion>
   )
 }
 
