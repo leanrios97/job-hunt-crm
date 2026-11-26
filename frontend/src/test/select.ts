@@ -24,27 +24,38 @@ export async function optionLabels(user: UserEvent, combobox: HTMLElement): Prom
 }
 
 /**
- * Picks an option of a custom select by its label or its value, the way a user does: open the
- * list, click the option. The drop-in for `chooseOption(user, combobox, valueOrLabel)`.
+ * Picks an option of a custom select the way a user does: open the list, click the option.
+ * The drop-in for user-event's `selectOptions(combobox, valueOrLabel)` on a native select.
+ *
+ * It matches the visible label first. Only when no label matches does it fall back to the
+ * option's value (`data-value`): many options are database ids or catalog keys ("10",
+ * "semi_senior") the user never sees, and the tests ported from native selects name them that
+ * way. Prefer the label in new tests.
  */
 export async function chooseOption(user: UserEvent, combobox: HTMLElement, valueOrLabel: string): Promise<void> {
   const list = await openSelect(user, combobox)
   const options = within(list).getAllByRole('option')
   const option =
-    options.find((o) => o.getAttribute('data-value') === valueOrLabel) ??
-    options.find((o) => (o.textContent ?? '').trim() === valueOrLabel)
+    options.find((o) => (o.textContent ?? '').trim() === valueOrLabel) ??
+    options.find((o) => o.getAttribute('data-value') === valueOrLabel)
   if (!option) {
     throw new Error(`No option "${valueOrLabel}" in ${options.map((o) => `"${o.textContent}"`).join(', ')}`)
   }
   await user.click(option)
 }
 
-/** The value a custom select holds (what a native select's `.value` was). */
+/**
+ * The value a custom select holds (what a native select's `.value` was). Not user-visible: use
+ * it for ids and keys; for what the user sees, assert the trigger's text instead.
+ */
 export const selectValue = (combobox: HTMLElement) => combobox.getAttribute('data-value') ?? ''
 
 export { screen }
 
-/** The options of a select, as their values (opens it). */
+/**
+ * The options of a select, as their values (opens it). Values are ids and catalog keys the user
+ * does not see; prefer `optionLabels` unless the test is about which keys are offered.
+ */
 export async function optionValues(user: UserEvent, combobox: HTMLElement): Promise<string[]> {
   const list = await openSelect(user, combobox)
   return within(list)
