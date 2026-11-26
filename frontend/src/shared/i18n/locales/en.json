@@ -1,5 +1,13 @@
 {
   "common": {
+    "filterBar": {
+      "toggle": "Filters",
+      "toggleCount": "Filters, {{count}} active",
+      "chips": "Active filters",
+      "remove": "Remove filter {{filter}}",
+      "chip": "{{label}}: {{value}}",
+      "clear": "Clear filters"
+    },
     "appName": "Job Hunt CRM",
     "loading": "Loading…",
     "saving": "Saving…",
@@ -281,7 +289,6 @@
     "notGhosted": "Not ghosted",
     "appliedFrom": "Applied from",
     "appliedTo": "Applied to",
-    "clearFilters": "Clear filters",
     "noMatches": "No applications match these filters.",
     "noApplications": "No applications.",
     "deleteConfirm": "Delete this application and its timeline?",
@@ -354,13 +361,6 @@
         "yearly": "year",
         "hourly": "hour"
       }
-    },
-    "filterPanel": {
-      "toggle": "Filters",
-      "toggleCount": "Filters, {{count}} active",
-      "chips": "Active filters",
-      "remove": "Remove filter {{filter}}",
-      "chip": "{{label}}: {{value}}"
     }
   },
   "board": {

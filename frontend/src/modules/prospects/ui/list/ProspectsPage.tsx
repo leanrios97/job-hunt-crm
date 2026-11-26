@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ALL } from '../../../../shared/api'
 import { formatDate, toggleOrdering, useDebouncedFilter, useUrlFilters } from '../../../../shared/lib'
-import { Empty, ErrorMessage, PageHeader, Pagination, SelectField, SortHeader, TableSkeleton, TextField } from '../../../../shared/ui'
+import { Empty, ErrorMessage, FilterBar, PageHeader, Pagination, SelectField, SortHeader, TableSkeleton, type FilterChip } from '../../../../shared/ui'
 import { companies } from '../../../companies'
 import { useProspects } from '../../hooks'
 import { isFollowUpDue } from '../../model/followUp'
@@ -22,6 +22,24 @@ export function ProspectsPage() {
   const [searchText, setSearchText] = useDebouncedFilter(filters.search, (search) => update({ search }))
   const sort = (field: string) => update({ ordering: toggleOrdering(ordering, field) })
 
+  const statusOptions = PROSPECT_STATUSES.map((s) => ({ value: s, label: t(`prospects.statuses.${s}`) }))
+  const segmentOptions = PROSPECT_SEGMENTS.map((s) => ({ value: s, label: t(`prospects.segments.${s}`) }))
+  const channelOptions = PROSPECT_CHANNELS.map((c) => ({ value: c, label: t(`prospects.channels.${c}`) }))
+  const companyOptions = (companyList?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }))
+  const overdueOptions = [{ value: 'true', label: t('prospects.overdueOnlyYes') }]
+  // Every filter behind the "Filters" button that holds a value, as a removable chip.
+  const labelOf = (options: { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? value
+  const folded: { key: 'status' | 'segment' | 'channel' | 'company' | 'overdue'; label: string; options: { value: string; label: string }[] }[] = [
+    { key: 'status', label: t('common.status'), options: statusOptions },
+    { key: 'segment', label: t('prospects.segment'), options: segmentOptions },
+    { key: 'channel', label: t('prospects.channel'), options: channelOptions },
+    { key: 'company', label: t('common.company'), options: companyOptions },
+    { key: 'overdue', label: t('prospects.overdueOnly'), options: overdueOptions },
+  ]
+  const chips: FilterChip[] = folded
+    .filter((f) => filters[f.key])
+    .map((f) => ({ key: f.key, label: f.label, value: labelOf(f.options, filters[f.key]), onRemove: () => update({ [f.key]: '' }) }))
+
   return (
     <>
       <PageHeader
@@ -33,65 +51,54 @@ export function ProspectsPage() {
         }
       />
 
-      <form role="search" className="card mb-3 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-6" onSubmit={(e) => e.preventDefault()}>
-        <TextField
-          className="lg:col-span-2"
-          label={t('common.search')}
-          type="search"
-          placeholder={t('prospects.searchPlaceholder')}
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-        />
+      <FilterBar
+        search={{ value: searchText, onChange: setSearchText, placeholder: t('prospects.searchPlaceholder') }}
+        chips={chips}
+        onClear={
+          isFiltered(['ordering'])
+            ? () => {
+                setSearchText('')
+                reset(['ordering'])
+              }
+            : undefined
+        }
+      >
         <SelectField
           label={t('common.status')}
           emptyLabel={t('common.any')}
-          options={PROSPECT_STATUSES.map((s) => ({ value: s, label: t(`prospects.statuses.${s}`) }))}
+          options={statusOptions}
           value={filters.status}
           onChange={(e) => update({ status: e.target.value })}
         />
         <SelectField
           label={t('prospects.segment')}
           emptyLabel={t('common.any')}
-          options={PROSPECT_SEGMENTS.map((s) => ({ value: s, label: t(`prospects.segments.${s}`) }))}
+          options={segmentOptions}
           value={filters.segment}
           onChange={(e) => update({ segment: e.target.value })}
         />
         <SelectField
           label={t('prospects.channel')}
           emptyLabel={t('common.any')}
-          options={PROSPECT_CHANNELS.map((c) => ({ value: c, label: t(`prospects.channels.${c}`) }))}
+          options={channelOptions}
           value={filters.channel}
           onChange={(e) => update({ channel: e.target.value })}
         />
         <SelectField
           label={t('common.company')}
           emptyLabel={t('common.any')}
-          options={(companyList?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
+          options={companyOptions}
           value={filters.company}
           onChange={(e) => update({ company: e.target.value })}
         />
         <SelectField
           label={t('prospects.overdueOnly')}
           emptyLabel={t('common.any')}
-          options={[{ value: 'true', label: t('prospects.overdueOnlyYes') }]}
+          options={overdueOptions}
           value={filters.overdue}
           onChange={(e) => update({ overdue: e.target.value })}
         />
-        <div className="flex items-end">
-          {isFiltered(['ordering']) && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                setSearchText('')
-                reset(['ordering'])
-              }}
-            >
-              {t('applications.clearFilters')}
-            </button>
-          )}
-        </div>
-      </form>
+      </FilterBar>
 
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto" aria-busy={isFetching}>
@@ -117,7 +124,7 @@ export function ProspectsPage() {
                 {data.results.map((p) => {
                   const due = isFollowUpDue(p)
                   return (
-                    <tr key={p.id} data-due={due} className={due ? (p.next_action_overdue ? 'bg-red-50' : 'bg-amber-50') : undefined}>
+                    <tr key={p.id} data-due={due} className={due ? (p.next_action_overdue ? 'bg-danger-soft' : 'bg-attn-soft') : undefined}>
                       <td>
                         <Link className="btn-link" to={`/prospects/${p.id}`}>
                           {p.company_name}

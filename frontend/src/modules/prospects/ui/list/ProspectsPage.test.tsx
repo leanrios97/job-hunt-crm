@@ -60,6 +60,7 @@ describe('ProspectsPage', () => {
     const user = userEvent.setup()
     const router = renderAt()
     await screen.findByRole('link', { name: 'Initech Labs' })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
     await chooseOption(user, screen.getByRole('combobox', { name: 'Segment' }), 'agency')
     expect(router.state.location.search).toBe('?segment=agency')
     await waitFor(() => expect(listCalls().at(-1)).toContain('segment=agency'))
@@ -68,11 +69,37 @@ describe('ProspectsPage', () => {
   })
 
   it('reads its filters from the URL', async () => {
+    const user = userEvent.setup()
     renderAt('/prospects?channel=email&overdue=true')
     await screen.findByRole('link', { name: 'Initech Labs' })
-    expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveValue('email')
     expect(listCalls()[0]).toContain('channel=email')
     expect(listCalls()[0]).toContain('overdue=true')
+    await user.click(screen.getByRole('button', { name: 'Filters, 2 active' }))
+    expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveValue('email')
+  })
+
+  it('folds the filters behind a Filters button, keeping the search in view', async () => {
+    const user = userEvent.setup()
+    renderAt()
+    await screen.findByRole('link', { name: 'Initech Labs' })
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: 'Filters' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('combobox', { name: 'Segment' })).not.toBeInTheDocument()
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('combobox', { name: 'Segment' })).toBeInTheDocument()
+  })
+
+  it('shows each active filter as a chip that removes it', async () => {
+    const user = userEvent.setup()
+    const router = renderAt('/prospects?segment=agency&status=sent')
+    await screen.findByRole('link', { name: 'Initech Labs' })
+    const chips = screen.getByRole('list', { name: 'Active filters' })
+    expect(within(chips).getAllByRole('listitem').map((chip) => chip.textContent)).toEqual(['Status: Sent', 'Segment: Agency'])
+    await user.click(within(chips).getByRole('button', { name: 'Remove filter Segment: Agency' }))
+    expect(router.state.location.search).toBe('?status=sent')
+    expect(screen.getByRole('button', { name: 'Filters, 1 active' })).toBeInTheDocument()
   })
 
   it('shows an empty state', async () => {

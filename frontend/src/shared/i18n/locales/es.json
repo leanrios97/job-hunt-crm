@@ -1,5 +1,13 @@
 {
   "common": {
+    "filterBar": {
+      "toggle": "Filtros",
+      "toggleCount": "Filtros, {{count}} activos",
+      "chips": "Filtros activos",
+      "remove": "Quitar filtro {{filter}}",
+      "chip": "{{label}}: {{value}}",
+      "clear": "Limpiar filtros"
+    },
     "appName": "Job Hunt CRM",
     "loading": "Cargando…",
     "saving": "Guardando…",
@@ -281,7 +289,6 @@
     "notGhosted": "Excluir sin respuesta",
     "appliedFrom": "Postulado desde",
     "appliedTo": "Postulado hasta",
-    "clearFilters": "Limpiar filtros",
     "noMatches": "Ninguna postulación coincide con estos filtros.",
     "noApplications": "No hay postulaciones.",
     "deleteConfirm": "¿Eliminar esta postulación y su historial?",
@@ -354,13 +361,6 @@
         "yearly": "año",
         "hourly": "hora"
       }
-    },
-    "filterPanel": {
-      "toggle": "Filtros",
-      "toggleCount": "Filtros, {{count}} activos",
-      "chips": "Filtros activos",
-      "remove": "Quitar filtro {{filter}}",
-      "chip": "{{label}}: {{value}}"
     }
   },
   "board": {
