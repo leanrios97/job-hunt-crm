@@ -31,6 +31,14 @@
   --accent-text: var(--accent-strong);
   --focus: var(--accent);
   --brand-bg: #0f1a24;
+  /* The monogram's bars sit on --brand-bg, which is dark in both themes. */
+  --brand-bar-1: #5cc8e0;
+  --brand-bar-2: #8ad9ea;
+  --brand-bar-3: #bdedf7;
+  /* Categorical series for charts (sources), distinct from the stage ramp. */
+  --chart-1: #2a78d6;
+  --chart-2: #c4511c;
+  --chart-3: #138a5f;
 
   --s-draft: #556371;
   --s-applied: #52707f;
@@ -74,6 +82,9 @@
   --accent-text: var(--accent);
   --focus: var(--accent-strong);
   --brand-bg: #0e1419;
+  --chart-1: #6aa6f0;
+  --chart-2: #f08a5d;
+  --chart-3: #4fd1a0;
   --s-draft: #96a4b1;
   --s-applied: #86aaba;
   --s-review: #5cc8e0;

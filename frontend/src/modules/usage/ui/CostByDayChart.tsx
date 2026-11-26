@@ -11,10 +11,11 @@ type Day = UsageSummary['by_day'][number]
 const MAX_DAYS_WITH_MARKERS = 62
 
 // The validated series hue (sky-600, 4.1:1 on white) and recessive slate hairlines.
-const SERIES = '#0284c7'
-const GRID = '#f1f5f9'
-const BASELINE = '#cbd5e1'
-const SURFACE = '#ffffff'
+// Theme tokens (styles/tokens.css), so the chart follows light and dark mode.
+const SERIES = 'var(--accent)'
+const GRID = 'var(--line)'
+const BASELINE = 'var(--line-strong)'
+const SURFACE = 'var(--surface)'
 
 /**
  * Cost per local day as a line with a light area wash on a zero baseline (one series, so no

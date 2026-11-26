@@ -14,9 +14,9 @@ function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
       <svg width="20" height="20" viewBox="0 0 20 20">
-        <rect x="1" y="3" width="18" height="3.4" rx="1.7" fill="#5CC8E0" />
-        <rect x="4" y="8.3" width="12" height="3.4" rx="1.7" fill="#8AD9EA" />
-        <rect x="7" y="13.6" width="6" height="3.4" rx="1.7" fill="#BDEDF7" />
+        <rect x="1" y="3" width="18" height="3.4" rx="1.7" fill="var(--brand-bar-1)" />
+        <rect x="4" y="8.3" width="12" height="3.4" rx="1.7" fill="var(--brand-bar-2)" />
+        <rect x="7" y="13.6" width="6" height="3.4" rx="1.7" fill="var(--brand-bar-3)" />
       </svg>
     </span>
   )

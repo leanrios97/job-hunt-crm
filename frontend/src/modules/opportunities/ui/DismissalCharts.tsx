@@ -8,9 +8,10 @@ import { SOURCES, type SourceKey } from '../model/types'
 // One sequential hue for magnitude (the usage chart's sky-600), and the first three validated
 // categorical slots for identity (blue, orange, aqua: adjacent CVD ΔE >= 9.2 on white). Aqua is
 // below 3:1 on white, so every chart has a legend with text and a table view. "Rest" is a neutral gray.
-const MAGNITUDE = '#0284c7'
-const SERIES = ['#2a78d6', '#eb6834', '#1baf7a'] as const
-const REST = '#94a3b8'
+// Theme tokens (styles/tokens.css), so the charts follow light and dark mode.
+const MAGNITUDE = 'var(--accent)'
+const SERIES = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)'] as const
+const REST = 'var(--line-strong)'
 const SOURCE_COLORS: Record<SourceKey, string> = { getonboard: SERIES[0], linkedin: SERIES[1], linkedin_post: SERIES[2] }
 
 /** A chart's frame: title, the plot (an image with a text alternative), a hover readout and a table. */
