@@ -15,8 +15,8 @@ export interface ComboboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
  * like Select (the browser's datalist popup cannot be styled). Typing filters the suggestions by
  * substring, ignoring case and accents; any text is accepted.
  *
- * Keys: ArrowDown/ArrowUp open the list and move through it; Enter takes the active suggestion
- * (and submits the form only when the list is closed); Escape closes the list without leaving
+ * Keys: ArrowDown/ArrowUp open the list and move through it; Enter takes the active suggestion,
+ * or just closes the list when none is active (it submits the form only when the list is closed); Escape closes the list without leaving
  * the dialog it sits in; Tab or a click elsewhere closes it.
  */
 export function Combobox({ value, suggestions, onValueChange, id: idProp, className = '', onKeyDown: onKeyDownProp, onBlur, ...inputProps }: ComboboxProps) {
@@ -90,12 +90,11 @@ export function Combobox({ value, suggestions, onValueChange, id: idProp, classN
         return from <= 0 ? matches.length - 1 : from - 1
       })
     } else if (key === 'Enter') {
-      if (shown && activeIndex >= 0) {
-        e.preventDefault()
-        take(activeIndex)
-      } else if (shown) {
-        close()
-      }
+      // While the list is open, Enter belongs to it: it never submits the form.
+      if (!shown) return
+      e.preventDefault()
+      if (activeIndex >= 0) take(activeIndex)
+      else close()
     } else if (key === 'Escape') {
       if (shown) {
         // Close the list only: the dialog or drawer around the field stays open.

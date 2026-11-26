@@ -84,6 +84,18 @@ describe('Combobox', () => {
     expect(onSubmit).toHaveBeenCalledWith('Cloud')
   })
 
+  it('closes the open list with Enter when no suggestion is active, without submitting the form', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Harness onSubmit={onSubmit} />)
+    await user.type(input(), 'cl')
+    expect(listbox()).not.toBeNull()
+    await user.keyboard('{Enter}')
+    expect(listbox()).toBeNull()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(input()).toHaveValue('cl')
+  })
+
   it('takes a suggestion on click and keeps the focus in the field', async () => {
     const user = userEvent.setup()
     render(<Harness />)
