@@ -277,7 +277,7 @@ export function WeeklyColumns({ data, lng }: { data: DismissalInsights; lng?: st
             </div>
           ))}
         </div>
-        <div className="mt-1 flex gap-1 text-[11px] text-slate-500">
+        <div className="mt-1 flex gap-1 text-xs text-slate-500">
           {weeks.map((w, index) => (
             <span key={w.week_start} className="min-w-0 flex-1 truncate text-center">
               {index % labelEvery === 0 ? formatDayMonth(w.week_start) : ''}

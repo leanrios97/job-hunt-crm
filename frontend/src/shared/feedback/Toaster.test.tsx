@@ -63,14 +63,14 @@ describe('Toaster', () => {
     expect(screen.queryByText('Company saved.')).not.toBeInTheDocument()
   })
 
-  it('stacks toasts bottom-right and only animates when motion is allowed', () => {
+  it('stacks toasts bottom-center, clear of the content edges, and only animates when motion is allowed', () => {
     render(<Toaster />)
     act(() => {
       toastStore.show('success', 'One')
     })
     const container = screen.getByTestId('toaster')
     expect(container.className).toMatch(/bottom-/)
-    expect(container.className).toMatch(/right-/)
+    expect(container.className).toContain('left-1/2')
     // Animations are gated by `motion-safe:` so prefers-reduced-motion disables them.
     const toast = screen.getByText('One').closest('[data-toast]')!
     expect(toast.className).toMatch(/motion-safe:/)

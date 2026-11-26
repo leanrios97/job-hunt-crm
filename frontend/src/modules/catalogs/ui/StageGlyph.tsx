@@ -55,8 +55,19 @@ const GLYPHS: Record<Stage | 'feed', ReactNode> = {
   feed: <path d="M1.5 2.5h13l-5 6v5l-3 1.2V8.5z" {...sw} strokeWidth={1.5} strokeLinejoin="round" />,
 }
 
-/** 16px stage symbol in the stage color (`--sc`); decorative, the text next to it names the stage. */
-export function StageGlyph({ stage, className = '' }: { stage: Stage | 'feed'; className?: string }) {
+/**
+ * 16px stage symbol in the stage color (`--sc`), or in the text color with `inheritColor`;
+ * decorative, the text next to it names the stage.
+ */
+export function StageGlyph({
+  stage,
+  className = '',
+  inheritColor = false,
+}: {
+  stage: Stage | 'feed'
+  className?: string
+  inheritColor?: boolean
+}) {
   return (
     <svg
       viewBox="0 0 16 16"
@@ -65,7 +76,7 @@ export function StageGlyph({ stage, className = '' }: { stage: Stage | 'feed'; c
       aria-hidden="true"
       focusable="false"
       className={`st-${stage} shrink-0 ${className}`}
-      style={{ color: 'var(--sc)' }}
+      style={inheritColor ? undefined : { color: 'var(--sc)' }}
     >
       {GLYPHS[stage]}
     </svg>

@@ -62,7 +62,7 @@ export function OverflowMenu({ label, items }: { label: string; items: OverflowM
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex size-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 aria-expanded:bg-slate-100"
+        className="icon-btn size-8 text-ink-2 aria-expanded:bg-surface-2"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
           <circle cx="5" cy="12" r="1.75" />
@@ -76,7 +76,7 @@ export function OverflowMenu({ label, items }: { label: string; items: OverflowM
           role="menu"
           aria-label={label}
           onKeyDown={onMenuKeyDown}
-          className="absolute right-0 z-20 mt-1 min-w-44 rounded-md border border-slate-200 bg-white py-1 shadow-lg"
+          className="absolute right-0 z-20 mt-1 min-w-52 rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop"
         >
           {items.map((item, i) => (
             <button
@@ -92,8 +92,8 @@ export function OverflowMenu({ label, items }: { label: string; items: OverflowM
                 close()
                 item.onSelect()
               }}
-              className={`flex min-h-8 w-full items-center px-3 text-left text-sm hover:bg-slate-50 focus:bg-slate-100 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent ${
-                item.destructive ? 'mt-1 border-t border-slate-100 text-red-700' : 'text-slate-800'
+              className={`flex min-h-8 w-full items-center rounded-[7px] px-2.5 text-left text-sm hover:bg-surface-2 focus:bg-surface-2 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent ${
+                item.destructive ? 'mt-1 text-danger' : 'text-slate-800'
               }`}
             >
               {item.label}

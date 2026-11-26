@@ -131,7 +131,7 @@ function Row({ label, row, hintId, pinned = false }: { label: string; row: Conve
         {label}
         {small && (
           <span
-            className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200"
+            className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200"
             title={t('metrics.smallSampleHint')}
             aria-describedby={hintId}
           >
@@ -169,7 +169,7 @@ function LevelCell({ count, rate, stepRate = null, muted }: { count: number; rat
         {`${count} · ${percent(rate)}`}
       </span>
       {stepRate !== null && (
-        <span className="block text-[11px] whitespace-nowrap text-slate-500 tabular-nums">{t('metrics.ofPreviousStep', { rate: percent(stepRate) })}</span>
+        <span className="block text-xs whitespace-nowrap text-slate-500 tabular-nums">{t('metrics.ofPreviousStep', { rate: percent(stepRate) })}</span>
       )}
       <span aria-hidden="true" className="mt-1 block h-1.5 w-full rounded-full bg-slate-100">
         <span

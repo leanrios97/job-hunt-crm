@@ -7,14 +7,14 @@ import type { ReactNode } from 'react'
  */
 export function EmptyState({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-4 py-10 text-center">
+    <div className="flex flex-col items-center px-4 py-12 text-center">
       {icon && (
-        <div aria-hidden="true" className="mb-3 flex size-12 items-center justify-center rounded-full bg-sky-50 text-sky-700">
+        <div aria-hidden="true" className="mb-3 flex size-12 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
           {icon}
         </div>
       )}
-      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-      {children && <p className="mt-1 max-w-md text-sm text-slate-600">{children}</p>}
+      <h2 className="text-[19px] font-bold text-ink">{title}</h2>
+      {children && <p className="mt-1.5 max-w-md text-[14.5px] text-ink-2">{children}</p>}
       {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   )

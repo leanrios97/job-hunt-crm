@@ -60,7 +60,7 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
     <figure>
       <div className="flex gap-2">
         {/* Recessive y axis: the top of the scale, its middle and the zero baseline. */}
-        <div aria-hidden="true" className="flex h-40 flex-col justify-between text-right text-[11px] text-slate-500 tabular-nums">
+        <div aria-hidden="true" className="flex h-40 flex-col justify-between text-right text-xs text-slate-500 tabular-nums">
           <span className="-translate-y-1/2">{formatAxisUsd(max, locale)}</span>
           <span>{formatAxisUsd(max / 2, locale)}</span>
           <span className="translate-y-1/2">{formatAxisUsd(0, locale)}</span>
@@ -147,7 +147,7 @@ export function CostByDayChart({ days, locale }: { days: Day[]; locale: string }
           <p role="status" className="sr-only">
             {shown ? describe(shown) : ''}
           </p>
-          <div aria-hidden="true" className="relative mt-1 h-4 text-[11px] text-slate-500">
+          <div aria-hidden="true" className="relative mt-1 h-4 text-xs text-slate-500">
             {ticks.map((index) => (
               <span
                 key={days[index].date}

@@ -25,7 +25,7 @@ export function Modal({ title, onClose, children, role = 'dialog', describedBy, 
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:pt-16"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/45 p-4 sm:pt-16"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -37,12 +37,12 @@ export function Modal({ title, onClose, children, role = 'dialog', describedBy, 
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl focus:outline-none"
+        className="w-full max-w-lg rounded-panel border border-line-strong bg-surface shadow-pop focus:outline-none"
       >
         <h2 id={titleId} className="card-title">
           {title}
         </h2>
-        <div className="p-4">{children}</div>
+        <div className="p-5">{children}</div>
       </div>
     </div>,
     document.body,

@@ -3,9 +3,10 @@ import { toastStore, type Toast } from './toastStore'
 import { useToasts } from './useToast'
 
 const TONES: Record<Toast['kind'], string> = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  info: 'border-sky-200 bg-sky-50 text-sky-900',
-  error: 'border-red-200 bg-red-50 text-red-900',
+  // Inverted surface (ink on bg) like the design; the left bar marks the kind, the text says it.
+  success: 'border-l-[var(--s-offer)]',
+  info: 'border-l-[var(--accent)]',
+  error: 'border-l-[var(--danger)]',
 }
 
 function ToastItem({ toast }: { toast: Toast }) {
@@ -14,12 +15,12 @@ function ToastItem({ toast }: { toast: Toast }) {
     <li
       data-toast={toast.kind}
       // Motion only when the user allows it (prefers-reduced-motion disables it).
-      className={`pointer-events-auto flex items-start gap-3 rounded-md border px-3 py-2 text-sm shadow-lg motion-safe:animate-[toast-in_150ms_ease-out] ${TONES[toast.kind]}`}
+      className={`pointer-events-auto flex items-start gap-3 rounded-xl border-l-4 border-transparent bg-ink px-4 py-3 text-sm text-bg shadow-pop motion-safe:animate-[toast-in_150ms_ease-out] ${TONES[toast.kind]}`}
     >
       <p className="min-w-0 flex-1 break-words">
         {toast.message}
         {toast.count > 1 && (
-          <span className="ml-1.5 rounded bg-white/60 px-1 text-xs font-semibold tabular-nums">
+          <span className="ml-1.5 rounded bg-bg/20 px-1 text-xs font-semibold tabular-nums">
             <span aria-hidden="true">×{toast.count}</span>
             <span className="sr-only">{t('toasts.repeated', { count: toast.count })}</span>
           </span>
@@ -50,7 +51,7 @@ export function Toaster() {
   return (
     <div
       data-testid="toaster"
-      className="pointer-events-none fixed right-4 bottom-4 z-70 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
+      className="pointer-events-none fixed bottom-6 left-1/2 z-80 flex w-[min(520px,calc(100vw-32px))] -translate-x-1/2 flex-col gap-2"
     >
       <ul role="status" aria-live="polite" className="flex flex-col gap-2">
         {polite.map((t) => (

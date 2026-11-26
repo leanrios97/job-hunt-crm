@@ -114,7 +114,7 @@ export function DashboardPage() {
                   style={{ height: `${(w.count / maxWeek) * 100}%`, minHeight: w.count ? 4 : 1 }}
                   title={t('dashboard.weekOf', { date: formatDate(w.week_start), count: w.count })}
                 />
-                <span className="text-[10px] text-slate-500">{formatDayMonth(w.week_start)}</span>
+                <span className="text-xs text-slate-500">{formatDayMonth(w.week_start)}</span>
               </li>
             ))}
           </ol>
@@ -203,7 +203,7 @@ function ResponseRateStat({ data }: { data: Dashboard['response_rate_90d'] }) {
     <Link to="/metrics?period=90" className="card block px-3 py-2 hover:border-sky-300">
       <span className="block text-xs text-slate-500">{t('dashboard.responseRate90')}</span>
       <span className="text-2xl font-semibold text-slate-900">{data.rate === null ? '—' : percent.format(data.rate)}</span>
-      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-500">
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500">
         <DeltaChip points={data.delta_pct_points} />
         {t('dashboard.vsPrevious90')}
       </span>

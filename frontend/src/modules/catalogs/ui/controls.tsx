@@ -115,7 +115,7 @@ export function NameField({
         }}
       />
       {hint && (
-        <p id={`${id}-hint`} className="mt-0.5 text-[11px] text-slate-500">
+        <p id={`${id}-hint`} className="mt-0.5 text-xs text-slate-500">
           {hint}
         </p>
       )}

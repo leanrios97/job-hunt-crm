@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { formatDate, nextStepUrgency } from '../../../../shared/lib'
-import { choiceLabel, statusTone, useLocalizedChoices } from '../../../catalogs'
+import { StageGlyph, choiceLabel, stageOf, statusTone, useLocalizedChoices } from '../../../catalogs'
 import type { ApplicationStatus, JobApplication } from '../../model/types'
 
-/** Status pill; label and color come from the status catalog (`/api/choices/`). */
+/**
+ * Status pill; label and color come from the status catalog (`/api/choices/`). The glyph shows
+ * the pipeline stage by shape, so the status never depends on color alone.
+ */
 export function StatusBadge({ status }: { status: ApplicationStatus }) {
   const { data: choices } = useLocalizedChoices()
   const { i18n } = useTranslation()
@@ -12,8 +15,9 @@ export function StatusBadge({ status }: { status: ApplicationStatus }) {
   const label = choiceLabel('status', status, choices?.status, i18n.resolvedLanguage)
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${statusTone(item?.color)}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full py-0.5 pr-2.5 pl-2 text-[13px] font-semibold ring-1 ring-inset ${statusTone(item?.color)}`}
     >
+      <StageGlyph stage={stageOf(status, item)} inheritColor />
       {label}
     </span>
   )
@@ -28,7 +32,7 @@ export function StaleIndicator({ isStale, days }: { isStale: boolean; days: numb
       role="img"
       aria-label={text}
       title={text}
-      className="inline-flex items-center gap-1 rounded bg-orange-100 px-1.5 py-0.5 text-xs font-medium text-orange-800"
+      className="inline-flex items-center gap-1 rounded-md bg-attn-soft px-1.5 py-0.5 text-[12.5px] font-semibold text-attn"
     >
       <span aria-hidden="true">●</span>
       {t('status.staleShort', { days })}
@@ -52,8 +56,8 @@ export function NextActionIndicator({ application: a }: { application: NextActio
       role="img"
       aria-label={text}
       title={text}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${
-        overdue ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[12.5px] font-semibold ${
+        overdue ? 'bg-attn-soft text-attn' : 'bg-accent-soft text-accent-text'
       }`}
     >
       <span aria-hidden="true">◆</span>

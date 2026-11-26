@@ -183,7 +183,7 @@ function BoardColumn({
         )}
         <h2 className={`flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-700 uppercase ${collapsed ? '[writing-mode:vertical-rl]' : 'grow'}`}>
           <span>{label}</span>
-          <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">{items.length}</span>
+          <span className="rounded-full bg-white px-1.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">{items.length}</span>
         </h2>
       </header>
       {!collapsed && (

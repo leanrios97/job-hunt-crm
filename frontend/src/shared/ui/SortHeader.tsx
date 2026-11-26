@@ -2,7 +2,7 @@ export function SortHeader({ label, field, ordering, onSort }: { label: string; 
   const active = ordering === field ? 'ascending' : ordering === `-${field}` ? 'descending' : 'none'
   return (
     <th aria-sort={active}>
-      <button type="button" className="inline-flex cursor-pointer items-center gap-1 uppercase" onClick={() => onSort(field)}>
+      <button type="button" className="inline-flex cursor-pointer items-center gap-1 hover:text-ink" onClick={() => onSort(field)}>
         {label}
         <span aria-hidden="true" className="text-slate-400">
           {active === 'ascending' ? '▲' : active === 'descending' ? '▼' : '↕'}

@@ -25,6 +25,9 @@
 @theme inline {
   --font-sans: 'Red Hat Text Variable', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Red Hat Display Variable', 'Segoe UI', system-ui, sans-serif;
+  /* Small print never drops below 13px (the old 10-12px labels were hard to read). */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);

@@ -9,7 +9,7 @@ export function DeltaChip({ points }: { points: number | null | undefined }) {
   const { t, i18n } = useTranslation()
   if (points === null || points === undefined) {
     return (
-      <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+      <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
         {t('delta.none')}
       </span>
     )
@@ -29,7 +29,7 @@ export function DeltaChip({ points }: { points: number | null | undefined }) {
   }[direction]
   const arrow = { up: '▲', down: '▼', flat: '▬' }[direction]
   return (
-    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums ring-1 ${style}`}>
+    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium tabular-nums ring-1 ${style}`}>
       <span aria-hidden="true">{arrow}</span>{" "}
       {`${value} pp`}
     </span>
