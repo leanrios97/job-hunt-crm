@@ -4,6 +4,7 @@
 @import './styles/tokens.css';
 @import './styles/palette-dark.css';
 @import './styles/shell.css';
+@import './styles/screens.css';
 
 /* `dark:` follows the same rule as the tokens: explicit data-theme first, then the system. */
 @custom-variant dark {

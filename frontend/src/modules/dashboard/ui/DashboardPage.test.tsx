@@ -83,7 +83,7 @@ describe('DashboardPage new opportunities', () => {
       ),
     )
     renderDashboard()
-    expect(await screen.findByRole('link', { name: 'New opportunities: 4' })).toHaveAttribute('href', '/opportunities')
+    expect(await screen.findByRole('link', { name: /^New opportunities: 4./ })).toHaveAttribute('href', '/opportunities')
   })
 })
 
@@ -159,9 +159,7 @@ describe('DashboardPage headline KPIs', () => {
   it('shows the active count instead of the deprecated total', async () => {
     dashboard = makeDashboard({ total: 40, active_count: 12 })
     renderDashboard()
-    const card = (await screen.findByText('Active')).closest('a') as HTMLElement
-    expect(card).toHaveTextContent('12')
-    expect(card).toHaveAttribute('href', '/applications')
+    expect(await screen.findByRole('link', { name: '12 active applications' })).toHaveAttribute('href', '/applications')
     expect(screen.queryByText('Total')).not.toBeInTheDocument()
   })
 
@@ -273,5 +271,83 @@ describe('DashboardPage errors', () => {
     )
     renderDashboard()
     expect(await screen.findByRole('alert')).toHaveTextContent('Bad request.')
+  })
+})
+
+describe('DashboardPage funnel hero', () => {
+  const conversion = {
+    stages: [
+      { key: 'cv_screening', label: '', is_active: true },
+      { key: 'hr_interview', label: '', is_active: true },
+      { key: 'offer', label: '', is_active: true },
+    ],
+    overall: {
+      total: 10,
+      funnel: [
+        { key: 'cv_screening', count: 5, rate: 0.5, step_rate: 0.5 },
+        { key: 'hr_interview', count: 2, rate: 0.2, step_rate: 0.4 },
+        { key: 'offer', count: 0, rate: 0, step_rate: 0 },
+      ],
+    },
+  }
+
+  beforeEach(() => {
+    dashboard = makeDashboard({ active_count: 6, status_counts: { applied: 4, ghosted: 2, rejected: 3, withdrawn: 1 } })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        jsonResponse(
+          url.startsWith('/api/choices/')
+            ? makeChoices()
+            : url.startsWith('/api/metrics/conversion/')
+              ? conversion
+              : url.startsWith('/api/opportunities/summary/')
+                ? { counts: { new: 412, saved: 0, dismissed: 0, applied: 0 } }
+                : dashboard,
+        ),
+      ),
+    )
+  })
+
+  it('shows how many applications reached each stage, with the step conversion', async () => {
+    renderDashboard()
+    const funnel = await screen.findByRole('list', { name: 'Stage reached and conversion between stages' })
+    const levels = within(funnel).getAllByRole('listitem')
+    expect(levels).toHaveLength(4)
+    expect(levels[0]).toHaveTextContent('Applied')
+    expect(levels[0]).toHaveTextContent('10')
+    expect(levels[1]).toHaveTextContent('CV screening')
+    expect(levels[1]).toHaveTextContent('5')
+    expect(levels[1]).toHaveTextContent('50% from Applied')
+    expect(levels[2]).toHaveTextContent('40% from CV screening')
+    expect(levels[3]).toHaveTextContent('0')
+  })
+
+  it('feeds the funnel from the new opportunities', async () => {
+    renderDashboard()
+    const section = (await screen.findByRole('heading', { name: 'How far applications get' })).closest('section') as HTMLElement
+    expect(await within(section).findByRole('link', { name: /New opportunities: 412/ })).toHaveAttribute('href', '/opportunities')
+    expect(within(section).getByText('6 active applications')).toBeInTheDocument()
+  })
+
+  it('lists the applications out of the active flow under the funnel', async () => {
+    renderDashboard()
+    const off = await screen.findByRole('list', { name: 'Out of the active flow today' })
+    expect(within(off).getByText('No reply').closest('li')).toHaveTextContent('2')
+    expect(within(off).getByText('Closed').closest('li')).toHaveTextContent('4')
+  })
+
+  it('does not paint zero counts as alarms', async () => {
+    dashboard = makeDashboard({ overdue_actions_count: 0, ghosting_count: 0 })
+    renderDashboard()
+    const card = (await screen.findByText('Overdue actions')).closest('a') as HTMLElement
+    expect(card.innerHTML).not.toMatch(/red|attn/)
+  })
+
+  it('counts applications per status in a tally', async () => {
+    renderDashboard()
+    const tally = await screen.findByRole('list', { name: 'Count by status' })
+    expect(within(tally).getByText('Applied').closest('li')).toHaveTextContent('4')
+    expect(within(tally).getByText('Rejected').closest('li')).toHaveTextContent('3')
   })
 })

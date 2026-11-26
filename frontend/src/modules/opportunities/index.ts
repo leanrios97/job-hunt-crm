@@ -11,8 +11,6 @@ export const opportunityPages = {
 // The search parameters form: also shown in the Settings page.
 export { SearchParameters } from './ui/SearchParameters'
 
-// The dashboard's "new opportunities" stat.
-export { NewOpportunitiesCard } from './ui/NewOpportunitiesCard'
 
 export type { Opportunity, OpportunityStatus } from './model/types'
 

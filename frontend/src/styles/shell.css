@@ -92,14 +92,14 @@
   scrollbar-width: thin;
   padding: 3px 2px 4px;
 }
+/* Groups never shrink below their segments: the strip scrolls sideways instead of overlapping. */
 .strip-group {
   display: flex;
   gap: 4px;
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 0 auto;
 }
 .strip-group.off {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   padding-left: 12px;
   margin-left: 6px;
   border-left: 1px dashed var(--line-strong);

@@ -171,7 +171,28 @@
       "pipeline": "Embudo de prospectos",
       "overdue": "Seguimientos pendientes",
       "closeReasons": "Motivos de cierre"
-    }
+    },
+    "funnel": {
+      "title": "Hasta dónde llegan las postulaciones",
+      "active_one": "{{count}} postulación activa",
+      "active_other": "{{count}} postulaciones activas",
+      "label": "Etapa alcanzada y conversión entre etapas",
+      "applied": "Postuladas",
+      "start": "Todas parten de aquí",
+      "from": "desde {{stage}}",
+      "offLabel": "Hoy fuera del flujo activo",
+      "offIntro": "Hoy fuera del flujo activo:",
+      "note": "Cuenta cuántas postulaciones llegaron al menos a cada etapa (su etapa alcanzada), desde el inicio.",
+      "empty": "Todavía no hay postulaciones. El embudo se completa a medida que se postula.",
+      "feedHint": "Entran al embudo cuando se postula. Revisarlas ahora."
+    },
+    "attention": "Requieren atención",
+    "staleLink": "Sin seguimiento",
+    "daysWithoutContact": "días sin contacto",
+    "tallyTitle": "Recuento por estado",
+    "tallySub_one": "{{count}} postulación",
+    "tallySub_other": "Las {{count}} postulaciones",
+    "inProgress": "en curso"
   },
   "metrics": {
     "title": "Métricas",

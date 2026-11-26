@@ -171,7 +171,28 @@
       "pipeline": "Prospect pipeline",
       "overdue": "Follow-ups due",
       "closeReasons": "Close reasons"
-    }
+    },
+    "funnel": {
+      "title": "How far applications get",
+      "active_one": "{{count}} active application",
+      "active_other": "{{count}} active applications",
+      "label": "Stage reached and conversion between stages",
+      "applied": "Applied",
+      "start": "Every application starts here",
+      "from": "from {{stage}}",
+      "offLabel": "Out of the active flow today",
+      "offIntro": "Out of the active flow today:",
+      "note": "Counts how many applications reached at least each stage (their stage reached), since the start.",
+      "empty": "No applications yet. The funnel fills in as you apply.",
+      "feedHint": "They enter the funnel when you apply. Review them now."
+    },
+    "attention": "Needs attention",
+    "staleLink": "Without follow-up",
+    "daysWithoutContact": "days without contact",
+    "tallyTitle": "Count by status",
+    "tallySub_one": "{{count}} application",
+    "tallySub_other": "All {{count}} applications",
+    "inProgress": "in progress"
   },
   "metrics": {
     "title": "Metrics",

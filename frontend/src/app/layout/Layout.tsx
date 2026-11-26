@@ -108,7 +108,7 @@ export function Layout({ children }: { children?: ReactNode }) {
             </button>
             <span className="brand lg:hidden" aria-hidden="true">
               <BrandMark />
-              <span className="brand-name max-[420px]:text-[15px]">{t('common.appName')}</span>
+              <span className="brand-name max-[420px]:sr-only">{t('common.appName')}</span>
             </span>
             <div className="ml-auto flex items-center gap-1.5">
               <AssistantBubble />
