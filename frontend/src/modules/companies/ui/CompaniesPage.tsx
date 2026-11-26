@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { companies } from '../hooks'
-import { Card, Empty, ErrorMessage, TableSkeleton, PageHeader, Pagination, SortHeader, TextField } from '../../../shared/ui'
+import { Card, Empty, ErrorMessage, FilterBar, TableSkeleton, PageHeader, Pagination, SortHeader } from '../../../shared/ui'
 import { safeHref, toggleOrdering, useDebounced } from '../../../shared/lib'
 import { CompanyForm } from './CompanyForm'
 
@@ -31,18 +31,17 @@ export function CompaniesPage() {
           <CompanyForm onSaved={() => setCreating(false)} />
         </Card>
       )}
-      <div className="mb-3 max-w-md">
-        <TextField
-          label={t('companies.search')}
-          type="search"
-          placeholder={t('companies.searchPlaceholder')}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
+      <FilterBar
+        search={{
+          label: t('companies.search'),
+          placeholder: t('companies.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
             setPage(1)
-          }}
-        />
-      </div>
+          },
+        }}
+      />
       <ErrorMessage error={error} />
       <div className="card overflow-x-auto">
         {isLoading ? (
