@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState, type FormEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Combobox } from './Combobox'
+import { Drawer } from './Drawer'
 import { Modal } from './Modal'
 
 const CATEGORIES = ['Backend', 'Cloud', 'Languages', 'Lenguajes clásicos']
@@ -120,6 +121,24 @@ describe('Combobox', () => {
     expect(listbox()).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(input()).toHaveValue('c')
+  })
+
+  it('closes with Escape without closing the drawer around it', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(
+      <Drawer title="Edit" onClose={onClose}>
+        <Harness />
+      </Drawer>,
+    )
+    await user.type(input(), 'c')
+    expect(listbox()).not.toBeNull()
+    await user.keyboard('{Escape}')
+    expect(listbox()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    // With the list closed, Escape closes the drawer as usual.
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('closes when the focus leaves the field', async () => {
