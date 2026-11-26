@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fieldErrors, unmappedErrors } from '../../../shared/api'
-import { ErrorMessage } from '../../../shared/ui'
+import { Combobox, ErrorMessage } from '../../../shared/ui'
 import type { SaveMutation } from '../model/fields'
 
 /**
@@ -13,7 +13,6 @@ export function QuickAddSkill({ categories, save, order }: { categories: string[
   const { t } = useTranslation()
   const nameId = useId()
   const categoryId = useId()
-  const listId = useId()
   const hintId = useId()
   const errorId = useId()
   const nameRef = useRef<HTMLInputElement>(null)
@@ -37,7 +36,7 @@ export function QuickAddSkill({ categories, save, order }: { categories: string[
   }
 
   return (
-    <form onSubmit={submit} aria-label={t('profile.quickAdd.title')} className="rounded-md border border-dashed border-slate-300 bg-slate-50/60 p-3">
+    <form onSubmit={submit} aria-label={t('profile.quickAdd.title')} className="rounded-ctl border border-dashed border-line-strong bg-bg p-3">
       <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_auto] sm:items-end">
         <div>
           <label htmlFor={nameId} className="field-label">
@@ -58,23 +57,18 @@ export function QuickAddSkill({ categories, save, order }: { categories: string[
           <label htmlFor={categoryId} className="field-label">
             {t('profile.quickAdd.category')}
           </label>
-          <input id={categoryId} className="input" list={listId} value={category} onChange={(e) => setCategory(e.target.value)} autoComplete="off" />
-          <datalist id={listId}>
-            {categories.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
+          <Combobox id={categoryId} value={category} suggestions={categories} onValueChange={setCategory} />
         </div>
         <button type="submit" className="btn btn-primary" disabled={save.isPending}>
           {t('profile.quickAdd.submit')}
         </button>
       </div>
       {errors.name && (
-        <p id={errorId} className="mt-1 text-xs text-red-700">
+        <p id={errorId} className="mt-1 text-xs text-danger">
           {errors.name}
         </p>
       )}
-      <p id={hintId} className="mt-1.5 text-xs text-slate-500">
+      <p id={hintId} className="mt-1.5 text-xs text-ink-3">
         {t('profile.quickAdd.hint')}
       </p>
       <ErrorMessage error={unmappedErrors(save.error, ['name'])} />

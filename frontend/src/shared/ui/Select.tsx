@@ -1,15 +1,6 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { fold, popupProps, usePopupPlacement } from './popup'
 
 export interface SelectOption {
   value: string
@@ -57,41 +48,8 @@ export interface SelectProps {
 
 const isGroup = (item: SelectItem): item is SelectGroup => 'options' in item
 const flatten = (items: readonly SelectItem[]) => items.flatMap((item) => (isGroup(item) ? item.options : [item]))
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-
 const TYPEAHEAD_RESET_MS = 600
 const PAGE_STEP = 10
-/** Gap between the trigger and the popup, and the popup and the viewport edge. */
-const GAP = 4
-const EDGE = 8
-const MAX_HEIGHT = 320
-
-interface Placement {
-  top?: number
-  bottom?: number
-  left: number
-  minWidth: number
-  maxHeight: number
-}
-
-function place(trigger: HTMLElement): Placement {
-  const rect = trigger.getBoundingClientRect()
-  const viewportH = window.innerHeight
-  const viewportW = window.innerWidth
-  const below = viewportH - rect.bottom - GAP - EDGE
-  const above = rect.top - GAP - EDGE
-  // Open downwards unless the list would be cramped there and there is more room above.
-  const up = below < Math.min(MAX_HEIGHT, 200) && above > below
-  const minWidth = Math.min(rect.width, viewportW - EDGE * 2)
-  const left = Math.max(EDGE, Math.min(rect.left, viewportW - EDGE - minWidth))
-  return up
-    ? { bottom: viewportH - rect.top + GAP, left, minWidth, maxHeight: Math.min(MAX_HEIGHT, above) }
-    : { top: rect.bottom + GAP, left, minWidth, maxHeight: Math.min(MAX_HEIGHT, Math.max(below, 120)) }
-}
 
 /**
  * A select drawn with the design system (the native popup cannot be styled): the WAI-ARIA
@@ -131,12 +89,12 @@ export function Select({
 
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-  const [placement, setPlacement] = useState<Placement | null>(null)
   // Set when a form submit found the required select empty; cleared once it holds a value.
   const [invalid, setInvalid] = useState(false)
   if (invalid && value !== '') setInvalid(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const placement = usePopupPlacement(open, triggerRef, listRef)
   const typeahead = useRef({ text: '', at: 0 })
 
   const enabledIndexes = useMemo(() => flat.flatMap((o, i) => (o.disabled ? [] : [i])), [flat])
@@ -164,7 +122,6 @@ export function Select({
 
   const close = useCallback((refocus = true) => {
     setOpen(false)
-    setPlacement(null)
     typeahead.current.text = ''
     // A trigger that just became disabled cannot take the focus back.
     if (refocus && !triggerRef.current?.disabled) triggerRef.current?.focus()
@@ -172,38 +129,7 @@ export function Select({
 
   // Disabled while open (e.g. a save started): the list goes away, adjusted during render so
   // it never shows for a frame, and the focus is left alone (the trigger cannot take it).
-  if (disabled && open) {
-    setOpen(false)
-    setPlacement(null)
-  }
-
-  // Position the popup now and whenever the page scrolls or resizes under it. Scrolling inside
-  // the list itself is the user browsing the options: it neither moves the popup nor re-renders.
-  useLayoutEffect(() => {
-    if (!open || !triggerRef.current) return
-    const update = (event?: Event) => {
-      if (event?.target instanceof Node && listRef.current?.contains(event.target)) return
-      if (!triggerRef.current) return
-      const next = place(triggerRef.current)
-      setPlacement((prev) =>
-        prev &&
-        prev.top === next.top &&
-        prev.bottom === next.bottom &&
-        prev.left === next.left &&
-        prev.minWidth === next.minWidth &&
-        prev.maxHeight === next.maxHeight
-          ? prev
-          : next,
-      )
-    }
-    update()
-    window.addEventListener('scroll', update, true)
-    window.addEventListener('resize', update)
-    return () => {
-      window.removeEventListener('scroll', update, true)
-      window.removeEventListener('resize', update)
-    }
-  }, [open])
+  if (disabled && open) setOpen(false)
 
   // A press outside both the trigger and the list closes it (the focus goes where the user clicked).
   useEffect(() => {
@@ -339,10 +265,6 @@ export function Select({
     )
   }
 
-  const popupStyle: CSSProperties | undefined = placement
-    ? { top: placement.top, bottom: placement.bottom, left: placement.left, minWidth: placement.minWidth, maxHeight: placement.maxHeight }
-    : undefined
-
   return (
     <>
       <button
@@ -398,8 +320,7 @@ export function Select({
             aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : id)}
             aria-label={ariaLabel}
             className="select-popup"
-            style={popupStyle}
-            data-placement={placement?.bottom !== undefined ? 'top' : 'bottom'}
+            {...popupProps(placement)}
           >
             {flat.length === 0 && <div className="select-empty">—</div>}
             {options.map((item, g) =>

@@ -1,5 +1,6 @@
 import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import type { Option } from '../lib'
+import { Combobox, type ComboboxProps } from './Combobox'
 import { Select, type SelectChangeEvent, type SelectItem } from './Select'
 
 interface FieldProps {
@@ -17,12 +18,12 @@ function FieldMeta({ id, hint, error }: { id: string; hint?: string; error?: str
   return (
     <>
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-500">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-ink-3">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-xs text-red-700">
+        <p id={`${id}-error`} className="mt-1 text-xs text-danger">
           {error}
         </p>
       )}
@@ -99,6 +100,20 @@ export function SelectField({ label, hint, error, className, options, emptyLabel
         options={items}
         {...props}
       />
+      <FieldMeta id={id} hint={hint} error={error} />
+    </div>
+  )
+}
+
+/** A labelled text field with suggestions (see Combobox) and its hint and error lines. */
+export function ComboboxField({ label, hint, error, className, ...props }: FieldProps & Omit<ComboboxProps, 'id'>) {
+  const id = useId()
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="field-label">
+        {label}
+      </label>
+      <Combobox id={id} aria-invalid={!!error} aria-describedby={describedBy(id, hint, error)} {...props} />
       <FieldMeta id={id} hint={hint} error={error} />
     </div>
   )

@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fieldErrors, unmappedErrors } from '../../../shared/api'
-import { Drawer, ErrorMessage, SelectField, TextAreaField, TextField } from '../../../shared/ui'
+import { ComboboxField, Drawer, ErrorMessage, SelectField, TextAreaField, TextField } from '../../../shared/ui'
 import { isDirty, toForm, toPayload, type FieldDef, type FormValues, type SaveMutation } from '../model/fields'
 import type { Id } from '../../../shared/api'
 import { HighlightsEditor } from './HighlightsEditor'
@@ -20,7 +20,7 @@ interface EntryDrawerProps {
   onDelete?: () => void
   /** Extra footer controls, e.g. move earlier/later for a skill. */
   footerExtra?: ReactNode
-  /** Per-field datalist suggestions (`list` attribute), e.g. existing skill categories. */
+  /** Per-field suggestions for a free-text field, e.g. existing skill categories. */
   suggestions?: Record<string, string[]>
   /** Focus target on close when the opener is gone (e.g. the entry was deleted). */
   returnFocus?: () => HTMLElement | null
@@ -33,7 +33,6 @@ interface EntryDrawerProps {
 export function EntryDrawer({ title, fields, save, item, createDefaults, onClose, onDelete, footerExtra, suggestions = {}, returnFocus }: EntryDrawerProps) {
   const { t } = useTranslation()
   const formId = useId()
-  const listIdBase = useId()
   const [initial] = useState<FormValues>(() => toForm(fields, item))
   const [form, setForm] = useState<FormValues>(initial)
   const { requestClose, confirmDialog } = useDiscardGuard(isDirty(fields, initial, form), onClose)
@@ -112,27 +111,32 @@ export function EntryDrawer({ title, fields, save, item, createDefaults, onClose
                 onChange={set(f.name)}
               />
             )
-          const listId = suggestions[f.name] ? `${listIdBase}-${f.name}` : undefined
-          return (
-            <div key={f.name} className={f.wide ? 'sm:col-span-2' : undefined}>
-              <TextField
+          if (suggestions[f.name])
+            return (
+              <ComboboxField
+                key={f.name}
+                className={f.wide ? 'sm:col-span-2' : undefined}
                 label={f.label}
                 hint={f.hint}
                 error={error}
-                type={f.type ?? 'text'}
                 required={f.required}
-                list={listId}
+                suggestions={suggestions[f.name]}
                 value={form[f.name] as string}
-                onChange={set(f.name)}
+                onValueChange={(next) => setForm((v) => ({ ...v, [f.name]: next }))}
               />
-              {listId && (
-                <datalist id={listId}>
-                  {suggestions[f.name].map((s) => (
-                    <option key={s} value={s} />
-                  ))}
-                </datalist>
-              )}
-            </div>
+            )
+          return (
+            <TextField
+              key={f.name}
+              className={f.wide ? 'sm:col-span-2' : undefined}
+              label={f.label}
+              hint={f.hint}
+              error={error}
+              type={f.type ?? 'text'}
+              required={f.required}
+              value={form[f.name] as string}
+              onChange={set(f.name)}
+            />
           )
         })}
         <div className="sm:col-span-2">
