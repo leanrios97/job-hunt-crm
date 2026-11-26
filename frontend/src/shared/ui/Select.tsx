@@ -132,6 +132,9 @@ export function Select({
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const [placement, setPlacement] = useState<Placement | null>(null)
+  // Set when a form submit found the required select empty; cleared once it holds a value.
+  const [invalid, setInvalid] = useState(false)
+  if (invalid && value !== '') setInvalid(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const typeahead = useRef({ text: '', at: 0 })
@@ -161,14 +164,38 @@ export function Select({
 
   const close = useCallback((refocus = true) => {
     setOpen(false)
+    setPlacement(null)
     typeahead.current.text = ''
-    if (refocus) triggerRef.current?.focus()
+    // A trigger that just became disabled cannot take the focus back.
+    if (refocus && !triggerRef.current?.disabled) triggerRef.current?.focus()
   }, [])
 
-  // Position the popup now and whenever the page scrolls or resizes under it.
+  // Disabled while open (e.g. a save started): the list goes away, adjusted during render so
+  // it never shows for a frame, and the focus is left alone (the trigger cannot take it).
+  if (disabled && open) {
+    setOpen(false)
+    setPlacement(null)
+  }
+
+  // Position the popup now and whenever the page scrolls or resizes under it. Scrolling inside
+  // the list itself is the user browsing the options: it neither moves the popup nor re-renders.
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return
-    const update = () => triggerRef.current && setPlacement(place(triggerRef.current))
+    const update = (event?: Event) => {
+      if (event?.target instanceof Node && listRef.current?.contains(event.target)) return
+      if (!triggerRef.current) return
+      const next = place(triggerRef.current)
+      setPlacement((prev) =>
+        prev &&
+        prev.top === next.top &&
+        prev.bottom === next.bottom &&
+        prev.left === next.left &&
+        prev.minWidth === next.minWidth &&
+        prev.maxHeight === next.maxHeight
+          ? prev
+          : next,
+      )
+    }
     update()
     window.addEventListener('scroll', update, true)
     window.addEventListener('resize', update)
@@ -190,11 +217,13 @@ export function Select({
     return () => document.removeEventListener('mousedown', onDown)
   }, [open, close])
 
-  // Keep the active option in view (on open that is the selected one).
+  // Bring the active option into view when it changes (keyboard, type-ahead) and once the
+  // opened list has its size. Never on scroll: that would undo the user's own scrolling.
+  const placed = placement !== null
   useEffect(() => {
-    if (!open || active < 0) return
+    if (!open || !placed || active < 0) return
     document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({ block: 'nearest' })
-  }, [open, active, placement, id])
+  }, [open, placed, active, id])
 
   const step = (from: number, delta: number) => {
     if (!enabledIndexes.length) return -1
@@ -328,7 +357,7 @@ export function Select({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
-        aria-invalid={ariaInvalid}
+        aria-invalid={invalid || ariaInvalid}
         aria-required={required || undefined}
         aria-disabled={ariaDisabled || undefined}
         data-value={value}
@@ -341,7 +370,25 @@ export function Select({
       >
         <span className={`select-value ${selected ? '' : 'is-placeholder'}`}>{selected?.label ?? placeholder ?? ' '}</span>
       </button>
-      {name !== undefined && <input type="hidden" name={name} value={value} />}
+      {(name !== undefined || required) && (
+        // Carries the value into a form submit and the required check (a hidden input skips
+        // validation). Invisible and out of the tab order; an empty required one blocks the
+        // submit, and the trigger is flagged and focused instead of a browser bubble on it.
+        <input
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          name={name}
+          required={required}
+          value={value}
+          onChange={() => undefined}
+          onInvalid={(e) => {
+            e.preventDefault()
+            setInvalid(true)
+            triggerRef.current?.focus()
+          }}
+        />
+      )}
       {open &&
         createPortal(
           <div

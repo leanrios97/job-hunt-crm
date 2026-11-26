@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { chooseOption, listboxOf, optionLabels, selectValue } from '../../test/select'
 import { Modal } from './Modal'
@@ -178,7 +178,7 @@ describe('Select', () => {
 
   it('submits its value with a form through its name', () => {
     const { container } = render(<Harness name="fruit" />)
-    expect(container.querySelector('input[type="hidden"][name="fruit"]')).toHaveValue('banana')
+    expect(container.querySelector('input[name="fruit"]')).toHaveValue('banana')
   })
 
   it('does nothing while disabled', async () => {
@@ -254,5 +254,69 @@ describe('Select', () => {
       fireEvent.scroll(window)
     })
     expect(listboxOf(combobox()).style.top).toBe('90px')
+  })
+})
+
+describe('Select review fixes', () => {
+  it('lets the user scroll the open list without snapping back to the active option', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const many: SelectItem[] = Array.from({ length: 40 }, (_, i) => ({ value: `v${i}`, label: `Option ${i}` }))
+    const user = userEvent.setup()
+    render(<Harness initial="v0" options={many} />)
+    await user.click(combobox())
+    const list = listboxOf(combobox())
+    scrollIntoView.mockClear()
+    list.scrollTop = 300
+    act(() => {
+      fireEvent.scroll(list)
+      fireEvent.wheel(list)
+    })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(list.scrollTop).toBe(300)
+    // Moving with the keyboard still brings the active option into view.
+    await user.keyboard('{ArrowDown}')
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+  })
+
+  it('blocks a form submit while a required select is empty and flags it', async () => {
+    const onSubmit = vi.fn((e: FormEvent) => e.preventDefault())
+    const user = userEvent.setup()
+    function Form() {
+      const [value, setValue] = useState('')
+      return (
+        <form onSubmit={onSubmit}>
+          <label htmlFor="fruit">Fruit</label>
+          <Select id="fruit" required placeholder="Pick one" value={value} options={FRUITS} onValueChange={setValue} />
+          <button type="submit">Send</button>
+        </form>
+      )
+    }
+    render(<Form />)
+    const form = combobox().closest('form')!
+    expect(form.checkValidity()).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(combobox()).toHaveAttribute('aria-invalid', 'true')
+    expect(combobox()).toHaveFocus()
+
+    await chooseOption(user, combobox(), 'Cherry')
+    expect(form.checkValidity()).toBe(true)
+    expect(combobox()).not.toHaveAttribute('aria-invalid', 'true')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes when it becomes disabled while open, without focusing the disabled trigger', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Harness />)
+    await user.click(combobox())
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    const focus = vi.spyOn(combobox(), 'focus')
+    rerender(<Harness disabled />)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(combobox()).toHaveAttribute('aria-expanded', 'false')
+    // Closing never pushes the focus onto the now-disabled trigger.
+    expect(focus).not.toHaveBeenCalled()
   })
 })
