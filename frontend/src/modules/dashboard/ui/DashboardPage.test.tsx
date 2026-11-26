@@ -337,11 +337,13 @@ describe('DashboardPage funnel hero', () => {
     expect(within(off).getByText('Closed').closest('li')).toHaveTextContent('4')
   })
 
-  it('does not paint zero counts as alarms', async () => {
-    dashboard = makeDashboard({ overdue_actions_count: 0, ghosting_count: 0 })
+  it('flags only the attention items that have something, never a zero', async () => {
+    dashboard = makeDashboard({ overdue_actions_count: 0, ghosting_count: 3, stale_count: 0 })
     renderDashboard()
-    const card = (await screen.findByText('Overdue actions')).closest('a') as HTMLElement
-    expect(card.innerHTML).not.toMatch(/red|attn/)
+    const item = async (label: string | RegExp) => (await screen.findByText(label)).closest('a') as HTMLElement
+    expect(await item('Overdue actions')).toHaveAttribute('data-state', 'calm')
+    expect(await item(/No response after/)).toHaveAttribute('data-state', 'alert')
+    expect(await item('Without follow-up')).toHaveAttribute('data-state', 'calm')
   })
 
   it('counts applications per status in a tally', async () => {

@@ -251,7 +251,8 @@ function TodayPanel({ data }: { data: Dashboard }) {
       <ul className="attn">
         {items.map((item) => (
           <li key={item.key}>
-            <Link to={item.to}>
+            {/* "alert" only with something to act on: a zero is calm, not a warning. */}
+            <Link to={item.to} data-state={item.count ? 'alert' : 'calm'}>
               <span className={`ico ${item.count ? 'is-on' : ''}`} aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 20 20">
                   {item.icon}
