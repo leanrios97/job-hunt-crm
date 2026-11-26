@@ -132,7 +132,7 @@ export function TriageList({ items, count, ai, thresholds, onApplied, note, busy
   }, [items.length, busy])
 
   const detail = current && (
-    <OpportunityCard key={current.id} opportunity={current} ai={ai} thresholds={thresholds} onApplied={onApplied} triage />
+    <OpportunityCard key={current.id} opportunity={current} ai={ai} thresholds={thresholds} onApplied={onApplied} triage inline={!wide} />
   )
 
   return (

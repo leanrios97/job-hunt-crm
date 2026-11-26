@@ -17,9 +17,9 @@ import { sourceTone } from '../model/sourceTones'
 import { SourceBadge } from './SourceBadge'
 
 const SCORE_TONES: Record<ScoreLevel, string> = {
-  high: 'bg-emerald-100 text-emerald-900 ring-emerald-300',
-  medium: 'bg-amber-50 text-amber-900 ring-amber-200',
-  low: 'bg-slate-100 text-slate-700 ring-slate-200',
+  high: 'bg-s-offer/15 text-s-offer ring-s-offer/45',
+  medium: 'bg-attn-soft text-attn ring-attn/30',
+  low: 'bg-surface-2 text-ink-2 ring-line',
 }
 
 export function ScoreBadge({ score, label, thresholds }: { score: number; label: string; thresholds?: ScoreThresholds }) {
@@ -40,10 +40,15 @@ interface CardProps {
   onApplied: (result: ApplyResult) => void
   /** Shown as the inbox's selected opportunity: its actions answer the triage keys. */
   triage?: boolean
+  /**
+   * Opened under its own list row (narrow screens): the row already shows the title, company
+   * and score, so the card keeps the title for screen readers only and skips the rest.
+   */
+  inline?: boolean
 }
 
 /** One posting of the inbox: what it offers, why it matches, and what to do with it. */
-export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, triage = false }: CardProps) {
+export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, triage = false, inline = false }: CardProps) {
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage
   const headingId = useId()
@@ -76,27 +81,27 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
     <article aria-labelledby={headingId} className={`card border-l-4 p-4 ${sourceTone(o.source).border}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={headingId} className="text-base font-semibold text-slate-900">
+          <h3 id={headingId} className={inline ? 'sr-only' : 'text-base font-semibold text-ink'}>
             {title}
           </h3>
-          {(!isPost || o.company_name) && <p className="text-sm text-slate-600">{o.company_name}</p>}
-          <p className="mt-1">
+          {!inline && (!isPost || o.company_name) && <p className="text-sm text-ink-2">{o.company_name}</p>}
+          <p className={inline ? undefined : 'mt-1'}>
             <SourceBadge source={o.source} />
           </p>
         </div>
-        <ScoreBadge score={o.score} thresholds={thresholds} label={t('opportunities.card.score', { score: o.score })} />
+        {!inline && <ScoreBadge score={o.score} thresholds={thresholds} label={t('opportunities.card.score', { score: o.score })} />}
       </div>
 
-      <p className="mt-2 text-sm font-medium text-slate-800">{salary}</p>
+      <p className="mt-2 text-sm font-medium text-ink">{salary}</p>
       {english && (
         <p className="mt-1">
-          <span className="inline-flex items-center rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-900 ring-1 ring-indigo-200">
+          <span className="inline-flex items-center rounded bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-line-strong">
             <span className="sr-only">{t('opportunities.english.badge.prefix')}</span>
             <span>{english}</span>
           </span>
         </p>
       )}
-      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2">
         {buildFacts(o, undefined, lng).map((fact) => (
           <li key={fact}>{fact}</li>
         ))}
@@ -105,7 +110,7 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
       {isPost && (
         <div className="mt-3 space-y-1 text-sm">
           {o.author_name && (
-            <p className="text-slate-800">
+            <p className="text-ink">
               <span className="sr-only">{t('opportunities.card.author')}: </span>
               {authorHref ? (
                 <a className="btn-link font-medium" href={authorHref} target="_blank" rel="noopener noreferrer">
@@ -116,11 +121,11 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
               )}
             </p>
           )}
-          {o.author_headline && <p className="text-xs text-slate-600">{o.author_headline}</p>}
+          {o.author_headline && <p className="text-xs text-ink-2">{o.author_headline}</p>}
           {contact && <ContactChipView chip={contact} />}
           {excerpt && (
             <>
-              <p id={postTextId} data-testid="post-text" className="rounded border border-slate-100 bg-slate-50 p-3 whitespace-pre-line text-slate-700">
+              <p id={postTextId} data-testid="post-text" className="rounded border border-line bg-bg p-3 whitespace-pre-line text-ink-2">
                 {showFullPost ? o.description : excerpt.text}
               </p>
               {excerpt.truncated && (
@@ -138,7 +143,7 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
           <h4 className="sr-only">{t('opportunities.card.reasons')}</h4>
           <ul className="flex flex-wrap gap-1.5">
             {o.reasons.map((reason) => (
-              <li key={reason.code} className="rounded bg-sky-50 px-2 py-0.5 text-xs text-sky-900 ring-1 ring-sky-100">
+              <li key={reason.code} className="rounded bg-accent-soft px-2 py-0.5 text-xs text-accent-text ring-1 ring-sel">
                 {reasonText(reason, lng)}
               </li>
             ))}
@@ -146,27 +151,27 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
         </div>
       )}
 
-      {o.tags.length > 0 && <p className="mt-2 text-xs text-slate-500">{o.tags.join(' · ')}</p>}
+      {o.tags.length > 0 && <p className="mt-2 text-xs text-ink-3">{o.tags.join(' · ')}</p>}
       {o.status === 'dismissed' && o.dismiss_category && (
-        <p className="mt-2 text-xs font-medium text-slate-700">
+        <p className="mt-2 text-xs font-medium text-ink-2">
           {t('opportunities.card.dismissedCategory', { category: dismissCategoryLabel(o.dismiss_category, lng) })}
         </p>
       )}
-      {failedFilters && <p className="mt-1 text-xs text-slate-700">{failedFilters}</p>}
+      {failedFilters && <p className="mt-1 text-xs text-ink-2">{failedFilters}</p>}
       {o.status === 'dismissed' && o.dismiss_reason && (
-        <p className="mt-2 text-xs text-slate-600 italic">
+        <p className="mt-2 text-xs text-ink-2 italic">
           {ruleDetail
             ? t('opportunities.card.dismissedByRule', { rule: ruleDetail.rule, evidence: ruleDetail.evidence })
             : t('opportunities.card.dismissedBecause', { reason: dismissReasonLabel(o.dismiss_reason, lng) })}
         </p>
       )}
-      {lostApplication && <p className="mt-2 text-xs text-amber-800">{t('opportunities.card.applicationDeleted')}</p>}
+      {lostApplication && <p className="mt-2 text-xs text-attn">{t('opportunities.card.applicationDeleted')}</p>}
 
       {analyzed.ai_analyzed_at && <AnalysisResult opportunity={analyzed} ai={ai} />}
       {analyze.error && <AnalysisError error={analyze.error} ai={ai} />}
 
       {showDescription && (
-        <p id={descriptionId} className="mt-3 max-h-96 overflow-y-auto rounded border border-slate-100 bg-slate-50 p-3 text-sm whitespace-pre-line text-slate-700">
+        <p id={descriptionId} className="mt-3 max-h-96 overflow-y-auto rounded border border-line bg-bg p-3 text-sm whitespace-pre-line text-ink-2">
           {o.description}
         </p>
       )}
@@ -215,12 +220,12 @@ export function OpportunityCard({ opportunity: o, ai, thresholds, onApplied, tri
 function ContactChipView({ chip }: { chip: ContactChip }) {
   const { t } = useTranslation()
   const label = chip.kind === 'email' ? t('opportunities.card.contact.email', { value: chip.value, interpolation: { escapeValue: false } }) : t(`opportunities.card.contact.${chip.kind}`)
-  const tone = 'inline-flex items-center rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900 ring-1 ring-emerald-200'
+  const tone = 'inline-flex items-center rounded bg-s-offer/10 px-2 py-0.5 text-xs text-s-offer ring-1 ring-s-offer/30'
   return (
     <p>
       <span className="sr-only">{t('opportunities.card.contactLabel')}: </span>
       {'href' in chip && chip.href ? (
-        <a className={`${tone} hover:bg-emerald-100`} href={chip.href} {...(chip.kind === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
+        <a className={`${tone} hover:bg-s-offer/15`} href={chip.href} {...(chip.kind === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
           {label}
         </a>
       ) : (
@@ -234,15 +239,15 @@ function AnalysisResult({ opportunity: o, ai }: { opportunity: Opportunity; ai?:
   const { t, i18n } = useTranslation()
   const lng = i18n.resolvedLanguage
   return (
-    <section aria-label={t('opportunities.ai.title')} className="mt-3 rounded-md border border-violet-200 bg-violet-50 p-3 text-sm">
-      <p className="font-medium text-violet-950">{t('opportunities.ai.score', { score: o.ai_score })}</p>
-      {o.ai_summary && <p className="mt-1 text-slate-800">{o.ai_summary}</p>}
+    <section aria-label={t('opportunities.ai.title')} className="mt-3 rounded-ctl border border-accent/30 bg-accent-soft p-3 text-sm">
+      <p className="font-semibold text-accent-text">{t('opportunities.ai.score', { score: o.ai_score })}</p>
+      {o.ai_summary && <p className="mt-1 text-ink">{o.ai_summary}</p>}
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
         <AnalysisList title={t('opportunities.ai.strengths')} items={o.ai_strengths} />
         <AnalysisList title={t('opportunities.ai.gaps')} items={o.ai_gaps} />
       </div>
       {o.ai_cost_usd !== null && (
-        <p className="mt-2 text-xs text-slate-600">
+        <p className="mt-2 text-xs text-ink-2">
           {t('opportunities.ai.costNote', {
             cost: formatAiCost(o.ai_cost_usd, lng),
             model: o.ai_model,
@@ -258,8 +263,8 @@ function AnalysisList({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null
   return (
     <div>
-      <h4 className="text-xs font-semibold tracking-wide text-slate-600 uppercase">{title}</h4>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-800">
+      <h4 className="text-xs font-semibold tracking-wide text-ink-2 uppercase">{title}</h4>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -276,7 +281,7 @@ export function AnalysisError({ error, ai }: { error: Error; ai?: OpportunitySum
   else if (code === 'analysis_in_progress') message = t('opportunities.ai.inProgress')
   else if (code === 'not_configured') message = t('opportunities.ai.notConfigured')
   return (
-    <p role="alert" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <p role="alert" className="mt-3 rounded-md border border-attn/30 bg-attn-soft px-3 py-2 text-sm text-attn">
       {message}
     </p>
   )

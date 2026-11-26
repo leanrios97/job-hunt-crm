@@ -45,4 +45,23 @@ describe('TriageList on a narrow screen', () => {
     expect(within(after[1]).getByRole('article', { name: 'Second role' })).toBeInTheDocument()
     expect(within(after[0]).queryByRole('article')).not.toBeInTheDocument()
   })
+
+  it('shows the selected title once: the row carries it, the card under it does not repeat it', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({})))
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter>
+          <TriageList items={[item(1, 'First role')]} count={1} onApplied={() => undefined} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const row = within(screen.getByRole('list', { name: 'Opportunities' })).getAllByRole('listitem')[0]
+    const visible = within(row)
+      .getAllByText('First role')
+      .filter((el) => !el.closest('.sr-only'))
+    expect(visible).toHaveLength(1)
+    expect(visible[0]).toHaveRole('button')
+    // The card keeps its name for screen readers.
+    expect(within(row).getByRole('article', { name: 'First role' })).toBeInTheDocument()
+  })
 })
