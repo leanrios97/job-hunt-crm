@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { fold, popupProps, usePopupPlacement } from './popup'
 
@@ -23,7 +23,7 @@ export function Combobox({ value, suggestions, onValueChange, id: idProp, classN
   const autoId = useId()
   const id = idProp ?? `combobox-${autoId}`
   const listId = `${id}-listbox`
-  const optionId = (index: number) => `${id}-option-${index}`
+  const optionId = useCallback((index: number) => `${id}-option-${index}`, [id])
 
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -68,8 +68,8 @@ export function Combobox({ value, suggestions, onValueChange, id: idProp, classN
 
   useEffect(() => {
     if (!shown || !placement || activeIndex < 0) return
-    document.getElementById(`${id}-option-${activeIndex}`)?.scrollIntoView?.({ block: 'nearest' })
-  }, [shown, placement, activeIndex, id])
+    document.getElementById(optionId(activeIndex))?.scrollIntoView?.({ block: 'nearest' })
+  }, [shown, placement, activeIndex, optionId])
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     onKeyDownProp?.(e)
@@ -110,6 +110,8 @@ export function Combobox({ value, suggestions, onValueChange, id: idProp, classN
   return (
     <>
       <input
+        // First, so the props that make this a combobox cannot be overridden.
+        {...inputProps}
         ref={inputRef}
         id={id}
         type="text"
@@ -131,7 +133,6 @@ export function Combobox({ value, suggestions, onValueChange, id: idProp, classN
           onBlur?.(e)
           close()
         }}
-        {...inputProps}
       />
       {shown &&
         createPortal(

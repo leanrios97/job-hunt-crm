@@ -36,6 +36,19 @@ describe('Combobox', () => {
     expect(listbox()).toBeNull()
   })
 
+  it('keeps its combobox semantics over conflicting input props', () => {
+    render(
+      <>
+        <label htmlFor="cat">Category</label>
+        <Combobox id="cat" value="" suggestions={CATEGORIES} onValueChange={() => {}} type="email" aria-autocomplete="none" aria-expanded autoComplete="on" />
+      </>,
+    )
+    expect(input()).toHaveAttribute('type', 'text')
+    expect(input()).toHaveAttribute('aria-autocomplete', 'list')
+    expect(input()).toHaveAttribute('aria-expanded', 'false')
+    expect(input()).toHaveAttribute('autocomplete', 'off')
+  })
+
   it('filters the suggestions while typing, ignoring case and accents', async () => {
     const user = userEvent.setup()
     render(<Harness />)
