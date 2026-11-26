@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type FormEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -121,6 +121,14 @@ describe('Combobox', () => {
     expect(listbox()).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(input()).toHaveValue('c')
+  })
+
+  it('keeps the focus in the field on a press inside the list outside an option (scrollbar, padding)', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.type(input(), 'a')
+    // Not cancelled, the press would move the focus out of the field and the blur would close the list.
+    expect(fireEvent.mouseDown(screen.getByRole('listbox'))).toBe(false)
   })
 
   it('closes with Escape without closing the drawer around it', async () => {

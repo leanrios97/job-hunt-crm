@@ -135,7 +135,17 @@ export function Combobox({ value, suggestions, onValueChange, id: idProp, classN
       />
       {shown &&
         createPortal(
-          <div ref={listRef} id={listId} role="listbox" aria-labelledby={inputProps['aria-labelledby']} aria-label={inputProps['aria-label']} className="select-popup" {...popupProps(placement)}>
+          <div
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-labelledby={inputProps['aria-labelledby']}
+            aria-label={inputProps['aria-label']}
+            className="select-popup"
+            // Keep the focus in the field on any press in the list: an option, its padding or its scrollbar.
+            onMouseDown={(e) => e.preventDefault()}
+            {...popupProps(placement)}
+          >
             {matches.map((suggestion, i) => (
               <div
                 key={suggestion}
@@ -144,8 +154,6 @@ export function Combobox({ value, suggestions, onValueChange, id: idProp, classN
                 aria-selected={i === activeIndex}
                 data-active={i === activeIndex || undefined}
                 className="select-option combobox-option"
-                // Keep the focus in the field while picking with the mouse.
-                onMouseDown={(e) => e.preventDefault()}
                 onMouseMove={() => active !== i && setActive(i)}
                 onClick={() => take(i)}
               >
