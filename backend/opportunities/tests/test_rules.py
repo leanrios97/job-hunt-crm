@@ -93,15 +93,15 @@ def test_blocked_company_matches_the_company_name_as_whole_words():
     assert rules.evaluate(posting(company_name="Other"), p) is None
 
 
-COMPANY_PAGE = "https://www.linkedin.com/company/globant"
+COMPANY_PAGE = "https://www.linkedin.com/company/northwind-labs"
 PERSON = "https://www.linkedin.com/in/ana"
 
 
 def test_a_post_without_company_matches_only_the_name_of_a_company_page_author():
-    p = prefs(blocked_companies=["Globant"])
-    page = posting(company_name="", author_name="Globant Careers", author_url=COMPANY_PAGE)
+    p = prefs(blocked_companies=["Northwind Labs"])
+    page = posting(company_name="", author_name="Northwind Labs Careers", author_url=COMPANY_PAGE)
     assert rules.evaluate(page, p) == "blocked_company"
-    person = posting(company_name="", author_name="Globant Careers", author_url=PERSON)
+    person = posting(company_name="", author_name="Northwind Labs Careers", author_url=PERSON)
     assert rules.evaluate(person, p) is None
 
 
@@ -113,13 +113,13 @@ def test_the_author_headline_never_blocks():
 
 
 def test_the_extracted_company_wins_over_the_author_text():
-    p = prefs(blocked_companies=["Globant"])
-    extracted = posting(company_name="Acme", author_name="Globant", author_url=COMPANY_PAGE)
+    p = prefs(blocked_companies=["Northwind Labs"])
+    extracted = posting(company_name="Acme", author_name="Northwind Labs", author_url=COMPANY_PAGE)
     assert rules.evaluate(extracted, p) is None
 
 
 def test_the_company_is_not_searched_in_the_description():
-    assert rules.evaluate(posting(description="Ex Globant welcome"), prefs(blocked_companies=["Globant"])) is None
+    assert rules.evaluate(posting(description="Ex Northwind Labs welcome"), prefs(blocked_companies=["Northwind Labs"])) is None
 
 
 def test_reason_order_english_then_phrase_then_company():
@@ -206,11 +206,11 @@ def test_explain_gives_the_phrase_the_user_typed_and_the_company_name_shown():
     assert rules.explain(posting(description="Mentor de BOOTCAMP"), prefs(blocked_phrases=["Bootcamp"])) == (
         "blocked_phrase", "Bootcamp",
     )
-    assert rules.explain(posting(company_name="Globant S.A."), prefs(blocked_companies=["globant"])) == (
-        "blocked_company", "Globant S.A.",
+    assert rules.explain(posting(company_name="Northwind Labs S.A."), prefs(blocked_companies=["northwind labs"])) == (
+        "blocked_company", "Northwind Labs S.A.",
     )
-    page = posting(company_name="", author_name="Globant Careers", author_url="https://www.linkedin.com/company/globant")
-    assert rules.explain(page, prefs(blocked_companies=["Globant"])) == ("blocked_company", "Globant Careers")
+    page = posting(company_name="", author_name="Northwind Labs Careers", author_url="https://www.linkedin.com/company/northwind-labs")
+    assert rules.explain(page, prefs(blocked_companies=["Northwind Labs"])) == ("blocked_company", "Northwind Labs Careers")
 
 
 def test_explain_without_a_rejection_is_empty_and_evidence_is_never_longer_than_the_column():

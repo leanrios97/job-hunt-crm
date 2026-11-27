@@ -114,12 +114,12 @@ def run_of(source):
 
 
 def test_getonboard_jobs_that_break_a_rule_are_stored_dismissed_and_counted_as_filtered(prefs, world):
-    set_rules(prefs, max_english_level="A2", blocked_phrases=["bootcamp"], blocked_companies=["Globant"])
+    set_rules(prefs, max_english_level="A2", blocked_phrases=["bootcamp"], blocked_companies=["Northwind Labs"])
     world["gob"] = [
         job("fine"),
         job("english", description="<p>Inglés B2+</p>"),
         job("phrase", description="<p>Mentor de Bootcamp</p>"),
-        job("company", company="Globant"),
+        job("company", company="Northwind Labs"),
     ]
     only("getonboard")
     run = run_of("getonboard")
@@ -161,11 +161,11 @@ def test_with_default_rules_nothing_is_rejected(prefs, world):
 
 
 def test_linkedin_jobs_are_rejected_before_storing_and_counted(prefs, world):
-    set_rules(prefs, max_english_level="none", blocked_companies=["Globant"])
+    set_rules(prefs, max_english_level="none", blocked_companies=["Northwind Labs"])
     world["jobs"] = [
         linkedin_item("1"),
         linkedin_item("2", description="Fluent English required"),
-        linkedin_item("3", companyName="Globant S.A."),
+        linkedin_item("3", companyName="Northwind Labs S.A."),
     ]
     only("linkedin")
     run = run_of("linkedin")
@@ -300,12 +300,12 @@ def test_the_model_english_level_dismisses_a_post_after_extraction(prefs, world)
 
 
 def test_the_extracted_company_can_be_blocked_after_extraction(prefs, world):
-    set_rules(prefs, blocked_companies=["Globant"])
-    world["llm"].response = llm_message({"company": "Globant"})
+    set_rules(prefs, blocked_companies=["Northwind Labs"])
+    world["llm"].response = llm_message({"company": "Northwind Labs"})
     world["posts"] = [post_item("1")]
     only("linkedin_post")
     row = Opportunity.objects.get(external_id="1")
-    assert (row.status, row.dismiss_reason, row.company_name) == ("dismissed", "blocked_company", "Globant")
+    assert (row.status, row.dismiss_reason, row.company_name) == ("dismissed", "blocked_company", "Northwind Labs")
 
 
 def test_a_blocked_phrase_in_the_post_text_is_caught_before_the_model(prefs, world):
@@ -494,12 +494,12 @@ def test_the_model_cannot_raise_a_level_the_detector_saw_negated(prefs, world):
 
 
 def test_getonboard_rejected_jobs_are_stored_dismissed_counted_and_explained(prefs, world):
-    set_rules(prefs, max_english_level="A2", blocked_phrases=["Bootcamp"], blocked_companies=["Globant"])
+    set_rules(prefs, max_english_level="A2", blocked_phrases=["Bootcamp"], blocked_companies=["Northwind Labs"])
     world["gob"] = [
         job("fine"),
         job("english", description="<p>Python.</p><p>Inglés B2+ conversacional</p>"),
         job("phrase", description="<p>Mentor de Bootcamp</p>"),
-        job("company", company="Globant S.A."),
+        job("company", company="Northwind Labs S.A."),
     ]
     only("getonboard")
     run = run_of("getonboard")
@@ -511,7 +511,7 @@ def test_getonboard_rejected_jobs_are_stored_dismissed_counted_and_explained(pre
     assert {k: (v.status, v.dismiss_reason, v.rule_evidence) for k, v in rows.items() if k != "fine"} == {
         "english": ("dismissed", "english_required", "Inglés B2+ conversacional"),
         "phrase": ("dismissed", "blocked_phrase", "Bootcamp"),
-        "company": ("dismissed", "blocked_company", "Globant S.A."),
+        "company": ("dismissed", "blocked_company", "Northwind Labs S.A."),
     }
     assert {k: v.dismiss_category for k, v in rows.items()} == {
         "fine": "", "english": "english", "phrase": "other", "company": "other",
@@ -542,11 +542,11 @@ def test_a_rejected_job_keeps_only_a_trimmed_description_and_a_bounded_evidence(
 
 
 def test_a_rejected_linkedin_job_and_post_carry_their_evidence(prefs, world):
-    set_rules(prefs, max_english_level="none", blocked_companies=["Globant"])
-    world["jobs"] = [linkedin_item("2", description="Fluent English required"), linkedin_item("3", companyName="Globant S.A.")]
+    set_rules(prefs, max_english_level="none", blocked_companies=["Northwind Labs"])
+    world["jobs"] = [linkedin_item("2", description="Fluent English required"), linkedin_item("3", companyName="Northwind Labs S.A.")]
     only("linkedin")
     assert Opportunity.objects.get(external_id="2").rule_evidence == "Fluent English required"
-    assert Opportunity.objects.get(external_id="3").rule_evidence == "Globant S.A."
+    assert Opportunity.objects.get(external_id="3").rule_evidence == "Northwind Labs S.A."
     world["posts"] = [post_item("9", content=ENGLISH_POST)]
     only("linkedin_post")
     post = Opportunity.objects.get(source="linkedin_post")

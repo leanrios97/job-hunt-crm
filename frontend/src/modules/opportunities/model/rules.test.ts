@@ -121,7 +121,7 @@ describe('ruleDismissDetail', () => {
 
   it('covers the other rules', () => {
     expect(ruleDismissDetail(row({ dismiss_reason: 'blocked_phrase', rule_evidence: 'bootcamp' }), 'en')).toEqual({ rule: 'Blocked phrase', evidence: 'bootcamp' })
-    expect(ruleDismissDetail(row({ dismiss_reason: 'blocked_company', rule_evidence: 'Globant' }), 'es')).toEqual({ rule: 'Empresa bloqueada', evidence: 'Globant' })
+    expect(ruleDismissDetail(row({ dismiss_reason: 'blocked_company', rule_evidence: 'Northwind Labs' }), 'es')).toEqual({ rule: 'Empresa bloqueada', evidence: 'Northwind Labs' })
   })
 
   it('is null without evidence or for a reason that is not a rule', () => {

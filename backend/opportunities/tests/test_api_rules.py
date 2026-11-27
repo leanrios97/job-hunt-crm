@@ -235,7 +235,7 @@ def inbox(make):
         "english_post": make(source="linkedin_post", kind="post", description="Buscamos dev. Inglés avanzado"),
         "fine": make(description="Solo Python"),
         "phrase": make(description="Trabajo en un Bootcamp"),
-        "company": make(company_name="Globant SA"),
+        "company": make(company_name="Northwind Labs SA"),
         "saved": make(description="Inglés C1", status="saved"),
         "dismissed": make(description="Inglés C1", status="dismissed"),
         "old": make(description="Inglés C1", published_at=timezone.now() - dt.timedelta(days=60)),
@@ -243,7 +243,7 @@ def inbox(make):
     return rows
 
 
-CANDIDATE = {"max_english_level": "A2", "blocked_phrases": ["bootcamp"], "blocked_companies": ["globant"]}
+CANDIDATE = {"max_english_level": "A2", "blocked_phrases": ["bootcamp"], "blocked_companies": ["northwind labs"]}
 
 
 def apply_rules(api, candidate=CANDIDATE, confirm=None):
@@ -281,7 +281,7 @@ def test_preview_writes_nothing(api, inbox):
 
 
 def test_preview_uses_the_saved_rules_for_omitted_fields(api, inbox):
-    put(api, blocked_companies=["globant"])
+    put(api, blocked_companies=["northwind labs"])
     body = api.post(PREVIEW, {"max_english_level": "none"}, format="json").json()
     assert body["by_rule"] == {"english_required": 2, "blocked_company": 1}
 
@@ -581,14 +581,14 @@ def test_preview_samples_carry_the_evidence(api, inbox):
     assert set(samples[inbox["english"].pk]) == {"id", "title", "source", "kind", "rule", "evidence"}
     assert samples[inbox["english"].pk]["evidence"] == "Requisitos: inglés B2+"
     assert samples[inbox["phrase"].pk]["evidence"] == "bootcamp"
-    assert samples[inbox["company"].pk]["evidence"] == "Globant SA"
+    assert samples[inbox["company"].pk]["evidence"] == "Northwind Labs SA"
 
 
 def test_apply_stores_the_evidence_and_undo_and_restore_clear_it(api, inbox):
     apply_rules(api)
     rows = {key: Opportunity.objects.get(pk=inbox[key].pk) for key in ("english", "phrase", "company", "fine", "saved")}
     assert rows["english"].rule_evidence == "Requisitos: inglés B2+"
-    assert rows["phrase"].rule_evidence == "bootcamp" and rows["company"].rule_evidence == "Globant SA"
+    assert rows["phrase"].rule_evidence == "bootcamp" and rows["company"].rule_evidence == "Northwind Labs SA"
     assert rows["fine"].rule_evidence == "" and rows["saved"].rule_evidence == ""
     body = api.get(BASE + f"{inbox['english'].pk}/").json()
     assert body["status"] == "dismissed" and body["rule_evidence"] == "Requisitos: inglés B2+"

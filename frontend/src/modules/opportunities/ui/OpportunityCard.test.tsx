@@ -263,8 +263,8 @@ describe('OpportunityCard dismissed by a rule', () => {
 
   it('is in Spanish when the language is Spanish', async () => {
     await i18n.changeLanguage('es')
-    renderCard(byRule({ dismiss_reason: 'blocked_company', rule_evidence: 'Globant S.A.' }))
-    expect(screen.getByText('Descartada por regla: Empresa bloqueada - “Globant S.A.”')).toBeInTheDocument()
+    renderCard(byRule({ dismiss_reason: 'blocked_company', rule_evidence: 'Northwind Labs S.A.' }))
+    expect(screen.getByText('Descartada por regla: Empresa bloqueada - “Northwind Labs S.A.”')).toBeInTheDocument()
   })
 
   it('renders the evidence as plain text, never as markup', () => {

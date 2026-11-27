@@ -28,7 +28,7 @@ const PREVIEW: RulesPreview = {
   by_kind: { job: 3 },
   samples: [
     { id: 1, title: 'Senior Python Developer', source: 'linkedin', kind: 'job', rule: 'english_required', evidence: 'Inglés B2+ conversacional' },
-    { id: 2, title: 'Backend Engineer', source: 'getonboard', kind: 'job', rule: 'blocked_company', evidence: '<b>Globant</b>' },
+    { id: 2, title: 'Backend Engineer', source: 'getonboard', kind: 'job', rule: 'blocked_company', evidence: '<b>Northwind Labs</b>' },
   ],
   scanned: 120,
   truncated: false,
@@ -371,7 +371,7 @@ describe('SearchParameters rules preview', () => {
     expect(within(rows[1]).getByText('English level')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Inglés B2+ conversacional')).toBeInTheDocument()
     // The evidence is the posting's own text: shown as text, never as markup.
-    expect(within(rows[2]).getByText('<b>Globant</b>')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('<b>Northwind Labs</b>')).toBeInTheDocument()
     expect(table.querySelector('b')).toBeNull()
     expect(within(result).queryByText(/Only the newest/)).not.toBeInTheDocument()
   })
