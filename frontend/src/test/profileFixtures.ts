@@ -27,7 +27,7 @@ export function makeProject(overrides: Partial<Project> = {}): Project {
 }
 
 export function makeEducation(overrides: Partial<Education> = {}): Education {
-  return { id: 1, institution: 'UNC', degree: 'BSc Computer Science', start_date: null, end_date: null, order: 0, ...overrides }
+  return { id: 1, institution: 'State University', degree: 'BSc Computer Science', start_date: null, end_date: null, order: 0, ...overrides }
 }
 
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
