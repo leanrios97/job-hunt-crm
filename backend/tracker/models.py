@@ -44,11 +44,24 @@ class Company(TimestampedModel):
 
 
 class Contact(TimestampedModel):
+    class Level(models.TextChoices):
+        """How much hiring say the person has; `role` keeps the exact title."""
+
+        FOUNDER = "founder", "Founder"
+        C_LEVEL = "c_level", "C-level"
+        ENG_LEADER = "eng_leader", "Engineering leader"  # VP / Head / Director
+        TECH_LEAD = "tech_lead", "Tech lead"
+        RECRUITER = "recruiter", "Recruiter / talent"
+        OTHER = "other", "Other"
+
     company = models.ForeignKey(
         Company, null=True, blank=True, on_delete=models.SET_NULL, related_name="contacts"
     )
     full_name = models.CharField(max_length=200)
     role = models.CharField("role / title", max_length=150, blank=True)
+    level = models.CharField(
+        max_length=20, choices=Level.choices, blank=True, default="", db_default=""
+    )
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
     linkedin_url = models.URLField(blank=True)
