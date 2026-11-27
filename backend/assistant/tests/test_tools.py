@@ -74,8 +74,9 @@ def test_definitions_are_sorted_and_closed():
 
 def test_no_delete_tools():
     # The content and resume modules have their own confirmed delete tools
-    # (content/tests/integrations, resume/tests/test_assistant_tools.py); the CRM core has none.
-    confirmed = ("delete_content_", "delete_profile_", "delete_cv_variant")
+    # (content/tests/integrations, resume/tests/test_assistant_tools.py); the CRM core only
+    # deletes contacts, also behind a confirmation.
+    confirmed = ("delete_content_", "delete_profile_", "delete_cv_variant", "delete_contact")
     assert not [
         name for name in tools.TOOLS
         if ("delete" in name or "remove" in name) and not name.startswith(confirmed)
@@ -99,7 +100,7 @@ def test_write_tools_are_flagged():
     }
     assert writes == {
         "create_company", "update_company", "create_contact", "update_contact",
-        "create_application", "update_application", "add_application_event",
+        "delete_contact", "create_application", "update_application", "add_application_event",
         "complete_next_action", "create_prospect", "update_prospect", "prospect_transition",
         "attach_to_application",
     }
@@ -245,6 +246,32 @@ def test_search_and_get_contact(make_company, make_contact, make_application):
     assert len(data["applications"]) == 1
 
 
+def test_search_contacts_by_level_and_contacted(make_contact, make_prospect):
+    founder = make_contact(full_name="Fia", level="founder")
+    cto = make_contact(full_name="Cid", level="c_level")
+    make_contact(full_name="Rex", level="recruiter")
+    make_prospect(contact=cto)
+    make_prospect(contact=cto)
+
+    def found(**arguments):
+        return [r["full_name"] for r in ok("search_contacts", **arguments)["results"]]
+
+    assert found(level=["founder", "c_level"]) == ["Cid", "Fia"]
+    assert found(level=["founder"]) == ["Fia"]
+    assert found(contacted=True) == ["Cid"]
+    assert found(contacted=False, level=["founder", "c_level"]) == ["Fia"]
+    assert "level" in error("search_contacts", level=["emperor"])["error"]
+
+    row = ok("get_contact", id=cto.pk)
+    assert row["level"] == "c_level"
+    assert row["level_label"] == "C-level"
+    assert row["has_prospect"] is True
+    assert [p["id"] for p in row["prospects"]] == sorted(
+        cto.prospects.values_list("id", flat=True)
+    )
+    assert ok("get_contact", id=founder.pk)["has_prospect"] is False
+
+
 def test_search_and_get_prospect(make_company, make_prospect, today):
     acme = make_company(name="Acme")
     due = make_prospect(
@@ -315,6 +342,43 @@ def test_create_and_update_contact(make_company):
     contact.refresh_from_db()
     assert contact.email == "carla@acme.test"
     assert error("update_contact", id=contact.pk, email="not-an-email")["error"]["email"]
+
+
+def test_create_and_update_contact_level():
+    data = ok("create_contact", full_name="Fia", role="CTO & Co-founder", level="founder")
+    assert data["level"] == "founder"
+    assert data["has_prospect"] is False
+    data = ok("update_contact", id=data["id"], level="")
+    assert data["level"] == ""
+    assert Contact.objects.get(pk=data["id"]).level == ""
+    assert "level" in error("create_contact", full_name="X", level="emperor")["error"]
+
+
+def test_delete_contact_needs_confirmation_and_reports_what_it_unlinks(
+    make_contact, make_application, make_prospect
+):
+    ana = make_contact(full_name="Ana")
+    app = make_application(contacts=[ana])
+    prospect = make_prospect(contact=ana)
+    event = ApplicationEvent.objects.create(application=app, contact=ana, event_type="call")
+
+    assert "confirm" in error("delete_contact", id=ana.pk, confirm=False)["error"].lower()
+    assert Contact.objects.filter(pk=ana.pk).exists()
+    assert "not found" in error("delete_contact", id=999999, confirm=True)["error"]
+
+    outcome, data = call("delete_contact", id=ana.pk, confirm=True)
+    assert outcome.mutated and not outcome.is_error
+    assert data["deleted"] is True and data["full_name"] == "Ana"
+    assert data["applications_unlinked"] == [
+        {"id": app.pk, "position_title": app.position_title, "company": app.company.name}
+    ]
+    assert data["prospects_unlinked"] == [{"id": prospect.pk, "company": prospect.company.name}]
+    assert not Contact.objects.filter(pk=ana.pk).exists()
+    # Everything that referenced the contact stays, without it.
+    prospect.refresh_from_db()
+    event.refresh_from_db()
+    assert prospect.contact_id is None and event.contact_id is None
+    assert app.contacts.count() == 0
 
 
 # --- Write tools: applications ---------------------------------------------
@@ -465,6 +529,25 @@ def test_complete_next_action(make_application, today):
 
 
 # --- Write tools: prospects -------------------------------------------------
+
+
+def test_create_prospect_for_a_contact_and_find_it_by_contact(make_company, make_contact):
+    acme = make_company(name="Acme")
+    fia = make_contact(full_name="Fia", company=acme, level="founder")
+    data = ok(
+        "create_prospect", company_id=acme.pk, contact_id=fia.pk, segment="startup",
+        channel="linkedin",
+    )
+    assert data["contact_id"] == fia.pk and data["contact"] == "Fia"
+    unlinked = ok(
+        "create_prospect", company_id=acme.pk, segment="startup", channel="email"
+    )
+    assert [r["id"] for r in ok("search_prospects", contact_id=fia.pk)["results"]] == [data["id"]]
+    assert unlinked["contact_id"] is None
+    assert "contact" in error(
+        "create_prospect", company_id=acme.pk, contact_id=999999, segment="startup",
+        channel="email",
+    )["error"]
 
 
 def test_create_and_update_prospect(make_company, today):

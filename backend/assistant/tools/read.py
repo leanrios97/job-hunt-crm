@@ -9,6 +9,7 @@ from tracker.models import (
     ApplicationStatus,
     Attachment,
     Company,
+    Contact,
     JobApplication,
     Prospect,
     local_today,
@@ -185,10 +186,20 @@ def get_company(arguments):
 
 @register_tool(
     "search_contacts",
-    "Search recruiter/HR contacts by name, email, role or company name.",
+    "Search contacts (recruiters and decision makers: founders, C-level, engineering "
+    "leaders, tech leads) by name, email, role or company name, by level, and by whether "
+    "they were already contacted (have a prospect).",
     {
         "text": string("Text to search for."),
         "company_id": integer("Only contacts of this company."),
+        "level": {
+            "type": "array",
+            "items": {"type": "string", "enum": Contact.Level.values},
+            "description": "Only contacts with one of these levels.",
+        },
+        "contacted": boolean(
+            "true: only contacts with at least one prospect; false: only those without any."
+        ),
         "limit": LIMIT,
     },
 )
@@ -203,12 +214,16 @@ def search_contacts(arguments):
         )
     if company_id := arguments.get("company_id"):
         queryset = queryset.filter(company_id=company_id)
+    if levels := arguments.get("level"):
+        queryset = queryset.filter(level__in=levels)
+    if (contacted := arguments.get("contacted")) is not None:
+        queryset = queryset.filter(has_prospect=contacted)
     return page(queryset, arguments, contact_row)
 
 
 @register_tool(
     "get_contact",
-    "Read one contact with the applications they are linked to.",
+    "Read one contact with the applications and prospects they are linked to.",
     {"id": integer("Contact id.")},
     required=["id"],
 )
@@ -224,6 +239,11 @@ def get_contact(arguments):
              "status": a.status_id}
             for a in contact.applications.select_related("company")
         ],
+        "prospects": [
+            {"id": p.pk, "company": p.company.name, "status": p.status,
+             "status_label": p.get_status_display()}
+            for p in contact.prospects.select_related("company").order_by("id")
+        ],
     }
 
 
@@ -233,6 +253,7 @@ def get_contact(arguments):
     "follow-up is due.",
     {
         "text": string("Matches company name, contact name, hook or notes."),
+        "contact_id": integer("Only prospects that target this contact."),
         "status": string("Prospect status.", enum=Prospect.Status.values),
         "segment": string("Prospect segment.", enum=Prospect.Segment.values),
         "overdue": boolean("true: only open prospects whose next step is due today or earlier."),
@@ -248,6 +269,8 @@ def search_prospects(arguments):
             | Q(hook__icontains=text)
             | Q(notes__icontains=text)
         )
+    if contact_id := arguments.get("contact_id"):
+        queryset = queryset.filter(contact_id=contact_id)
     if status := arguments.get("status"):
         queryset = queryset.filter(status=status)
     if segment := arguments.get("segment"):

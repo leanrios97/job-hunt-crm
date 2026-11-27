@@ -403,3 +403,10 @@ def test_a_conversation_over_the_context_window_is_thread_too_long(message):
     with pytest.raises(llm.AssistantError) as excinfo:
         call_model([], lambda _: None)
     assert excinfo.value.code == "thread_too_long"
+
+
+def test_system_prompt_covers_contact_levels_and_deletion():
+    text = " ".join(SYSTEM_PROMPT.split())
+    assert "delete_contact" in text
+    assert "decision makers" in text
+    assert "contacted=false" in text

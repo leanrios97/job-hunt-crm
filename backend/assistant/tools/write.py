@@ -1,10 +1,18 @@
 """Write tools. Every write goes through the same serializers and transition functions as
 the REST API, so validation and side effects (status-change notes, last_contact_at,
-prospect cadence) stay identical. There are deliberately no delete tools."""
+prospect cadence) stay identical. The only delete tool is delete_contact, which, like the
+content and resume deletes, refuses to run without `confirm=true`."""
 
 from tracker import prospects
 from tracker.services import complete_next_action
-from tracker.models import ApplicationEvent, Attachment, Company, JobApplication, Prospect
+from tracker.models import (
+    ApplicationEvent,
+    Attachment,
+    Company,
+    Contact,
+    JobApplication,
+    Prospect,
+)
 from tracker.serializers import (
     ApplicationEventSerializer,
     CompanySerializer,
@@ -16,7 +24,16 @@ from tracker.serializers import (
     ProspectTransitionSerializer,
 )
 
-from .registry import ToolError, id_list, integer, number, register_tool, string, two_decimals
+from .registry import (
+    ToolError,
+    boolean,
+    id_list,
+    integer,
+    number,
+    register_tool,
+    string,
+    two_decimals,
+)
 from .rows import (
     APPLICATIONS,
     CONTACTS,
@@ -96,7 +113,12 @@ def update_company(arguments):
 
 CONTACT_FIELDS = {
     "company_id": integer("Company the contact works at, or null for none.", nullable=True),
-    "role": string("Role or title."),
+    "role": string("Exact role or title, as the person writes it."),
+    "level": string(
+        "Decision-making level: founder, c_level (CEO, CTO...), eng_leader (VP, Head, "
+        "Director), tech_lead, recruiter (recruiter, talent, HR) or other; empty when unknown.",
+        enum=["", *Contact.Level.values],
+    ),
     "email": string("Email address."),
     "phone": string("Phone number."),
     "linkedin_url": string("LinkedIn profile URL."),
@@ -106,7 +128,8 @@ CONTACT_FIELDS = {
 
 @register_tool(
     "create_contact",
-    "Create a recruiter/HR contact, optionally at a company.",
+    "Create a contact (a recruiter or a decision maker such as a founder, CTO or tech lead), "
+    "optionally at a company. Search first so you do not create a duplicate.",
     {"full_name": string("Full name."), **CONTACT_FIELDS},
     required=["full_name"],
     writes=True,
@@ -125,6 +148,47 @@ def create_contact(arguments):
 def update_contact(arguments):
     contact = get(CONTACTS, arguments["id"], "Contact")
     return contact_row(save(ContactSerializer(contact, data=payload(arguments), partial=True)))
+
+
+@register_tool(
+    "delete_contact",
+    "Permanently delete a contact. The applications, prospects and timeline events that "
+    "referenced them stay, without the contact (the applications and prospects are "
+    "reported back). Ask the user to confirm before calling, then send confirm=true.",
+    {
+        "id": integer("Contact id."),
+        "confirm": boolean(
+            "Must be true. Deleting cannot be undone: ask the user first and send true only "
+            "after they explicitly agree."
+        ),
+    },
+    required=["id", "confirm"],
+    writes=True,
+)
+def delete_contact(arguments):
+    if arguments["confirm"] is not True:
+        raise ToolError(
+            "Deleting needs the user's explicit confirmation: ask them, then call again with "
+            "confirm=true."
+        )
+    contact = get(CONTACTS, arguments["id"], "Contact")
+    applications = [
+        {"id": a.pk, "position_title": a.position_title, "company": a.company.name}
+        for a in contact.applications.select_related("company").order_by("id")
+    ]
+    prospects_unlinked = [
+        {"id": p.pk, "company": p.company.name}
+        for p in contact.prospects.select_related("company").order_by("id")
+    ]
+    full_name = contact.full_name
+    contact.delete()
+    return {
+        "deleted": True,
+        "id": arguments["id"],
+        "full_name": full_name,
+        "applications_unlinked": applications,
+        "prospects_unlinked": prospects_unlinked,
+    }
 
 
 # --- Applications -----------------------------------------------------------

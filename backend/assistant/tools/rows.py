@@ -1,6 +1,7 @@
 """Compact JSON rows the tools return: ids, names and the fields the model acts on."""
 
-from tracker.models import AppSettings, Contact, JobApplication, Prospect
+from tracker.models import AppSettings, JobApplication, Prospect
+from tracker.services import contact_queryset
 
 from .. import attachments as files
 from .registry import ToolError
@@ -12,7 +13,8 @@ MAX_EVENTS = 30
 # Catalog items come along so rows can carry their human label next to the key.
 APPLICATIONS = JobApplication.objects.select_related("company", "status", "stage_reached", "source")
 PROSPECTS = Prospect.objects.select_related("company", "contact")
-CONTACTS = Contact.objects.select_related("company")
+# Annotated with `has_prospect` (whether any prospect targets the contact).
+CONTACTS = contact_queryset()
 
 # Tool inputs name foreign keys `<thing>_id`; the serializers call them `<thing>`.
 RENAMES = {
@@ -101,10 +103,19 @@ def contact_row(contact):
         "id": contact.pk,
         "full_name": contact.full_name,
         "role": contact.role,
+        "level": contact.level,
+        "level_label": contact.get_level_display(),
         "email": contact.email,
         "company_id": contact.company_id,
         "company": contact.company.name if contact.company_id else None,
+        "has_prospect": _has_prospect(contact),
     }
+
+
+def _has_prospect(contact):
+    # Rows read through CONTACTS carry the annotation; a just-saved contact does not.
+    annotated = getattr(contact, "has_prospect", None)
+    return annotated if annotated is not None else contact.prospects.exists()
 
 
 def prospect_row(prospect):
