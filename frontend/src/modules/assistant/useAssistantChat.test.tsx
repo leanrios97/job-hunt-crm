@@ -254,6 +254,47 @@ describe('useAssistantChat', () => {
     expect(result.current.pending).toBe(false)
   })
 
+  it('shows the message of a turn that failed upstream with a non-2xx status', async () => {
+    mockFetch(jsonResponse({ detail: 'Could not reach the model service.', code: 'unavailable', mutated: false }, 503))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi', CONTEXT))
+    expect(result.current.messages[1].error).toBe('unavailable')
+    expect(result.current.pending).toBe(false)
+  })
+
+  it('refreshes what a turn changes when it ran but failed with a non-2xx status', async () => {
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    seedTurnDependents()
+    mockFetch(jsonResponse({ detail: 'overloaded', code: 'overloaded', mutated: false }, 503))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi', CONTEXT))
+    // The backend saved the message (conversations list) and any billed call (usage).
+    await waitFor(() => expect(invalidated(USAGE_SUMMARY)).toBe(true))
+    expect(invalidated(CONVERSATION_LIST)).toBe(true)
+    expect(invalidated(UNRELATED)).toBe(false)
+    expect(invalidate).not.toHaveBeenCalledWith()
+  })
+
+  it('refreshes everything when a turn that failed with a non-2xx status had written', async () => {
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    mockFetch(jsonResponse({ detail: 'boom', code: 'internal', mutated: true }, 500))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi', CONTEXT))
+    expect(invalidate).toHaveBeenCalledWith()
+  })
+
+  it('refreshes nothing when the request was rejected before the turn', async () => {
+    seedTurnDependents()
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    mockFetch(jsonResponse({ detail: 'busy', code: 'busy' }, 409))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi', CONTEXT))
+    expect(result.current.messages[1].error).toBe('busy')
+    expect(invalidated(USAGE_SUMMARY)).toBe(false)
+    expect(invalidated(CONVERSATION_LIST)).toBe(false)
+    expect(invalidate).not.toHaveBeenCalledWith()
+  })
+
   it('reports a network failure', async () => {
     mockFetch(new TypeError('Failed to fetch'))
     const { result } = renderChat()
@@ -377,8 +418,11 @@ describe('useAssistantChat', () => {
     [409, 'busy'],
     [415, 'forbidden'],
     [429, 'rate_limited'],
-    [503, 'not_configured'],
-    [500, 'api_error'],
+    [500, 'internal'],
+    [502, 'api_error'],
+    [503, 'unavailable'],
+    [504, 'timeout'],
+    [418, 'api_error'],
   ])('maps HTTP %i without a code to %s', async (status, code) => {
     mockFetch(new Response('<html>oops</html>', { status }))
     const { result } = renderChat()

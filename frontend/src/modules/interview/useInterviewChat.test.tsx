@@ -147,6 +147,28 @@ describe('useInterviewChat', () => {
     expect(result.current.pending).toBe(false)
   })
 
+  it('shows a turn that failed upstream with a non-2xx status, and refreshes what it saved', async () => {
+    for (const key of [interviewKeys.proposalList(SESSION, 'pending'), interviewKeys.sessions(), USAGE_SUMMARY, ['unrelated']]) qc.setQueryData(key, [])
+    mockFetch(jsonResponse({ detail: 'Could not reach the model service.', code: 'unavailable', mutated: false }, 503))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi'))
+    expect(reply(result)?.error).toBe('unavailable')
+    expect(result.current.pending).toBe(false)
+    // The backend saved the message and any billed call before failing.
+    expect(invalidated(interviewKeys.proposalList(SESSION, 'pending'))).toBe(true)
+    expect(invalidated(interviewKeys.session(SESSION))).toBe(true)
+    expect(invalidated(interviewKeys.sessions())).toBe(true)
+    expect(invalidated(USAGE_SUMMARY)).toBe(true)
+    expect(invalidated(['unrelated'])).toBe(false)
+  })
+
+  it('shows a proxy 503 without JSON as unavailable', async () => {
+    mockFetch(new Response('<html>Service Unavailable</html>', { status: 503 }))
+    const { result } = renderChat()
+    await act(() => result.current.send('Hi'))
+    expect(reply(result)?.error).toBe('unavailable')
+  })
+
   it('reports a stream that broke before done, and refetches the proposals it may have saved', async () => {
     qc.setQueryData(interviewKeys.proposalList(SESSION, 'pending'), [])
     mockFetch(events({ type: 'token', text: 'Half' }))

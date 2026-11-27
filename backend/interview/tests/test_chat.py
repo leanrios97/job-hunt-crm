@@ -14,7 +14,7 @@ from assistant import errors
 from assistant import service as assistant_service
 from assistant.leases import InMemoryLeases
 from assistant.graph import build_graph
-from assistant.llm import ModelTurn
+from assistant.llm import AssistantError, ModelTurn
 from assistant.service import KEEPALIVE, ChatService
 from interview import chat, tools
 from interview.models import ProfileProposal
@@ -287,6 +287,41 @@ def test_chat_streams_the_turn_as_sse(api, session, profile, use_interviewer, un
     assert events[0] == {"type": "status", "tool": "propose_profile_change"}
     assert events[1]["proposal"]["status"] == "pending"
     assert not Skill.objects.exists()
+
+
+class FailingModels(FakeModels):
+    """Scripted turns where an exception is raised instead of answered."""
+
+    def __call__(self, system, tool_defs):
+        answer = super().__call__(system, tool_defs)
+
+        def call_model(messages, on_text, allow_tools=True):
+            if isinstance(self.turns[0], Exception):
+                raise self.turns.pop(0)
+            return answer(messages, on_text, allow_tools)
+
+        return call_model
+
+
+UNREACHABLE = AssistantError(errors.UNAVAILABLE, "Could not reach the model service.")
+
+
+def test_chat_that_cannot_reach_the_model_is_a_503(api, session, use_interviewer, under_cap):
+    use_interviewer(interviewer(FailingModels(UNREACHABLE)))
+    response = api.post(chat_url(session.id), {"message": "I write Go"}, format="json", HTTP_ACCEPT="text/event-stream")
+    assert response.status_code == 503
+    assert json.loads(response.content) == {
+        "code": errors.UNAVAILABLE, "detail": "Could not reach the model service.", "mutated": False,
+    }
+
+
+def test_chat_failing_after_output_stays_in_the_stream(api, session, profile, use_interviewer, under_cap):
+    use_interviewer(interviewer(FailingModels(tool_turn("propose_profile_change", **PROPOSE_SKILL), UNREACHABLE)))
+    response = api.post(chat_url(session.id), {"message": "I write Go"}, format="json")
+    assert response.status_code == 200
+    events = parse_sse(response)
+    assert [e["type"] for e in events] == ["status", "proposal", "error", "done"]
+    assert events[2]["code"] == errors.UNAVAILABLE
 
 
 def test_chat_on_an_unknown_session_is_404(api, use_interviewer, under_cap, db):

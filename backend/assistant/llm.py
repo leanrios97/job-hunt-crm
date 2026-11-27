@@ -28,6 +28,10 @@ EFFORT = "medium"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 REQUEST_TIMEOUT_SECONDS = 110.0
 CONNECT_TIMEOUT_SECONDS = 10.0
+# The SDK's own default, pinned: with the connect timeout and its backoff, an unreachable
+# API fails within the chat view's PEEK_SECONDS, so it is answered with a 503 (a test
+# checks the budget). Retries still absorb a transient 529 or 5xx.
+MAX_RETRIES = 2
 HTTP_OVERLOADED = 529
 HTTP_SERVER_ERROR = 500
 CACHE = {"type": "ephemeral"}
@@ -70,7 +74,10 @@ class ModelTurn:
 def get_client():
     if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
         raise LLMNotConfigured("Set ANTHROPIC_API_KEY to enable the assistant.")
-    return anthropic.Anthropic(timeout=anthropic.Timeout(REQUEST_TIMEOUT_SECONDS, connect=CONNECT_TIMEOUT_SECONDS))
+    return anthropic.Anthropic(
+        timeout=anthropic.Timeout(REQUEST_TIMEOUT_SECONDS, connect=CONNECT_TIMEOUT_SECONDS),
+        max_retries=MAX_RETRIES,
+    )
 
 
 def request_params(messages, allow_tools=True, system=None, tool_defs=None):
@@ -247,10 +254,44 @@ def echoable(content):
     return head + content[last:]
 
 
+def _describe(exc, with_text):
+    """The exception's type and HTTP status, then every chained cause: the SDK's
+    "Connection error." alone hides the transport failure (DNS, TLS, refused connection)
+    that caused it. `with_text` adds each one's message, for a log line without traceback."""
+    parts = []
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        part = type(exc).__name__
+        status_code = getattr(exc, "status_code", None)
+        if status_code is not None:
+            part += f" (status {status_code})"
+        if with_text:
+            part += f": {exc}"
+        parts.append(part)
+        exc = exc.__cause__ or exc.__context__
+    return " <- ".join(parts)
+
+
+def _is_our_fault(exc):
+    """Failures nobody fixes by rewording the message: the service is down, unreachable or
+    misconfigured. Logged as errors with the traceback; rate limits and rejected requests
+    only warn."""
+    if isinstance(exc, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+        return True
+    if isinstance(exc, anthropic.APIStatusError):
+        return exc.status_code >= HTTP_SERVER_ERROR
+    return isinstance(exc, anthropic.APIConnectionError)
+
+
 def _to_assistant_error(exc):
     """Most specific first: the subclasses come before APIStatusError and the timeout
     before the connection error it extends."""
-    logger.warning("Anthropic API error: %s", exc)
+    if _is_our_fault(exc):
+        # The messages are in the traceback, the line only names the chain.
+        logger.error("Anthropic API error: %s", _describe(exc, with_text=False), exc_info=exc)
+    else:
+        logger.warning("Anthropic API error: %s", _describe(exc, with_text=True))
     if isinstance(exc, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
         return AssistantError(errors.AUTH, "The Anthropic API key was rejected.")
     if isinstance(exc, anthropic.RateLimitError):

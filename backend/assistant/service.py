@@ -288,7 +288,8 @@ class ChatService:
             # Release before announcing `done`, so the client's next message finds the
             # thread free.
             self._release(thread_id, token)
-            logger.info(
+            logger.log(
+                logging.WARNING if outcome.startswith("error:") else logging.INFO,
                 "assistant turn thread=%s outcome=%s duration=%.1fs steps=%d files=%d file_bytes=%d %s",
                 thread_id, outcome, time.monotonic() - started, steps, file_count, file_bytes,
                 " ".join(f"{name}={value}" for name, value in tokens.items()),

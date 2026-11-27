@@ -298,6 +298,19 @@ def test_turn_is_logged(caplog):
     line = next(r.getMessage() for r in caplog.records if "thread-xyz" in r.getMessage())
     for part in ("outcome=ok", "steps=1", "input_tokens=100", "output_tokens=7", "duration="):
         assert part in line
+    record = next(r for r in caplog.records if "thread-xyz" in r.getMessage())
+    assert record.levelname == "INFO"
+
+
+def test_a_failed_turn_is_logged_as_a_warning(caplog):
+    chat = service(Model(AssistantError(errors.UNAVAILABLE, "Could not reach the model service.")))
+    with caplog.at_level(logging.INFO, logger="assistant.service"):
+        stream = chat.stream("thread-down", "hi", CONTEXT)
+        list(stream)
+        stream.worker.join(5)
+    record = next(r for r in caplog.records if "thread-down" in r.getMessage())
+    assert "outcome=error:unavailable" in record.getMessage()
+    assert record.levelname == "WARNING"
 
 
 def test_history_survives_a_new_sqlite_checkpointer(tmp_path):

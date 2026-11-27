@@ -198,6 +198,65 @@ def test_api_errors_are_mapped(error, code):
     assert str(excinfo.value)
 
 
+def connection_error_from(cause):
+    """An APIConnectionError raised the way the SDK does: from the transport error."""
+    try:
+        raise anthropic.APIConnectionError(request=REQUEST) from cause
+    except anthropic.APIConnectionError as exc:
+        return exc
+
+
+def test_a_connection_error_logs_its_real_cause(caplog):
+    cause = httpx2.ConnectError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+    call_model = llm.make_call_model(FakeClient(error=connection_error_from(cause)))
+    with caplog.at_level("WARNING", logger="assistant.llm"), pytest.raises(llm.AssistantError):
+        call_model([], lambda _: None)
+    [record] = caplog.records
+    assert record.levelname == "ERROR"
+    # The message names the chain; its text is in the traceback, once.
+    assert record.getMessage() == "Anthropic API error: APIConnectionError <- ConnectError"
+    assert record.exc_info is not None
+    assert caplog.text.count("CERTIFICATE_VERIFY_FAILED") == 1
+
+
+def test_a_server_error_logs_its_status_code(caplog):
+    call_model = llm.make_call_model(FakeClient(error=status_error(anthropic.InternalServerError, 500)))
+    with caplog.at_level("WARNING", logger="assistant.llm"), pytest.raises(llm.AssistantError):
+        call_model([], lambda _: None)
+    [record] = caplog.records
+    assert record.getMessage() == "Anthropic API error: InternalServerError (status 500)"
+    assert caplog.text.count("boom") == 1
+
+
+def test_a_warning_has_the_error_text_and_no_traceback(caplog):
+    call_model = llm.make_call_model(FakeClient(error=status_error(anthropic.RateLimitError, 429)))
+    with caplog.at_level("WARNING", logger="assistant.llm"), pytest.raises(llm.AssistantError):
+        call_model([], lambda _: None)
+    [record] = caplog.records
+    assert record.getMessage() == "Anthropic API error: RateLimitError (status 429): boom"
+    assert record.exc_info is None
+
+
+@pytest.mark.parametrize(
+    ("error", "level"),
+    [
+        (status_error(anthropic.AuthenticationError, 401), "ERROR"),
+        (status_error(anthropic.InternalServerError, 500), "ERROR"),
+        (status_error(anthropic.APIStatusError, 529), "ERROR"),
+        (anthropic.APITimeoutError(request=REQUEST), "ERROR"),
+        (status_error(anthropic.RateLimitError, 429), "WARNING"),
+        (status_error(anthropic.BadRequestError, 400), "WARNING"),
+    ],
+)
+def test_api_errors_are_logged_with_their_type(caplog, error, level):
+    call_model = llm.make_call_model(FakeClient(error=error))
+    with caplog.at_level("WARNING", logger="assistant.llm"), pytest.raises(llm.AssistantError):
+        call_model([], lambda _: None)
+    [record] = caplog.records
+    assert record.levelname == level
+    assert type(error).__name__ in record.getMessage()
+
+
 def test_get_client_requires_a_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
@@ -207,7 +266,23 @@ def test_get_client_requires_a_key(monkeypatch):
 
 def test_get_client_with_a_key(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    assert isinstance(llm.get_client(), anthropic.Anthropic)
+    client = llm.get_client()
+    assert isinstance(client, anthropic.Anthropic)
+    assert client.max_retries == llm.MAX_RETRIES
+    assert client.timeout.connect == llm.CONNECT_TIMEOUT_SECONDS
+
+
+def test_an_unreachable_model_fails_inside_the_chat_view_peek_window():
+    # Every attempt hits the connect timeout, with the SDK's backoff between attempts
+    # (no Retry-After without a response). The view must see that failure before it
+    # commits to a 200 stream.
+    from anthropic._constants import INITIAL_RETRY_DELAY, MAX_RETRY_DELAY
+
+    from assistant import views
+
+    backoff = sum(min(INITIAL_RETRY_DELAY * 2**n, MAX_RETRY_DELAY) for n in range(llm.MAX_RETRIES))
+    worst = (llm.MAX_RETRIES + 1) * llm.CONNECT_TIMEOUT_SECONDS + backoff
+    assert worst < views.PEEK_SECONDS
 
 
 def test_call_model_reports_token_usage():

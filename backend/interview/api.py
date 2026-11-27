@@ -53,8 +53,10 @@ class InterviewSessionViewSet(
         """Run one interview turn and stream it as Server-Sent Events.
 
         Same contract as /api/assistant/chat/ (status, token, error, done, keepalive
-        comments; JSON errors with a `code` before the stream starts), plus `proposal`
-        (a proposal was created) and `phase` (the interview moved on).
+        comments; JSON errors with a `code` before the stream starts, and a turn that
+        failed before any output answered as JSON with an HTTP status and `mutated`, see
+        assistant.views.turn_response), plus `proposal` (a proposal was created) and
+        `phase` (the interview moved on), which count as output.
         """
         refused = assistant_views.refuse(request)
         if refused is not None:
@@ -81,7 +83,7 @@ class InterviewSessionViewSet(
             events = interviewer.stream(session, data["message"], data["language"], references)
         except TurnRejected as exc:
             return Response({"detail": str(exc), "code": exc.code}, status=exc.status)
-        return assistant_views.event_stream(events)
+        return assistant_views.turn_response(events)
 
     @action(detail=True, methods=["get"])
     def messages(self, request, pk=None):

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { invalidateFor } from '../../shared/api'
-import { errorCodeForResponse, type ErrorCode } from './model/errors'
+import { failureForResponse, type ErrorCode } from './model/errors'
 import { readSseStream, type AssistantEvent } from './model/sse'
 import type { PageContext } from './usePageContext'
 
@@ -148,7 +148,10 @@ export function useAssistantChat() {
           signal: controller.signal,
         })
         if (!response.ok || !response.body) {
-          fail(await errorCodeForResponse(response))
+          const failure = await failureForResponse(response)
+          fail(failure.code)
+          // A turn that failed before any output: it ran, so refresh what it changed.
+          if (failure.mutated !== undefined) refresh(failure.mutated)
           return
         }
         started = true

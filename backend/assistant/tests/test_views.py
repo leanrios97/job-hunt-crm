@@ -1,12 +1,13 @@
 """POST /api/assistant/chat/: validation, configuration errors and the SSE stream."""
 
 import json
+import time
 import uuid
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
-from assistant import errors, views
+from assistant import errors, llm, views
 from assistant import service as service_module
 from assistant.graph import build_graph
 from assistant.llm import ModelTurn
@@ -208,6 +209,195 @@ def test_busy_turns_are_rejected(api, monkeypatch, status):
     response = post(api, body())
     assert response.status_code == status
     assert response.json()["code"] == errors.BUSY
+
+
+# --- Turns that fail before any output --------------------------------------
+
+
+def stream_of(*events):
+    """A service whose turn yields exactly these events."""
+    return type("S", (), {"stream": lambda self, *a: iter(events)})()
+
+
+def error_event(code):
+    return {"type": "error", "code": code, "message": "diagnostic"}
+
+
+@pytest.mark.parametrize(
+    ("code", "status"),
+    [
+        (errors.UNAVAILABLE, 503),
+        (errors.OVERLOADED, 503),
+        (errors.AUTH, 503),
+        (errors.RATE_LIMITED, 429),
+        (errors.API_ERROR, 502),
+        (errors.TIMEOUT, 504),
+        (errors.INTERNAL, 500),
+    ],
+)
+def test_an_upstream_failure_before_any_output_gets_its_http_status(api, monkeypatch, code, status):
+    monkeypatch.setattr(views, "get_service", lambda: stream_of(error_event(code), {"type": "done", "mutated": False}))
+    response = post(api, body(), HTTP_ACCEPT=BROWSER_ACCEPT)
+    assert response.status_code == status
+    # Same code as the SSE error event, so the UI shows the same translated message.
+    assert json.loads(response.content) == {"code": code, "detail": "diagnostic", "mutated": False}
+
+
+def test_a_failed_turn_tells_whether_it_wrote(api, monkeypatch):
+    monkeypatch.setattr(
+        views, "get_service", lambda: stream_of(error_event(errors.UNAVAILABLE), {"type": "done", "mutated": True})
+    )
+    response = post(api, body())
+    assert response.status_code == 503
+    assert response.json()["mutated"] is True
+
+
+def test_a_real_connection_failure_is_a_503(api, use_service):
+    def call_model(messages, on_text, allow_tools=True):
+        raise llm.AssistantError(errors.UNAVAILABLE, "Could not reach the model service.")
+
+    use_service(ChatService(build_graph(call_model, checkpointer=InMemorySaver())))
+    response = post(api, body())
+    assert response.status_code == 503
+    assert response.json() == {
+        "code": errors.UNAVAILABLE, "detail": "Could not reach the model service.", "mutated": False,
+    }
+
+
+def test_an_error_that_is_not_a_failure_stays_in_the_stream(api, monkeypatch):
+    # The turn worked but the conversation is full: the UI handles it as an event.
+    events = (error_event(errors.THREAD_TOO_LONG), {"type": "done", "mutated": False})
+    monkeypatch.setattr(views, "get_service", lambda: stream_of(*events))
+    response = post(api, body())
+    assert response.status_code == 200
+    assert parse_sse(response) == list(events)
+
+
+def test_a_failure_after_output_stays_in_the_stream(api, monkeypatch):
+    # The 200 is already on the wire once something was streamed.
+    events = ({"type": "status", "tool": "list_companies"}, error_event(errors.UNAVAILABLE), {"type": "done", "mutated": False})
+    monkeypatch.setattr(views, "get_service", lambda: stream_of(*events))
+    response = post(api, body())
+    assert response.status_code == 200
+    assert parse_sse(response) == list(events)
+
+
+def test_keepalives_inside_the_peek_window_do_not_commit_to_the_stream(api, monkeypatch):
+    # The SDK may still be retrying: a failure that comes a few keepalives later is a 503.
+    events = (KEEPALIVE, KEEPALIVE, error_event(errors.UNAVAILABLE), {"type": "done", "mutated": False})
+    monkeypatch.setattr(views, "get_service", lambda: stream_of(*events))
+    assert post(api, body()).status_code == 503
+
+
+def test_a_keepalive_after_the_peek_window_commits_to_the_stream(api, monkeypatch):
+    # The model is still thinking: the stream starts with the keepalive.
+    monkeypatch.setattr(views, "PEEK_SECONDS", 0)
+    events = (KEEPALIVE, error_event(errors.UNAVAILABLE), {"type": "done", "mutated": False})
+    monkeypatch.setattr(views, "get_service", lambda: stream_of(*events))
+    response = post(api, body())
+    assert response.status_code == 200
+    raw = b"".join(response.streaming_content).decode()
+    assert raw.startswith(": keepalive\n\n")
+    assert '"code": "unavailable"' in raw
+
+
+def test_a_keepalive_between_a_failure_and_done_keeps_the_error_status(api, monkeypatch):
+    monkeypatch.setattr(views, "PEEK_SECONDS", 0)
+    events = (error_event(errors.UNAVAILABLE), KEEPALIVE, {"type": "done", "mutated": True})
+    monkeypatch.setattr(views, "get_service", lambda: stream_of(*events))
+    response = post(api, body())
+    assert response.status_code == 503
+    assert response.json() == {"code": errors.UNAVAILABLE, "detail": "diagnostic", "mutated": True}
+
+
+class ClosableStream:
+    """A turn's events with a close() that records it, like TurnStream."""
+
+    def __init__(self, events):
+        self._events = iter(events)
+        self.closed = False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        event = next(self._events)
+        if isinstance(event, Exception):
+            raise event
+        return event
+
+    def close(self):
+        self.closed = True
+
+
+def serve(monkeypatch, stream):
+    monkeypatch.setattr(views, "get_service", lambda: type("S", (), {"stream": lambda self, *a: stream})())
+
+
+def test_a_turn_whose_events_break_while_peeking_is_closed(api, monkeypatch):
+    stream = ClosableStream([RuntimeError("queue broke")])
+    serve(monkeypatch, stream)
+    api.raise_request_exception = False
+    assert post(api, body()).status_code == 500
+    assert stream.closed
+
+
+def test_closing_a_streamed_response_closes_the_turn_after_the_peek(api, monkeypatch):
+    stream = ClosableStream([{"type": "token", "text": "Hi"}, {"type": "done", "mutated": False}])
+    serve(monkeypatch, stream)
+    response = post(api, body())
+    assert response.status_code == 200
+    response.close()
+    assert stream.closed
+
+
+def slow_failure(seconds):
+    def call_model(messages, on_text, allow_tools=True):
+        time.sleep(seconds)  # the SDK retrying a connection that never opens
+        raise llm.AssistantError(errors.UNAVAILABLE, "Could not reach the model service.")
+
+    return call_model
+
+
+def test_a_failure_slower_than_a_keepalive_is_still_a_503(api, use_service):
+    graph = build_graph(slow_failure(0.3), checkpointer=InMemorySaver())
+    use_service(ChatService(graph, keepalive_seconds=0.05))
+    response = post(api, body())
+    assert response.status_code == 503
+    assert response.json()["code"] == errors.UNAVAILABLE
+
+
+def test_a_failure_slower_than_the_peek_window_is_streamed(api, use_service, monkeypatch):
+    monkeypatch.setattr(views, "PEEK_SECONDS", 0.1)
+    graph = build_graph(slow_failure(0.5), checkpointer=InMemorySaver())
+    use_service(ChatService(graph, keepalive_seconds=0.05))
+    response = post(api, body())
+    assert response.status_code == 200
+    raw = b"".join(response.streaming_content).decode()
+    assert raw.startswith(": keepalive\n\n")
+    assert raw.endswith('event: done\ndata: {"type": "done", "mutated": false}\n\n')
+    assert 'event: error\ndata: {"type": "error", "code": "unavailable"' in raw
+
+
+def test_a_turn_that_failed_before_output_is_closed(api, monkeypatch):
+    class Stream:
+        closed = False
+
+        def __init__(self):
+            self._events = iter([error_event(errors.UNAVAILABLE), {"type": "done", "mutated": False}])
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            return next(self._events)
+
+        def close(self):
+            Stream.closed = True
+
+    monkeypatch.setattr(views, "get_service", lambda: type("S", (), {"stream": lambda self, *a: Stream()})())
+    assert post(api, body()).status_code == 503
+    assert Stream.closed
 
 
 # --- Stream details ---------------------------------------------------------
