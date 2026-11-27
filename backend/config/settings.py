@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from config.secret_key import validate_secret_key
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -15,10 +17,7 @@ def env_list(name, default):
 # "production" (Docker, real data) or "development" (local db.sqlite3 with demo data).
 APP_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-local-only-change-me-if-you-ever-deploy-this",
-)
+SECRET_KEY = validate_secret_key(os.environ.get("DJANGO_SECRET_KEY"), APP_ENV)
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
 CSRF_TRUSTED_ORIGINS = env_list(

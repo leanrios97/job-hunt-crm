@@ -45,9 +45,12 @@ uv run --directory backend python manage.py loaddata demo
 Requirements: Docker with Compose v2.
 
 ```bash
-cp .env.example .env     # optional: every variable has a default
+cp .env.example .env     # then set DJANGO_SECRET_KEY in it (required, see below)
+python -c "import secrets; print(secrets.token_urlsafe(50))"   # paste the output as DJANGO_SECRET_KEY
 docker compose up -d --build
 ```
+
+`DJANGO_SECRET_KEY` is the only required variable. It must live in the root `.env` (next to `docker-compose.yml`), not in `backend/.env`: compose's `environment:` block takes precedence over `env_file`, and the `backup` service does not read `backend/.env`. Without it, `docker compose` refuses to start; with a placeholder, `django-insecure-...` or shorter-than-50-character value, the backend refuses to start (`DJANGO_ENV=production`). Changing it later only logs you out of the Django admin.
 
 Open <http://localhost:8080> (host port is `FRONTEND_PORT`, default `8080`).
 
@@ -138,13 +141,13 @@ uv run --directory backend python manage.py fetch_opportunities --if-due   # onl
 
 ## Configuration
 
-All variables are optional. In Docker, put non-secret values in the root `.env` (see `.env.example`) and secrets in `backend/.env`. Variables read at startup need a restart of the backend **and** the scheduler.
+All variables are optional. In Docker, put non-secret values in the root `.env` (see `.env.example`) and secrets in `backend/.env`. `DJANGO_SECRET_KEY` is the exception: it is required in Docker and goes in the root `.env`. Variables read at startup need a restart of the backend **and** the scheduler.
 
 ### Core
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `DJANGO_SECRET_KEY` | insecure placeholder | Django secret key. Set a long random value if the app ever leaves your machine. |
+| `DJANGO_SECRET_KEY` | insecure placeholder locally; **required** in Docker | Django secret key. In production (`DJANGO_ENV=production`) the backend refuses to start if it is missing, a published placeholder, starts with `django-insecure-`, or is shorter than 50 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(50))"`. |
 | `DJANGO_DEBUG` | `1` locally, `0` in Docker | Debug mode. |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` (Docker adds `backend`) | Allowed `Host` headers. |
 | `CSRF_TRUSTED_ORIGINS` | `http://localhost:8080,http://127.0.0.1:8080` | Must include the URL you open in the browser, or admin logins fail. |
