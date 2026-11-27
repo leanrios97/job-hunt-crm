@@ -21,7 +21,13 @@ Stack: Django 5 + Django REST Framework + SQLite (Python 3.12, managed with [uv]
 
 ## Why this project exists
 
-<!-- TODO(owner): why this project exists -->
+It started as a single dashboard to keep track of where I had applied. After enough applications across LinkedIn and job boards, I lost track of who I had written to, what I had sent and which threads were waiting on me. The core problem was organization, not volume.
+
+The dashboard grew into a pipeline, then into contacts, follow-up reminders and outreach to companies that had not published a posting. Once the data lived in one place, an AI assistant became useful: it has the context of each application, so it can help draft emails and messages, or tailor a CV variant to a specific offer, instead of starting from a blank page every time.
+
+Using it also changed how I search. Recording why each posting was dismissed showed that most of the offers I was discarding failed on hard requirements (language level, years of experience, location) rather than on skills or stack. On job boards, location was the most common blocker. That turned the inbox from "read everything" into explicit filters, and made it clear where effort pays off.
+
+It runs locally, without authentication, on purpose: it was built as a personal tool for one user on one machine, not as a product. The AI features are optional and exist to reduce friction, not to automate the search away.
 
 ## Try it with demo data
 
@@ -45,6 +51,8 @@ uv run --directory backend python manage.py loaddata demo
 Requirements: Docker with Compose v2.
 
 ```bash
+git clone https://github.com/leanrios97/job-hunt-crm.git
+cd job-hunt-crm
 cp .env.example .env     # then set DJANGO_SECRET_KEY in it (required, see below)
 python -c "import secrets; print(secrets.token_urlsafe(50))"   # paste the output as DJANGO_SECRET_KEY
 docker compose up -d --build
