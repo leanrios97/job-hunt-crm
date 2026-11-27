@@ -429,6 +429,10 @@
       "recruiter": "Recruiter / talent",
       "other": "Other"
     },
+    "contacted": "Contacted",
+    "contactedYes": "Contacted",
+    "contactedNo": "Not contacted yet",
+    "outreach": "Outreach",
     "roleTitle": "Role / title",
     "noCompany": "No company (e.g. agency recruiter)",
     "save": "Save contact",

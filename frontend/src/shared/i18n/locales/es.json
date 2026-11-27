@@ -429,6 +429,10 @@
       "recruiter": "Reclutamiento / talento",
       "other": "Otro"
     },
+    "contacted": "Contactado",
+    "contactedYes": "Contactado",
+    "contactedNo": "Sin contactar",
+    "outreach": "Prospección",
     "roleTitle": "Cargo / título",
     "noCompany": "Sin empresa (p. ej., reclutador de agencia)",
     "save": "Guardar contacto",
