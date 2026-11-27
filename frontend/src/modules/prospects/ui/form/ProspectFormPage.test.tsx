@@ -27,6 +27,8 @@ const contact = (id: number, full_name: string, companyId: number | null, compan
   company_name,
   full_name,
   role: '',
+  level: '',
+  has_prospect: false,
   email: '',
   phone: '',
   linkedin_url: '',

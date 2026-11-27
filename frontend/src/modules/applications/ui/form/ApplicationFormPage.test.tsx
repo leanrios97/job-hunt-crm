@@ -33,6 +33,8 @@ function makeContact(overrides: Partial<Contact>): Contact {
     company_name: null,
     full_name: 'Someone',
     role: '',
+    level: '',
+    has_prospect: false,
     email: '',
     phone: '',
     linkedin_url: '',

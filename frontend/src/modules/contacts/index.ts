@@ -2,7 +2,8 @@
 import './keys' // registers what contact reads derive from
 
 export { contacts, useContactActivity } from './hooks'
-export type { Contact, ContactActivity } from './model/types'
+export { CONTACT_LEVELS } from './model/types'
+export type { Contact, ContactActivity, ContactLevel } from './model/types'
 export { ContactForm } from './ui/ContactForm'
 export { ContactsPage } from './ui/ContactsPage'
 export { ContactsPicker, type PickerContact } from './ui/ContactsPicker'

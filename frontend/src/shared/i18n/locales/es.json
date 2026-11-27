@@ -419,6 +419,16 @@
     "dataApplications": "Quién tiene mis datos: postulaciones",
     "dataEvents": "Quién tiene mis datos: eventos",
     "noEvents": "No hay eventos registrados con este contacto.",
+    "level": "Nivel",
+    "levelNotSet": "Sin definir",
+    "levels": {
+      "founder": "Fundador/a",
+      "c_level": "Alta dirección (C-level)",
+      "eng_leader": "Líder de ingeniería",
+      "tech_lead": "Líder técnico",
+      "recruiter": "Reclutamiento / talento",
+      "other": "Otro"
+    },
     "roleTitle": "Cargo / título",
     "noCompany": "Sin empresa (p. ej., reclutador de agencia)",
     "save": "Guardar contacto",

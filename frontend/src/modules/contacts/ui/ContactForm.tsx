@@ -4,7 +4,7 @@ import { validationError } from '../../../shared/api/fieldErrors'
 import { ALL } from '../../../shared/api'
 import { companies } from '../../companies'
 import { contacts } from '../hooks'
-import type { Contact } from '../model/types'
+import { CONTACT_LEVELS, type Contact, type ContactLevel } from '../model/types'
 import { ErrorMessage, SelectField, TextAreaField, TextField } from '../../../shared/ui'
 
 export function ContactForm({ contact, onSaved }: { contact?: Contact; onSaved?: (c: Contact) => void }) {
@@ -14,6 +14,7 @@ export function ContactForm({ contact, onSaved }: { contact?: Contact; onSaved?:
   const [form, setForm] = useState({
     full_name: contact?.full_name ?? '',
     role: contact?.role ?? '',
+    level: (contact?.level ?? '') as ContactLevel | '',
     company: contact?.company ? String(contact.company) : '',
     email: contact?.email ?? '',
     phone: contact?.phone ?? '',
@@ -33,6 +34,13 @@ export function ContactForm({ contact, onSaved }: { contact?: Contact; onSaved?:
     <form onSubmit={submit} className="grid gap-3 md:grid-cols-2">
       <TextField label={t('common.fullName')} required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
       <TextField label={t('contacts.roleTitle')} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} />
+      <SelectField
+        label={t('contacts.level')}
+        emptyLabel={t('contacts.levelNotSet')}
+        options={CONTACT_LEVELS.map((level) => ({ value: level, label: t(`contacts.levels.${level}`) }))}
+        value={form.level}
+        onChange={(e) => setForm({ ...form, level: e.target.value as ContactLevel | '' })}
+      />
       <SelectField
         label={t('common.company')}
         emptyLabel={t('contacts.noCompany')}

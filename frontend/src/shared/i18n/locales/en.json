@@ -419,6 +419,16 @@
     "dataApplications": "Who has my data: applications",
     "dataEvents": "Who has my data: events",
     "noEvents": "No events logged with this contact.",
+    "level": "Level",
+    "levelNotSet": "Not set",
+    "levels": {
+      "founder": "Founder",
+      "c_level": "C-level",
+      "eng_leader": "Engineering leader",
+      "tech_lead": "Tech lead",
+      "recruiter": "Recruiter / talent",
+      "other": "Other"
+    },
     "roleTitle": "Role / title",
     "noCompany": "No company (e.g. agency recruiter)",
     "save": "Save contact",
