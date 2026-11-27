@@ -3,6 +3,7 @@ import './keys' // registers what contact reads derive from
 
 export { contacts, useContactActivity } from './hooks'
 export { CONTACT_LEVELS } from './model/types'
+export { newProspectPath } from './model/links'
 export type { Contact, ContactActivity, ContactLevel } from './model/types'
 export { ContactForm } from './ui/ContactForm'
 export { ContactsPage } from './ui/ContactsPage'

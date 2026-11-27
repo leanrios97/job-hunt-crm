@@ -103,6 +103,17 @@ describe('ProspectFormPage', () => {
     })
   })
 
+  it('starts from the company and contact given in the URL', async () => {
+    const user = userEvent.setup()
+    const router = renderAt('/prospects/new?company=10&contact=20')
+    await waitForOption(user, await screen.findByRole('combobox', { name: 'Company' }), 'Initech Labs')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Contact' })).toHaveTextContent('Jane Doe'))
+    expect(screen.getByRole('combobox', { name: 'Company' })).toHaveTextContent('Initech Labs')
+    await user.click(screen.getByRole('button', { name: 'Save prospect' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/prospects/9'))
+    expect(writes()[0][2]).toMatchObject({ company: 10, contact: 20 })
+  })
+
   it("groups the selected company's contacts first", async () => {
     const user = userEvent.setup()
     renderAt('/prospects/new')

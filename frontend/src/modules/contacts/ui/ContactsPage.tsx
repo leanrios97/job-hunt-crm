@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ALL } from '../../../shared/api'
 import { companies } from '../../companies'
 import { contacts } from '../hooks'
+import { newProspectPath } from '../model/links'
 import { CONTACT_LEVELS } from '../model/types'
 import { Card, Empty, ErrorMessage, FilterBar, MultiSelect, TableSkeleton, PageHeader, Pagination, SelectField, SortHeader, type FilterChip } from '../../../shared/ui'
 import { toggleOrdering, useDebouncedFilter, useUrlFilters } from '../../../shared/lib'
@@ -126,7 +127,15 @@ export function ContactsPage() {
                     <td>{c.company_name ?? '—'}</td>
                     {show.email && <td>{c.email ? <a className="btn-link" href={`mailto:${c.email}`}>{c.email}</a> : '—'}</td>}
                     {show.phone && <td className="whitespace-nowrap">{c.phone || '—'}</td>}
-                    <td className="whitespace-nowrap">{c.has_prospect ? t('contacts.contactedYes') : '—'}</td>
+                    <td className="whitespace-nowrap">
+                      {c.has_prospect ? (
+                        t('contacts.contactedYes')
+                      ) : (
+                        <Link className="btn-link" to={newProspectPath(c)}>
+                          {t('contacts.createProspect')}
+                        </Link>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

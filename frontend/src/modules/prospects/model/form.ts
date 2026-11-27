@@ -27,6 +27,17 @@ export const EMPTY_PROSPECT_FORM: ProspectFormState = {
   next_action_due: '',
 }
 
+const ID = /^[1-9]\d*$/
+
+/** A new prospect's form, with the company and contact given as `?company=&contact=` ids. */
+export function newProspectForm(params: URLSearchParams): ProspectFormState {
+  const id = (key: string) => {
+    const value = params.get(key) ?? ''
+    return ID.test(value) ? value : ''
+  }
+  return { ...EMPTY_PROSPECT_FORM, company: id('company'), contact: id('contact') }
+}
+
 export function fromProspect(p: Prospect): ProspectFormState {
   return {
     company: String(p.company),

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useConfirm } from '../shared/ui/useConfirm'
-import { useNavigate, useParams } from 'react-router'
-import { ContactForm, contacts, useContactActivity } from '../modules/contacts'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ContactForm, contacts, newProspectPath, useContactActivity } from '../modules/contacts'
 import { ApplicationsTable, EventList } from '../modules/applications'
 import { Card, Empty, ErrorMessage, DetailSkeleton, PageHeader } from '../shared/ui'
 import { LinkedConversations } from '../modules/conversations'
@@ -30,10 +30,14 @@ export function ContactDetailPage() {
           </>
         }
         actions={
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() =>
+          <>
+            <Link className="btn" to={newProspectPath(contact)}>
+              {t('contacts.createProspect')}
+            </Link>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() =>
                 void confirm({
                   title: t('contacts.deleteConfirm'),
                   confirmLabel: t('confirm.delete'),
@@ -41,9 +45,10 @@ export function ContactDetailPage() {
                   onConfirm: () => remove.mutateAsync(id).then(() => navigate('/contacts')),
                 })
               }
-          >
-            {t('common.delete')}
-          </button>
+            >
+              {t('common.delete')}
+            </button>
+          </>
         }
       />
       <div className="grid gap-4 lg:grid-cols-2">

@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { ALL, fieldErrors, validationError } from '../../../../shared/api'
 import { NEXT_STEP_MAX_LENGTH } from '../../../../shared/lib'
 import { Card, DetailSkeleton, ErrorMessage, PageHeader, SelectField, TextAreaField, TextField } from '../../../../shared/ui'
 import { companies, QuickAddCompany } from '../../../companies'
 import { useProspect, useSaveProspect } from '../../hooks'
 import { contacts } from '../../../contacts'
-import { EMPTY_PROSPECT_FORM, formLocks, fromProspect, toProspectPayload, type ProspectFormState } from '../../model/form'
+import { formLocks, fromProspect, newProspectForm, toProspectPayload, type ProspectFormState } from '../../model/form'
 import {
   PROSPECT_CHANNELS,
   PROSPECT_LANGUAGES,
@@ -36,7 +36,9 @@ function ProspectForm({ id, existing }: { id?: number; existing?: Prospect }) {
   const { data: companyList } = companies.useList(ALL)
   const { data: contactList } = contacts.useList(ALL)
   const save = useSaveProspect()
-  const [form, setForm] = useState<ProspectFormState>(() => (existing ? fromProspect(existing) : EMPTY_PROSPECT_FORM))
+  // A new prospect can start from a contact (`?company=&contact=`, e.g. from the contacts list).
+  const [searchParams] = useSearchParams()
+  const [form, setForm] = useState<ProspectFormState>(() => (existing ? fromProspect(existing) : newProspectForm(searchParams)))
   const errors = fieldErrors(save.error)
   const { companyLocked, closed } = formLocks(existing)
 

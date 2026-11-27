@@ -151,6 +151,14 @@ describe('ContactsPage decision makers', () => {
     expect(within(bruno).queryByText('Contacted')).not.toBeInTheDocument()
   })
 
+  it('offers to create a prospect only for contacts nobody reached yet', async () => {
+    renderPage()
+    const ana = (await screen.findByRole('link', { name: 'Ana Torres' })).closest('tr')!
+    const bruno = screen.getByRole('link', { name: 'Bruno Díaz' }).closest('tr')!
+    expect(within(ana).queryByRole('link', { name: 'Create prospect' })).not.toBeInTheDocument()
+    expect(within(bruno).getByRole('link', { name: 'Create prospect' })).toHaveAttribute('href', '/prospects/new?contact=2')
+  })
+
   it('sorts by level', async () => {
     const user = userEvent.setup()
     renderPage()
