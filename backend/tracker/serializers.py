@@ -35,19 +35,27 @@ class CompanySerializer(serializers.ModelSerializer):
 
 class ContactSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="company.name", read_only=True, default=None)
+    # Whether any prospect (open or closed) targets this person.
+    has_prospect = serializers.SerializerMethodField()
 
     class Meta:
         model = Contact
         fields = [
-            "id", "company", "company_name", "full_name", "role", "email", "phone",
-            "linkedin_url", "notes", "created_at", "updated_at",
+            "id", "company", "company_name", "full_name", "role", "level", "email", "phone",
+            "linkedin_url", "notes", "has_prospect", "created_at", "updated_at",
         ]
+
+    def get_has_prospect(self, contact):
+        # Listings carry the annotation (repositories.contact_queryset); a freshly
+        # created or updated instance does not, so fall back to one query.
+        annotated = getattr(contact, "has_prospect", None)
+        return annotated if annotated is not None else contact.prospects.exists()
 
 
 class ContactSummarySerializer(serializers.ModelSerializer):
     class Meta:
         model = Contact
-        fields = ["id", "full_name", "role", "email"]
+        fields = ["id", "full_name", "role", "level", "email"]
 
 
 # --- Catalogs (Settings) ----------------------------------------------------

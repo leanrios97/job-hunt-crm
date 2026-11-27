@@ -15,6 +15,12 @@ from .models import (
 )
 
 
+def csv_values(data, name, value):
+    """Every value of a repeated and/or comma-separated query param (`?x=a&x=b,c`)."""
+    raw = data.getlist(name) if hasattr(data, "getlist") else [value]
+    return [item for chunk in raw for item in chunk.split(",") if item]
+
+
 class JobApplicationFilter(filters.FilterSet):
     # Accepts `?status=a&status=b` as well as `?status=a,b` (catalog keys).
     status = filters.CharFilter(method="filter_status")
@@ -62,8 +68,7 @@ class JobApplicationFilter(filters.FilterSet):
     def filter_status(self, queryset, name, value):
         # Read every repeated `status` param, each possibly comma separated. Unknown keys
         # simply match nothing.
-        raw = self.data.getlist(name) if hasattr(self.data, "getlist") else [value]
-        statuses = [s for item in raw for s in item.split(",") if s]
+        statuses = csv_values(self.data, name, value)
         if not statuses:
             return queryset
         return queryset.filter(status__in=statuses)
@@ -98,9 +103,20 @@ class JobApplicationFilter(filters.FilterSet):
 
 
 class ContactFilter(filters.FilterSet):
+    # Accepts `?level=a&level=b` as well as `?level=a,b`; unknown keys match nothing.
+    level = filters.CharFilter(method="filter_level")
+    # Contacted = targeted by at least one prospect (the `has_prospect` annotation).
+    contacted = filters.BooleanFilter(field_name="has_prospect")
+
     class Meta:
         model = Contact
         fields = ["company"]
+
+    def filter_level(self, queryset, name, value):
+        levels = csv_values(self.data, name, value)
+        if not levels:
+            return queryset
+        return queryset.filter(level__in=levels)
 
 
 class ApplicationEventFilter(filters.FilterSet):

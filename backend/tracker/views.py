@@ -73,7 +73,7 @@ class ContactViewSet(viewsets.ModelViewSet):
     serializer_class = ContactSerializer
     filterset_class = ContactFilter
     search_fields = ["full_name", "email", "role", "company__name"]
-    ordering_fields = ["full_name", "created_at", "company__name"]
+    ordering_fields = ["full_name", "level", "created_at", "company__name"]
 
     @action(detail=True, methods=["get"])
     def activity(self, request, pk=None):

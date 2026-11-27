@@ -5,7 +5,7 @@ stays next to the Notification model.
 """
 
 from django.db import transaction
-from django.db.models import Count, Max, Prefetch, Q
+from django.db.models import Count, Exists, Max, OuterRef, Prefetch, Q
 from django.db.models.functions import TruncWeek
 from django.utils import timezone
 
@@ -38,7 +38,10 @@ def company_queryset():
 
 
 def contact_queryset():
-    return Contact.objects.select_related("company")
+    # `has_prospect` feeds the serializer and the `contacted` filter in one query.
+    return Contact.objects.select_related("company").annotate(
+        has_prospect=Exists(Prospect.objects.filter(contact=OuterRef("pk")))
+    )
 
 
 def application_queryset():
