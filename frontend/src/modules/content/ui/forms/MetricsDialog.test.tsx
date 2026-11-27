@@ -6,7 +6,7 @@ import { makeSnapshot, mockApi, renderContent } from '../../testing'
 import { MetricsDialog } from './MetricsDialog'
 
 const variantId = 1
-const renderDialog = () => renderContent(<MetricsDialog variantId={variantId} label="Reel de n8n · @leandro" onClose={vi.fn()} />)
+const renderDialog = () => renderContent(<MetricsDialog variantId={variantId} label="Reel de n8n · @demo_user" onClose={vi.fn()} />)
 const setDate = (value: string) => fireEvent.change(screen.getByLabelText('Fecha'), { target: { value } })
 
 describe('MetricsDialog', () => {

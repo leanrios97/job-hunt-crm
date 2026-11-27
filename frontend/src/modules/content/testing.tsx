@@ -63,7 +63,7 @@ export function renderContent(element: ReactElement, { path = '/x', at = path, r
 const stamps = { created_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-01T10:00:00Z' }
 
 export const makeProject = (o: Record<string, unknown> = {}) => ({ id: 1, name: 'Automatizaciones', description: 'Nicho de automatización', ...stamps, ...o })
-export const makeAccount = (o: Record<string, unknown> = {}) => ({ id: 1, project: 1, platform: 'instagram', handle: '@leandro', url: '', ...stamps, ...o })
+export const makeAccount = (o: Record<string, unknown> = {}) => ({ id: 1, project: 1, platform: 'instagram', handle: '@demo_user', url: '', ...stamps, ...o })
 export const makeTopic = (o: Record<string, unknown> = {}) => ({ id: 1, project: 1, name: 'n8n', description: '', ...stamps, ...o })
 export const makePiece = (o: Record<string, unknown> = {}) => ({
   id: 1,

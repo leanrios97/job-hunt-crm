@@ -8,15 +8,15 @@ import { VariantDialog } from './VariantDialog'
 import { chooseOption, waitForOption } from '../../../../test/select'
 
 const piece = makePiece({ id: 5, project: 1 }) as unknown as Piece
-const accounts = { 'GET /api/content/accounts/': paginated([makeAccount({ id: 3, platform: 'instagram', handle: '@leandro' })]) }
+const accounts = { 'GET /api/content/accounts/': paginated([makeAccount({ id: 3, platform: 'instagram', handle: '@demo_user' })]) }
 
 const renderDialog = (variant?: PlatformVariant) => renderContent(<VariantDialog piece={piece} variant={variant} onClose={vi.fn()} />)
 const json = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
 async function pickAccount(user: ReturnType<typeof userEvent.setup>) {
   const select = await screen.findByLabelText('Cuenta')
-  await waitForOption(user, select, 'Instagram · @leandro')
-  await chooseOption(user, select, 'Instagram · @leandro')
+  await waitForOption(user, select, 'Instagram · @demo_user')
+  await chooseOption(user, select, 'Instagram · @demo_user')
 }
 
 describe('VariantDialog', () => {

@@ -9,7 +9,7 @@ const stubs = (piece = makePiece({ id: 5, topic: 2, production_date: '2026-11-04
   'GET /api/content/pieces/5/': piece,
   'GET /api/content/projects/1/': makeProject(),
   'GET /api/content/topics/': paginated([makeTopic({ id: 2, name: 'n8n' })]),
-  'GET /api/content/accounts/': paginated([makeAccount({ id: 3, platform: 'instagram', handle: '@leandro' })]),
+  'GET /api/content/accounts/': paginated([makeAccount({ id: 3, platform: 'instagram', handle: '@demo_user' })]),
   'GET /api/content/variants/': paginated([
     makeVariant({ id: 9, piece: 5, account: 3, status: 'published', published_at: '2026-11-03T15:00:00Z', url: 'https://instagram.com/p/abc', caption: 'Mi primer reel' }),
   ]),
@@ -31,7 +31,7 @@ describe('PieceDetailPage', () => {
     expect(await screen.findByText('n8n')).toBeInTheDocument()
     expect(screen.getByText('04/11/2026')).toBeInTheDocument()
 
-    const variant = within((await screen.findByText('Instagram · @leandro')).closest('li') as HTMLElement)
+    const variant = within((await screen.findByText('Instagram · @demo_user')).closest('li') as HTMLElement)
     expect(variant.getByText('Publicada')).toBeInTheDocument()
     expect(variant.getByText('Mi primer reel')).toBeInTheDocument()
     expect(variant.getByRole('link', { name: 'Abrir publicación' })).toHaveAttribute('href', 'https://instagram.com/p/abc')
@@ -65,7 +65,7 @@ describe('PieceDetailPage', () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'Métricas' }))
-    expect(await screen.findByRole('dialog', { name: /Métricas · Reel de n8n · Instagram · @leandro/ })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: /Métricas · Reel de n8n · Instagram · @demo_user/ })).toBeInTheDocument()
   })
 
   it('deletes the piece after confirming and goes back to the project', async () => {

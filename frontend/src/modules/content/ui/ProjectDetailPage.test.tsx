@@ -15,13 +15,13 @@ const published = [
     format: 'photo',
     account: 3,
     platform: 'instagram',
-    handle: '@leandro',
+    handle: '@demo_user',
     caption: '',
     url: 'https://instagram.com/p/abc',
     published_at: '2026-11-03T15:00:00Z',
     latest_metrics: makeSnapshot({ views: 1500, date: '2026-11-05' }),
   },
-  { id: 10, piece: 6, piece_title: 'Sin datos', format: 'reel', account: 3, platform: 'instagram', handle: '@leandro', caption: '', url: '', published_at: '2026-11-04T15:00:00Z', latest_metrics: null },
+  { id: 10, piece: 6, piece_title: 'Sin datos', format: 'reel', account: 3, platform: 'instagram', handle: '@demo_user', caption: '', url: '', published_at: '2026-11-04T15:00:00Z', latest_metrics: null },
 ]
 
 const stubs = {
@@ -29,7 +29,7 @@ const stubs = {
   'GET /api/content/projects/1/published/': published,
   'GET /api/content/pieces/': paginated([makePiece({ id: 5, title: 'Reel de n8n', format: 'photo', topic: 2, production_date: '2026-11-04', production_done: true })]),
   'GET /api/content/topics/': paginated([makeTopic({ id: 2, name: 'n8n' })]),
-  'GET /api/content/accounts/': paginated([makeAccount({ id: 3, handle: '@leandro', url: 'https://instagram.com/leandro' })]),
+  'GET /api/content/accounts/': paginated([makeAccount({ id: 3, handle: '@demo_user', url: 'https://instagram.com/demo_user' })]),
   'GET /api/content/ideas/': paginated([makeIdea()]),
   'GET /api/content/projects/1/topics/summary/': [],
 }
@@ -43,7 +43,7 @@ describe('ProjectDetailPage', () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: 'Automatizaciones' })).toBeInTheDocument()
     const row = within((await screen.findByRole('link', { name: 'Reel de n8n' })).closest('tr') as HTMLElement)
-    expect(row.getByText('Instagram · @leandro')).toBeInTheDocument()
+    expect(row.getByText('Instagram · @demo_user')).toBeInTheDocument()
     expect(row.getByText('Foto')).toBeInTheDocument()
     expect(row.getByText('03/11/2026')).toBeInTheDocument()
     expect(row.getByText(formatCount(1500))).toBeInTheDocument()
@@ -69,7 +69,7 @@ describe('ProjectDetailPage', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Publicaciones', 'Piezas', 'Ideas', 'Temas', 'Cuentas'])
     await user.click(screen.getByRole('tab', { name: 'Cuentas' }))
     expect(router.state.location.search).toBe('?tab=accounts')
-    expect(await screen.findByRole('link', { name: 'https://instagram.com/leandro' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'https://instagram.com/demo_user' })).toBeInTheDocument()
   })
 
   it('lists the pieces with their topic and produced state', async () => {
