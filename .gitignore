@@ -41,3 +41,6 @@ extra-ca.crt
 *.sqlite3-shm
 *.sqlite3-wal
 *.sqlite3-journal
+
+# Local design explorations (kept outside version control)
+design/

@@ -1,5 +1,5 @@
 /*
- * Design tokens (design/06-embudo-triage.html). Neutrals, surfaces, text and semantic colors come
+ * Design tokens. Neutrals, surfaces, text and semantic colors come
  * from the triage palette; the stage ramp encodes the pipeline (draft > applied > review >
  * interview > test > offer, plus no-reply and closed). Every stage value is >= 4.5:1 as text on
  * surface, bg, surface-2 and its own tint.
